@@ -175,11 +175,17 @@ def build_rpo_sign_calibration() -> pd.DataFrame:
         JOIN gaiadr4.gaia_source AS g2 ON rpo.source_id_secondary = g2.source_id
     """
     df = async_vot(query, "rpo_sign_calibration")
+    dra_deg = ((df["ra2"] - df["ra1"] + 180.0) % 360.0) - 180.0
     ddec = 3600.0 * (df["dec2"] - df["dec1"])
-    dra = 3600.0 * (df["ra2"] - df["ra1"]) * np.cos(np.deg2rad(0.5 * (df["dec1"] + df["dec2"])))
+    dra = 3600.0 * dra_deg * np.cos(np.deg2rad(0.5 * (df["dec1"] + df["dec2"])))
     lz_sky = ddec * (df["pmra2"] - df["pmra1"]) - dra * (df["pmdec2"] - df["pmdec1"])
     cos_i = np.cos(np.deg2rad(df["i_rpo"]))
-    valid_incl = np.abs(df["i_rpo"] - 90.0) > 10.0
+    valid_incl = (
+        (np.abs(df["i_rpo"] - 90.0) > 10.0)
+        & (np.abs(df["i_rpo"] - 270.0) > 10.0)
+        & lz_sky.notna()
+        & cos_i.notna()
+    )
     sign_agree = (lz_sky * cos_i) > 0
 
     df["ddec_arcsec"] = ddec
@@ -194,11 +200,12 @@ def build_rpo_sign_calibration() -> pd.DataFrame:
     n_agree = int(sign_agree[valid_incl].sum())
     frac = n_agree / max(n_valid, 1)
     print(
-        f"  Sign calibration (|i - 90 deg| > 10 deg): {n_agree}/{n_valid} ({100.0 * frac:.2f}%)",
+        f"  Sign calibration (|i - 90| > 10 deg and |i - 270| > 10 deg): "
+        f"{n_agree}/{n_valid} ({100.0 * frac:.2f}%)",
         flush=True,
     )
-    assert n_valid >= 420, f"Unexpectedly few valid RPO calibration systems: {n_valid}"
-    assert frac > 0.98, f"Sign calibration dropped below 98%: {frac:.4f}"
+    assert n_valid >= 390, f"Unexpectedly few valid RPO calibration systems: {n_valid}"
+    assert frac > 0.99, f"Sign calibration dropped below 99%: {frac:.4f}"
 
     out_path = DATA_DIR / "rpo_sign_calibration.csv"
     df.to_csv(out_path, index=False, encoding="utf-8")
@@ -209,51 +216,59 @@ def build_nss_resolved_pair_triples() -> pd.DataFrame:
     """Dataset B: Bound strict_sample hierarchical triples in nss_resolved_pair (+ supp)."""
     query = """
         SELECT 'PRI_MAIN' AS role, k.source_id, k.tier, k.gold_sample, k.strict_sample, k.p_dark, k.m2_dark,
-               o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
+               o.solution_type, o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
                rp.source_id_secondary AS comp_id, rp.separation, rp.separation_au, rp.position_angle, rp.physical_flags,
                rp.ra_diff, rp.dec_diff, rp.pmra_diff, rp.pmra_diff_error, rp.pmdec_diff, rp.pmdec_diff_error, rp.parallax,
                rp.curvature_relative_motion, rp.curvature_relative_motion_significance
         FROM gaiadr4.nss_orbital_alternative_validation_criteria_k1_a0 AS k
         JOIN gaiadr4.nss_two_body_orbit AS o ON k.source_id = o.source_id
         JOIN gaiadr4.nss_resolved_pair AS rp ON k.source_id = rp.source_id
+        WHERE o.inclination IS NOT NULL
         UNION ALL
         SELECT 'SEC_MAIN' AS role, k.source_id, k.tier, k.gold_sample, k.strict_sample, k.p_dark, k.m2_dark,
-               o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
+               o.solution_type, o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
                rp.source_id AS comp_id, rp.separation, rp.separation_au, rp.position_angle, rp.physical_flags,
                -rp.ra_diff AS ra_diff, -rp.dec_diff AS dec_diff, -rp.pmra_diff AS pmra_diff, rp.pmra_diff_error, -rp.pmdec_diff AS pmdec_diff, rp.pmdec_diff_error, rp.parallax,
                rp.curvature_relative_motion, rp.curvature_relative_motion_significance
         FROM gaiadr4.nss_orbital_alternative_validation_criteria_k1_a0 AS k
         JOIN gaiadr4.nss_two_body_orbit AS o ON k.source_id = o.source_id
         JOIN gaiadr4.nss_resolved_pair AS rp ON k.source_id = rp.source_id_secondary
+        WHERE o.inclination IS NOT NULL
         UNION ALL
         SELECT 'PRI_SUPP' AS role, k.source_id, k.tier, k.gold_sample, k.strict_sample, k.p_dark, k.m2_dark,
-               o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
+               o.solution_type, o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
                rp.source_id_secondary AS comp_id, rp.separation, rp.separation_au, rp.position_angle, rp.physical_flags,
                rp.ra_diff, rp.dec_diff, rp.pmra_diff, rp.pmra_diff_error, rp.pmdec_diff, rp.pmdec_diff_error, rp.parallax,
                rp.curvature_relative_motion, rp.curvature_relative_motion_significance
         FROM gaiadr4.nss_orbital_alternative_validation_criteria_k1_a0 AS k
         JOIN gaiadr4.nss_two_body_orbit AS o ON k.source_id = o.source_id
         JOIN gaiadr4.nss_resolved_pair_supp AS rp ON k.source_id = rp.source_id
+        WHERE o.inclination IS NOT NULL
         UNION ALL
         SELECT 'SEC_SUPP' AS role, k.source_id, k.tier, k.gold_sample, k.strict_sample, k.p_dark, k.m2_dark,
-               o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
+               o.solution_type, o.period, o.eccentricity, o.inclination, o.inclination_error, o.pos_ascending_node, o.pos_ascending_node_error, o.semi_major_axis,
                rp.source_id AS comp_id, rp.separation, rp.separation_au, rp.position_angle, rp.physical_flags,
                -rp.ra_diff AS ra_diff, -rp.dec_diff AS dec_diff, -rp.pmra_diff AS pmra_diff, rp.pmra_diff_error, -rp.pmdec_diff AS pmdec_diff, rp.pmdec_diff_error, rp.parallax,
                rp.curvature_relative_motion, rp.curvature_relative_motion_significance
         FROM gaiadr4.nss_orbital_alternative_validation_criteria_k1_a0 AS k
         JOIN gaiadr4.nss_two_body_orbit AS o ON k.source_id = o.source_id
         JOIN gaiadr4.nss_resolved_pair_supp AS rp ON k.source_id = rp.source_id_secondary
+        WHERE o.inclination IS NOT NULL
     """
     rp = async_vot(query, "nss_resolved_pair_all")
     rp["role_rank"] = rp["role"].map(ROLE_PRIORITY).fillna(99).astype(int)
     rp = (
-        rp.sort_values(["role_rank", "separation_au", "source_id", "comp_id"])
+        rp.sort_values(["role_rank", "separation_au", "solution_type", "source_id", "comp_id"])
         .drop_duplicates("source_id")
         .drop(columns=["role_rank"])
         .reset_index(drop=True)
     )
 
-    rp["sep_arcsec"] = 3600.0 * np.hypot(rp["ra_diff"], rp["dec_diff"])
+    # rp.separation is exact on-sky angular separation in mas; rp.position_angle is
+    # primary -> secondary East of North (deg). Using (separation, position_angle)
+    # directly supplies the true tangent-plane offsets (ddec, dra*) without the
+    # 1/cos(dec) distortion inherent in raw coordinate differences rp.ra_diff.
+    rp["sep_arcsec"] = rp["separation"] / 1000.0
     rp["dv_tan_kms"] = (
         4.74047
         * np.hypot(rp["pmra_diff"], rp["pmdec_diff"])
@@ -267,16 +282,22 @@ def build_nss_resolved_pair_triples() -> pd.DataFrame:
         & (rp["parallax"] > 1.0)
     ].copy()
 
-    lz = rp_bound["dec_diff"] * rp_bound["pmra_diff"] - rp_bound["ra_diff"] * rp_bound["pmdec_diff"]
+    sgn = np.where(rp_bound["role"].str.startswith("PRI"), 1.0, -1.0)
+    pa_rad = np.deg2rad(rp_bound["position_angle"].values)
+    ddec_as = sgn * rp_bound["sep_arcsec"].values * np.cos(pa_rad)
+    dra_star_as = sgn * rp_bound["sep_arcsec"].values * np.sin(pa_rad)
+    lz = ddec_as * rp_bound["pmra_diff"].values - dra_star_as * rp_bound["pmdec_diff"].values
     lz_err = np.hypot(
-        rp_bound["dec_diff"] * rp_bound["pmra_diff_error"],
-        rp_bound["ra_diff"] * rp_bound["pmdec_diff_error"],
+        ddec_as * rp_bound["pmra_diff_error"].values,
+        dra_star_as * rp_bound["pmdec_diff_error"].values,
     )
+    rp_bound["ddec_arcsec"] = ddec_as
+    rp_bound["dra_star_arcsec"] = dra_star_as
     rp_bound["lz"] = lz
     rp_bound["lz_snr"] = np.abs(lz) / np.maximum(lz_err, 1e-12)
     rp_bound["cos_i_in"] = np.cos(np.deg2rad(rp_bound["inclination"]))
     rp_bound["same_sense"] = (lz * rp_bound["cos_i_in"]) > 0
-    theta_b = np.rad2deg(np.arctan2(rp_bound["ra_diff"], rp_bound["dec_diff"])) % 360.0
+    theta_b = np.rad2deg(np.arctan2(dra_star_as, ddec_as)) % 360.0
     dpa180 = np.abs(theta_b - rp_bound["pos_ascending_node"]) % 180.0
     rp_bound["theta_bin_deg"] = theta_b
     rp_bound["dpa_90"] = np.minimum(dpa180, 180.0 - dpa180)
@@ -314,6 +335,7 @@ def build_allsky_wide_binaries_and_control() -> tuple[pd.DataFrame, pd.DataFrame
         JOIN gaiadr4.gaia_source AS g ON k.source_id = g.source_id
         WHERE k.strict_sample = 'true' AND k.p_dark >= 0.75 AND k.m2_dark < 140.0
           AND g.parallax >= 3.0 AND g.parallax_over_error > 8.0
+          AND o.inclination IS NOT NULL
     """
     hosts = async_vot(hosts_q, "substellar_hosts")
     hosts = (
@@ -400,9 +422,10 @@ def build_allsky_wide_binaries_and_control() -> tuple[pd.DataFrame, pd.DataFrame
             cr = nb_recs[c_idx]
             if cr["comp_id"] == hsid:
                 continue
+            dra_deg = ((cr["comp_ra"] - hr["ra"] + 180.0) % 360.0) - 180.0
             dra_s = (
                 3600.0
-                * (cr["comp_ra"] - hr["ra"])
+                * dra_deg
                 * np.cos(np.deg2rad(0.5 * (hr["dec"] + cr["comp_dec"])))
             )
             ddec_s = 3600.0 * (cr["comp_dec"] - hr["dec"])

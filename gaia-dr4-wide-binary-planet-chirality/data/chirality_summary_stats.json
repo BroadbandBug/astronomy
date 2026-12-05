@@ -1,24 +1,33 @@
 {
   "catalog_counts": {
     "rpo_sign_calibration": 472,
-    "nss_resolved_pair_bound_triples": 4205,
-    "allsky_substellar_wide_binaries": 788,
-    "unbound_field_control_pairs": 4610
+    "nss_resolved_pair_bound_triples": 4197,
+    "allsky_substellar_wide_binaries": 787,
+    "unbound_field_control_pairs": 4607
   },
   "rpo_sign_calibration": {
     "n_total": 472,
-    "n_valid_incl": 427,
-    "k_agree": 421,
-    "f_agree": 0.9859484777517564,
+    "n_valid_incl": 395,
+    "k_agree": 394,
+    "f_agree": 0.9974683544303797,
     "f_agree_ci68": [
-      0.9790114931722808,
-      0.9906146750520183
+      0.9933916635641615,
+      0.9990325788600809
     ],
-    "p_binom": 4.757057386540495e-116
+    "p_binom": 9.814696948994112e-117
   },
   "allsky_subsets": {
     "planets_lt13_all": {
       "n_total": 121,
+      "k_prograde_unfiltered": 85,
+      "f_plus_unfiltered": 0.7024793388429752,
+      "f_plus_unfiltered_ci68": [
+        0.6593964105146035,
+        0.7422429337476915
+      ],
+      "p_binom_unfiltered": 9.814991011939296e-06,
+      "psi_unbiased_deg": 53.553719008264466,
+      "psi_unbiased_err_deg": 7.456187090977915,
       "k_prograde": 60,
       "n_chirality": 82,
       "f_plus": 0.7317073170731707,
@@ -27,8 +36,7 @@
         0.7776290568121405
       ],
       "p_binom": 3.2317126198897614e-05,
-      "psi_mean_deg": 48.29268292682927,
-      "psi_err_deg": 8.768410949076856,
+      "psi_naive_lower_bound_deg": 48.29268292682927,
       "n_pa": 101,
       "median_dpa_deg": 36.93211957340059,
       "iqr_dpa_deg": [
@@ -39,6 +47,15 @@
     },
     "planets_lt13_unblended": {
       "n_total": 95,
+      "k_prograde_unfiltered": 67,
+      "f_plus_unfiltered": 0.7052631578947368,
+      "f_plus_unfiltered_ci68": [
+        0.6565433153557297,
+        0.7497066846442703
+      ],
+      "p_binom_unfiltered": 7.804247056315925e-05,
+      "psi_unbiased_deg": 53.05263157894737,
+      "psi_unbiased_err_deg": 8.384703235968647,
       "k_prograde": 50,
       "n_chirality": 67,
       "f_plus": 0.746268656716418,
@@ -47,8 +64,7 @@
         0.79554035245594
       ],
       "p_binom": 6.73797366691546e-05,
-      "psi_mean_deg": 45.67164179104477,
-      "psi_err_deg": 9.520792853833903,
+      "psi_naive_lower_bound_deg": 45.67164179104477,
       "n_pa": 80,
       "median_dpa_deg": 37.569426535787315,
       "iqr_dpa_deg": [
@@ -59,6 +75,15 @@
     },
     "planets_lt13_gold": {
       "n_total": 88,
+      "k_prograde_unfiltered": 60,
+      "f_plus_unfiltered": 0.6818181818181818,
+      "f_plus_unfiltered_ci68": [
+        0.6303614601861623,
+        0.7291891016115902
+      ],
+      "p_binom_unfiltered": 0.000846496085616675,
+      "psi_unbiased_deg": 57.27272727272728,
+      "psi_unbiased_err_deg": 8.89448772828851,
       "k_prograde": 42,
       "n_chirality": 61,
       "f_plus": 0.6885245901639344,
@@ -67,8 +92,7 @@
         0.7443757523902302
       ],
       "p_binom": 0.004444019471066869,
-      "psi_mean_deg": 56.0655737704918,
-      "psi_err_deg": 10.600538656047904,
+      "psi_naive_lower_bound_deg": 56.0655737704918,
       "n_pa": 74,
       "median_dpa_deg": 31.59166350502963,
       "iqr_dpa_deg": [
@@ -79,6 +103,15 @@
     },
     "superjupiters_13_23_all": {
       "n_total": 26,
+      "k_prograde_unfiltered": 15,
+      "f_plus_unfiltered": 0.5769230769230769,
+      "f_plus_unfiltered_ci68": [
+        0.47895193148264076,
+        0.6691962166655074
+      ],
+      "p_binom_unfiltered": 0.557197093963623,
+      "psi_unbiased_deg": 76.15384615384616,
+      "psi_unbiased_err_deg": 17.121985666458002,
       "k_prograde": 12,
       "n_chirality": 17,
       "f_plus": 0.7058823529411765,
@@ -87,8 +120,7 @@
         0.8024483847690246
       ],
       "p_binom": 0.143463134765625,
-      "psi_mean_deg": 52.941176470588225,
-      "psi_err_deg": 19.44070925842441,
+      "psi_naive_lower_bound_deg": 52.941176470588225,
       "n_pa": 23,
       "median_dpa_deg": 39.43345065887488,
       "iqr_dpa_deg": [
@@ -99,6 +131,15 @@
     },
     "superjupiters_13_23_unblended": {
       "n_total": 20,
+      "k_prograde_unfiltered": 11,
+      "f_plus_unfiltered": 0.55,
+      "f_plus_unfiltered_ci68": [
+        0.43903091189532023,
+        0.6562071833427751
+      ],
+      "p_binom_unfiltered": 0.8238029479980469,
+      "psi_unbiased_deg": 80.99999999999999,
+      "psi_unbiased_err_deg": 19.545864430270935,
       "k_prograde": 9,
       "n_chirality": 12,
       "f_plus": 0.75,
@@ -107,8 +148,7 @@
         0.8523952946218608
       ],
       "p_binom": 0.14599609375,
-      "psi_mean_deg": 45.0,
-      "psi_err_deg": 21.892691493473396,
+      "psi_naive_lower_bound_deg": 45.0,
       "n_pa": 17,
       "median_dpa_deg": 39.43345065887488,
       "iqr_dpa_deg": [
@@ -119,6 +159,15 @@
     },
     "planets_lt23_all": {
       "n_total": 147,
+      "k_prograde_unfiltered": 100,
+      "f_plus_unfiltered": 0.6802721088435374,
+      "f_plus_unfiltered_ci68": [
+        0.6406992428685947,
+        0.7174088652395134
+      ],
+      "p_binom_unfiltered": 1.4694252456726812e-05,
+      "psi_unbiased_deg": 57.55102040816327,
+      "psi_unbiased_err_deg": 6.903866013382684,
       "k_prograde": 72,
       "n_chirality": 99,
       "f_plus": 0.7272727272727273,
@@ -127,8 +176,7 @@
         0.7695941292507922
       ],
       "p_binom": 6.900699085772487e-06,
-      "psi_mean_deg": 49.090909090909086,
-      "psi_err_deg": 8.026943265142597,
+      "psi_naive_lower_bound_deg": 49.090909090909086,
       "n_pa": 124,
       "median_dpa_deg": 38.18278511613774,
       "iqr_dpa_deg": [
@@ -139,6 +187,15 @@
     },
     "planets_lt23_unblended": {
       "n_total": 115,
+      "k_prograde_unfiltered": 78,
+      "f_plus_unfiltered": 0.6782608695652174,
+      "f_plus_unfiltered_ci68": [
+        0.6333237365445176,
+        0.7201245393175514
+      ],
+      "p_binom_unfiltered": 0.00016552386897451067,
+      "psi_unbiased_deg": 57.913043478260875,
+      "psi_unbiased_err_deg": 7.812072249573044,
       "k_prograde": 59,
       "n_chirality": 79,
       "f_plus": 0.7468354430379747,
@@ -147,8 +204,7 @@
         0.7924626601562025
       ],
       "p_binom": 1.2967077325175125e-05,
-      "psi_mean_deg": 45.56962025316456,
-      "psi_err_deg": 8.768278828116443,
+      "psi_naive_lower_bound_deg": 45.56962025316456,
       "n_pa": 97,
       "median_dpa_deg": 39.43345065887488,
       "iqr_dpa_deg": [
@@ -159,6 +215,15 @@
     },
     "planets_lt23_gold": {
       "n_total": 101,
+      "k_prograde_unfiltered": 67,
+      "f_plus_unfiltered": 0.6633663366336634,
+      "f_plus_unfiltered_ci68": [
+        0.6149470482653918,
+        0.708582363499314
+      ],
+      "p_binom_unfiltered": 0.001331825114199613,
+      "psi_unbiased_deg": 60.59405940594059,
+      "psi_unbiased_err_deg": 8.427178371053,
       "k_prograde": 47,
       "n_chirality": 69,
       "f_plus": 0.6811594202898551,
@@ -167,8 +232,7 @@
         0.7343324112845957
       ],
       "p_binom": 0.0035448128470210523,
-      "psi_mean_deg": 57.39130434782608,
-      "psi_err_deg": 10.036976888370077,
+      "psi_naive_lower_bound_deg": 57.39130434782608,
       "n_pa": 86,
       "median_dpa_deg": 31.59166350502963,
       "iqr_dpa_deg": [
@@ -179,6 +243,15 @@
     },
     "planets_lt23_sep_lt700": {
       "n_total": 54,
+      "k_prograde_unfiltered": 38,
+      "f_plus_unfiltered": 0.7037037037037037,
+      "f_plus_unfiltered_ci68": [
+        0.6383176378150625,
+        0.7616823621849375
+      ],
+      "p_binom_unfiltered": 0.003838265880326096,
+      "psi_unbiased_deg": 53.33333333333333,
+      "psi_unbiased_err_deg": 11.10282519328875,
       "k_prograde": 27,
       "n_chirality": 36,
       "f_plus": 0.75,
@@ -187,8 +260,7 @@
         0.8147500354341782
       ],
       "p_binom": 0.00393317302223295,
-      "psi_mean_deg": 45.0,
-      "psi_err_deg": 12.871222594368286,
+      "psi_naive_lower_bound_deg": 45.0,
       "n_pa": 47,
       "median_dpa_deg": 27.09181514560913,
       "iqr_dpa_deg": [
@@ -203,6 +275,15 @@
     },
     "planets_lt23_sep_ge700": {
       "n_total": 93,
+      "k_prograde_unfiltered": 62,
+      "f_plus_unfiltered": 0.6666666666666666,
+      "f_plus_unfiltered_ci68": [
+        0.6162396356949921,
+        0.7135475983475611
+      ],
+      "p_binom_unfiltered": 0.0017127644224002386,
+      "psi_unbiased_deg": 60.00000000000001,
+      "psi_unbiased_err_deg": 8.757716638731212,
       "k_prograde": 45,
       "n_chirality": 63,
       "f_plus": 0.7142857142857143,
@@ -211,8 +292,7 @@
         0.7675059191851527
       ],
       "p_binom": 0.0008980471786680215,
-      "psi_mean_deg": 51.42857142857142,
-      "psi_err_deg": 10.182315453327478,
+      "psi_naive_lower_bound_deg": 51.42857142857142,
       "n_pa": 77,
       "median_dpa_deg": 45.981522850572375,
       "iqr_dpa_deg": [
@@ -225,8 +305,101 @@
         51.40783019305411
       ]
     },
+    "planets_lt23_unblended_sep_lt700": {
+      "n_total": 34,
+      "k_prograde_unfiltered": 22,
+      "f_plus_unfiltered": 0.6470588235294118,
+      "f_plus_unfiltered_ci68": [
+        0.5619706974733907,
+        0.7237435882408951
+      ],
+      "p_binom_unfiltered": 0.12144948495551944,
+      "psi_unbiased_deg": 63.52941176470588,
+      "psi_unbiased_err_deg": 14.5595601690754,
+      "k_prograde": 17,
+      "n_chirality": 23,
+      "f_plus": 0.7391304347826086,
+      "f_plus_ci68": [
+        0.6389818390064852,
+        0.8193514943268481
+      ],
+      "p_binom": 0.03468966484069824,
+      "psi_naive_lower_bound_deg": 46.956521739130444,
+      "n_pa": 30,
+      "median_dpa_deg": 24.103292350466432,
+      "iqr_dpa_deg": [
+        9.050153512771004,
+        49.80221797695929
+      ],
+      "p_ks_dpa": 0.02353734010005981
+    },
+    "planets_lt23_unblended_sep_ge700": {
+      "n_total": 81,
+      "k_prograde_unfiltered": 56,
+      "f_plus_unfiltered": 0.691358024691358,
+      "f_plus_unfiltered_ci68": [
+        0.6379590726660941,
+        0.7400897078217107
+      ],
+      "p_binom_unfiltered": 0.000752126064634077,
+      "psi_unbiased_deg": 55.555555555555564,
+      "psi_unbiased_err_deg": 9.191757164005494,
+      "k_prograde": 42,
+      "n_chirality": 56,
+      "f_plus": 0.75,
+      "f_plus_ci68": [
+        0.6880926445236667,
+        0.8031354256517719
+      ],
+      "p_binom": 0.00023444586091919684,
+      "psi_naive_lower_bound_deg": 45.0,
+      "n_pa": 67,
+      "median_dpa_deg": 41.94218209906933,
+      "iqr_dpa_deg": [
+        18.776032085976414,
+        63.940301074399045
+      ],
+      "p_ks_dpa": 0.9431199932072353
+    },
+    "planets_lt23_sep_ge700_strict_bound": {
+      "n_total": 73,
+      "k_prograde_unfiltered": 48,
+      "f_plus_unfiltered": 0.6575342465753424,
+      "f_plus_unfiltered_ci68": [
+        0.600200831742342,
+        0.7106099790684688
+      ],
+      "p_binom_unfiltered": 0.009542211425865477,
+      "psi_unbiased_deg": 61.643835616438366,
+      "psi_unbiased_err_deg": 9.936823259351415,
+      "k_prograde": 35,
+      "n_chirality": 49,
+      "f_plus": 0.7142857142857143,
+      "f_plus_ci68": [
+        0.6459687576256715,
+        0.7740312423743284
+      ],
+      "p_binom": 0.003801654409748778,
+      "psi_naive_lower_bound_deg": 51.42857142857142,
+      "n_pa": 60,
+      "median_dpa_deg": 41.15126266068653,
+      "iqr_dpa_deg": [
+        18.178708609484183,
+        65.10490963194376
+      ],
+      "p_ks_dpa": 0.81479657866807
+    },
     "planets_lt23_ecc_lt025": {
       "n_total": 35,
+      "k_prograde_unfiltered": 24,
+      "f_plus_unfiltered": 0.6857142857142857,
+      "f_plus_unfiltered_ci68": [
+        0.6030119739083701,
+        0.758099137202741
+      ],
+      "p_binom_unfiltered": 0.040959591511636986,
+      "psi_unbiased_deg": 56.57142857142857,
+      "psi_unbiased_err_deg": 13.95784469649338,
       "k_prograde": 17,
       "n_chirality": 25,
       "f_plus": 0.68,
@@ -235,8 +408,7 @@
         0.7648220033990505
       ],
       "p_binom": 0.10775214433670044,
-      "psi_mean_deg": 57.599999999999994,
-      "psi_err_deg": 16.514114457982924,
+      "psi_naive_lower_bound_deg": 57.599999999999994,
       "n_pa": 33,
       "median_dpa_deg": 45.116354184558304,
       "iqr_dpa_deg": [
@@ -247,6 +419,15 @@
     },
     "planets_lt23_ecc_ge025": {
       "n_total": 112,
+      "k_prograde_unfiltered": 76,
+      "f_plus_unfiltered": 0.6785714285714286,
+      "f_plus_unfiltered_ci68": [
+        0.6330287331241717,
+        0.7209535677607841
+      ],
+      "p_binom_unfiltered": 0.00019823699855458433,
+      "psi_unbiased_deg": 57.857142857142854,
+      "psi_unbiased_err_deg": 7.913235117295114,
       "k_prograde": 55,
       "n_chirality": 74,
       "f_plus": 0.7432432432432432,
@@ -255,8 +436,7 @@
         0.7905465622466549
       ],
       "p_binom": 3.376813810738312e-05,
-      "psi_mean_deg": 46.216216216216225,
-      "psi_err_deg": 9.098381204397878,
+      "psi_naive_lower_bound_deg": 46.216216216216225,
       "n_pa": 91,
       "median_dpa_deg": 34.90845587400588,
       "iqr_dpa_deg": [
@@ -265,8 +445,73 @@
       ],
       "p_ks_dpa": 0.05745218740032387
     },
+    "planets_lt23_mg_ge6p5": {
+      "n_total": 42,
+      "k_prograde_unfiltered": 34,
+      "f_plus_unfiltered": 0.8095238095238095,
+      "f_plus_unfiltered_ci68": [
+        0.7420118600342949,
+        0.8626393027564028
+      ],
+      "p_binom_unfiltered": 6.87711149112147e-05,
+      "psi_unbiased_deg": 34.285714285714285,
+      "psi_unbiased_err_deg": 10.85646984498971,
+      "k_prograde": 27,
+      "n_chirality": 29,
+      "f_plus": 0.9310344827586207,
+      "f_plus_ci68": [
+        0.8682234700853183,
+        0.965109863248015
+      ],
+      "p_binom": 1.6242265701293945e-06,
+      "psi_naive_lower_bound_deg": 12.413793103448281,
+      "n_pa": 37,
+      "median_dpa_deg": 32.47011508997461,
+      "iqr_dpa_deg": [
+        8.627113107198511,
+        62.36901106888436
+      ],
+      "p_ks_dpa": 0.15357389779167063
+    },
+    "planets_lt23_mg_lt6p5": {
+      "n_total": 105,
+      "k_prograde_unfiltered": 66,
+      "f_plus_unfiltered": 0.6285714285714286,
+      "f_plus_unfiltered_ci68": [
+        0.5804115778611433,
+        0.6743054032709322
+      ],
+      "p_binom_unfiltered": 0.010817905625818625,
+      "psi_unbiased_deg": 66.85714285714286,
+      "psi_unbiased_err_deg": 8.450444286881007,
+      "k_prograde": 45,
+      "n_chirality": 70,
+      "f_plus": 0.6428571428571429,
+      "f_plus_ci68": [
+        0.5839439607952545,
+        0.697746180049816
+      ],
+      "p_binom": 0.022462895492509273,
+      "psi_naive_lower_bound_deg": 64.28571428571428,
+      "n_pa": 87,
+      "median_dpa_deg": 40.360343222303726,
+      "iqr_dpa_deg": [
+        16.601748689625467,
+        58.11597270265709
+      ],
+      "p_ks_dpa": 0.16234982375571505
+    },
     "brown_dwarfs_23_80_all": {
       "n_total": 210,
+      "k_prograde_unfiltered": 111,
+      "f_plus_unfiltered": 0.5285714285714286,
+      "f_plus_unfiltered_ci68": [
+        0.494070576826192,
+        0.5628014610884998
+      ],
+      "p_binom_unfiltered": 0.4478870210006731,
+      "psi_unbiased_deg": 84.85714285714286,
+      "psi_unbiased_err_deg": 6.185779583607705,
       "k_prograde": 85,
       "n_chirality": 151,
       "f_plus": 0.5629139072847682,
@@ -275,8 +520,7 @@
         0.6027351542411267
       ],
       "p_binom": 0.14271807618296523,
-      "psi_mean_deg": 78.67549668874173,
-      "psi_err_deg": 7.2423277634028,
+      "psi_naive_lower_bound_deg": 78.67549668874173,
       "n_pa": 186,
       "median_dpa_deg": 43.50182134575886,
       "iqr_dpa_deg": [
@@ -287,6 +531,15 @@
     },
     "brown_dwarfs_23_80_unblended": {
       "n_total": 142,
+      "k_prograde_unfiltered": 79,
+      "f_plus_unfiltered": 0.5563380281690141,
+      "f_plus_unfiltered_ci68": [
+        0.5143963563199097,
+        0.5974917555682022
+      ],
+      "p_binom_unfiltered": 0.2079584215186281,
+      "psi_unbiased_deg": 79.85915492957746,
+      "psi_unbiased_err_deg": 7.478585932346331,
       "k_prograde": 61,
       "n_chirality": 104,
       "f_plus": 0.5865384615384616,
@@ -295,8 +548,7 @@
         0.6337799568203898
       ],
       "p_binom": 0.09504367479940842,
-      "psi_mean_deg": 74.42307692307692,
-      "psi_err_deg": 8.65182079909873,
+      "psi_naive_lower_bound_deg": 74.42307692307692,
       "n_pa": 124,
       "median_dpa_deg": 42.75952461978771,
       "iqr_dpa_deg": [
@@ -307,6 +559,15 @@
     },
     "brown_dwarfs_23_80_gold": {
       "n_total": 73,
+      "k_prograde_unfiltered": 41,
+      "f_plus_unfiltered": 0.5616438356164384,
+      "f_plus_unfiltered_ci68": [
+        0.5031244045739629,
+        0.6184972170476588
+      ],
+      "p_binom_unfiltered": 0.34918183817058834,
+      "psi_unbiased_deg": 78.9041095890411,
+      "psi_unbiased_err_deg": 10.383553122632632,
       "k_prograde": 32,
       "n_chirality": 59,
       "f_plus": 0.5423728813559322,
@@ -315,8 +576,7 @@
         0.605988055446869
       ],
       "p_binom": 0.6029232012571504,
-      "psi_mean_deg": 82.37288135593221,
-      "psi_err_deg": 11.577849980436419,
+      "psi_naive_lower_bound_deg": 82.37288135593221,
       "n_pa": 65,
       "median_dpa_deg": 42.44054557467973,
       "iqr_dpa_deg": [
@@ -326,7 +586,16 @@
       "p_ks_dpa": 0.5150091676691068
     },
     "vlm_stars_80_140_all": {
-      "n_total": 411,
+      "n_total": 410,
+      "k_prograde_unfiltered": 240,
+      "f_plus_unfiltered": 0.5853658536585366,
+      "f_plus_unfiltered_ci68": [
+        0.560856197861837,
+        0.609460103841326
+      ],
+      "p_binom_unfiltered": 0.0006376023991562269,
+      "psi_unbiased_deg": 74.63414634146342,
+      "psi_unbiased_err_deg": 4.374351538154004,
       "k_prograde": 189,
       "n_chirality": 309,
       "f_plus": 0.6116504854368932,
@@ -335,8 +604,7 @@
         0.6389736925425882
       ],
       "p_binom": 0.00010308476941905533,
-      "psi_mean_deg": 69.90291262135923,
-      "psi_err_deg": 4.9830065931497565,
+      "psi_naive_lower_bound_deg": 69.90291262135923,
       "n_pa": 377,
       "median_dpa_deg": 41.51944082666597,
       "iqr_dpa_deg": [
@@ -347,6 +615,15 @@
     },
     "vlm_stars_80_140_unblended": {
       "n_total": 290,
+      "k_prograde_unfiltered": 169,
+      "f_plus_unfiltered": 0.5827586206896552,
+      "f_plus_unfiltered_ci68": [
+        0.5535665917678121,
+        0.6113818618404354
+      ],
+      "p_binom_unfiltered": 0.005688236340076502,
+      "psi_unbiased_deg": 75.10344827586206,
+      "psi_unbiased_err_deg": 5.2033743065361,
       "k_prograde": 135,
       "n_chirality": 221,
       "f_plus": 0.6108597285067874,
@@ -355,8 +632,7 @@
         0.643086736229588
       ],
       "p_binom": 0.0011931910905640618,
-      "psi_mean_deg": 70.04524886877827,
-      "psi_err_deg": 5.8907476564609595,
+      "psi_naive_lower_bound_deg": 70.04524886877827,
       "n_pa": 264,
       "median_dpa_deg": 40.42625849562769,
       "iqr_dpa_deg": [
@@ -369,6 +645,15 @@
   "planets_lt23_fine_sep_bins": {
     "sep_lt300": {
       "n_total": 14,
+      "k_prograde_unfiltered": 12,
+      "f_plus_unfiltered": 0.8571428571428571,
+      "f_plus_unfiltered_ci68": [
+        0.7398980149031019,
+        0.9267686517635646
+      ],
+      "p_binom_unfiltered": 0.012939453125,
+      "psi_unbiased_deg": 25.714285714285722,
+      "psi_unbiased_err_deg": 16.81835731744164,
       "k_prograde": 9,
       "n_chirality": 10,
       "f_plus": 0.9,
@@ -377,8 +662,7 @@
         0.9611255026796691
       ],
       "p_binom": 0.021484375,
-      "psi_mean_deg": 17.999999999999996,
-      "psi_err_deg": 17.548045027794984,
+      "psi_naive_lower_bound_deg": 17.999999999999996,
       "n_pa": 12,
       "median_dpa_deg": 29.21867112438575,
       "iqr_dpa_deg": [
@@ -398,6 +682,15 @@
     },
     "sep_300_700": {
       "n_total": 40,
+      "k_prograde_unfiltered": 26,
+      "f_plus_unfiltered": 0.65,
+      "f_plus_unfiltered_ci68": [
+        0.5717615373101431,
+        0.7209213895191252
+      ],
+      "p_binom_unfiltered": 0.0806904677519924,
+      "psi_unbiased_deg": 62.99999999999999,
+      "psi_unbiased_err_deg": 13.424386698808387,
       "k_prograde": 18,
       "n_chirality": 26,
       "f_plus": 0.6923076923076923,
@@ -406,8 +699,7 @@
         0.7742934140913584
       ],
       "p_binom": 0.07551869750022888,
-      "psi_mean_deg": 55.38461538461539,
-      "psi_err_deg": 16.039481203111198,
+      "psi_naive_lower_bound_deg": 55.38461538461539,
       "n_pa": 35,
       "median_dpa_deg": 27.09181514560913,
       "iqr_dpa_deg": [
@@ -425,37 +717,214 @@
         700.0
       ]
     },
-    "sep_700_2500": {
-      "n_total": 53,
-      "k_prograde": 29,
-      "n_chirality": 40,
-      "f_plus": 0.725,
+    "sep_700_2000": {
+      "n_total": 46,
+      "k_prograde_unfiltered": 34,
+      "f_plus_unfiltered": 0.7391304347826086,
+      "f_plus_unfiltered_ci68": [
+        0.6697901747277416,
+        0.7982949316552369
+      ],
+      "p_binom_unfiltered": 0.0016414913408482334,
+      "psi_unbiased_deg": 46.956521739130444,
+      "psi_unbiased_err_deg": 11.565428123474577,
+      "k_prograde": 24,
+      "n_chirality": 33,
+      "f_plus": 0.7272727272727273,
       "f_plus_ci68": [
-        0.6495627785380488,
-        0.7894616117058536
+        0.6439173745511247,
+        0.7972590960371105
       ],
-      "p_binom": 0.006426576095691416,
-      "psi_mean_deg": 49.50000000000001,
-      "psi_err_deg": 12.590894985102434,
-      "n_pa": 41,
-      "median_dpa_deg": 51.40783019305411,
+      "p_binom": 0.013530986849218607,
+      "psi_naive_lower_bound_deg": 49.090909090909086,
+      "n_pa": 36,
+      "median_dpa_deg": 53.38654318716695,
       "iqr_dpa_deg": [
-        22.34038965221708,
-        66.08109029768082
+        21.3724695159708,
+        73.23647338012708
       ],
-      "p_ks_dpa": 0.9153322716408239,
+      "p_ks_dpa": 0.566242938629455,
       "median_dpa_ci68": [
-        39.43345065887488,
-        54.5260546574753
+        42.738348703431015,
+        57.947786422032564
       ],
-      "median_sep_au": 1206.1264412010123,
+      "median_sep_au": 1195.5488716792418,
       "sep_bounds_au": [
         700.0,
-        2500.0
+        2000.0
       ]
+    },
+    "sep_2000_6000": {
+      "n_total": 30,
+      "k_prograde_unfiltered": 15,
+      "f_plus_unfiltered": 0.5,
+      "f_plus_unfiltered_ci68": [
+        0.41019734898661253,
+        0.5898026510133875
+      ],
+      "p_binom_unfiltered": 1.0,
+      "psi_unbiased_deg": 90.0,
+      "psi_unbiased_err_deg": 16.164477182409744,
+      "k_prograde": 12,
+      "n_chirality": 20,
+      "f_plus": 0.6,
+      "f_plus_ci68": [
+        0.4882275949797894,
+        0.7022485954964011
+      ],
+      "p_binom": 0.5034446716308594,
+      "psi_naive_lower_bound_deg": 72.0,
+      "n_pa": 25,
+      "median_dpa_deg": 40.23039719756875,
+      "iqr_dpa_deg": [
+        27.8795402685669,
+        56.604933258203445
+      ],
+      "p_ks_dpa": 0.7356627460302375,
+      "median_dpa_ci68": [
+        33.004474474851754,
+        52.34577349519316
+      ],
+      "median_sep_au": 3289.499655681284,
+      "sep_bounds_au": [
+        2000.0,
+        6000.0
+      ]
+    },
+    "sep_6000_20000": {
+      "n_total": 17,
+      "k_prograde_unfiltered": 13,
+      "f_plus_unfiltered": 0.7647058823529411,
+      "f_plus_unfiltered_ci68": [
+        0.6489434895681946,
+        0.8510565104318054
+      ],
+      "p_binom_unfiltered": 0.049041748046875,
+      "psi_unbiased_deg": 42.352941176470594,
+      "psi_unbiased_err_deg": 18.190171877724975,
+      "k_prograde": 9,
+      "n_chirality": 10,
+      "f_plus": 0.9,
+      "f_plus_ci68": [
+        0.7661472245930582,
+        0.9611255026796691
+      ],
+      "p_binom": 0.021484375,
+      "psi_naive_lower_bound_deg": 17.999999999999996,
+      "n_pa": 16,
+      "median_dpa_deg": 35.787929457204754,
+      "iqr_dpa_deg": [
+        15.956426942481222,
+        58.0148177027684
+      ],
+      "p_ks_dpa": 0.6011654967273712,
+      "median_dpa_ci68": [
+        24.7720686957928,
+        47.58406878263027
+      ],
+      "median_sep_au": 8992.75540393707,
+      "sep_bounds_au": [
+        6000.0,
+        20001.0
+      ]
+    }
+  },
+  "planets_lt23_wide_subbins": {
+    "sep_700_1500": {
+      "n_total": 39,
+      "k_prograde_unfiltered": 30,
+      "f_plus_unfiltered": 0.7692307692307693,
+      "f_plus_unfiltered_ci68": [
+        0.6955434986209474,
+        0.8294565013790527
+      ],
+      "p_binom_unfiltered": 0.0010650196345523,
+      "psi_unbiased_deg": 41.53846153846153,
+      "psi_unbiased_err_deg": 12.052170248229473,
+      "k_prograde": 23,
+      "n_chirality": 30,
+      "f_plus": 0.7666666666666667,
+      "f_plus_ci68": [
+        0.6816144911920282,
+        0.8345145410660363
+      ],
+      "p_binom": 0.005222879350185395,
+      "psi_naive_lower_bound_deg": 41.99999999999999,
+      "n_pa": 30,
+      "median_dpa_deg": 53.38654318716695,
+      "iqr_dpa_deg": [
+        22.7471254431081,
+        71.31804349547448
+      ],
+      "p_ks_dpa": 0.5714181236021025
+    },
+    "sep_1500_7000": {
+      "n_total": 41,
+      "k_prograde_unfiltered": 22,
+      "f_plus_unfiltered": 0.5365853658536586,
+      "f_plus_unfiltered_ci68": [
+        0.45876449073468,
+        0.6126640806938914
+      ],
+      "p_binom_unfiltered": 0.755228657504631,
+      "psi_unbiased_deg": 83.41463414634146,
+      "psi_unbiased_err_deg": 13.850963096329028,
+      "k_prograde": 15,
+      "n_chirality": 26,
+      "f_plus": 0.5769230769230769,
+      "f_plus_ci68": [
+        0.47895193148264076,
+        0.6691962166655074
+      ],
+      "p_binom": 0.557197093963623,
+      "psi_naive_lower_bound_deg": 76.15384615384616,
+      "n_pa": 34,
+      "median_dpa_deg": 43.17093303643805,
+      "iqr_dpa_deg": [
+        26.1007886247959,
+        65.65064904998795
+      ],
+      "p_ks_dpa": 0.97852542579877
+    },
+    "sep_7000_20000": {
+      "n_total": 13,
+      "k_prograde_unfiltered": 10,
+      "f_plus_unfiltered": 0.7692307692307693,
+      "f_plus_unfiltered_ci68": [
+        0.6357658083170781,
+        0.8642341916829219
+      ],
+      "p_binom_unfiltered": 0.09228515625,
+      "psi_unbiased_deg": 41.53846153846153,
+      "psi_unbiased_err_deg": 20.562154502925946,
+      "k_prograde": 7,
+      "n_chirality": 7,
+      "f_plus": 1.0,
+      "f_plus_ci68": [
+        0.875,
+        1.0
+      ],
+      "p_binom": 0.015625,
+      "psi_naive_lower_bound_deg": 0.0,
+      "n_pa": 13,
+      "median_dpa_deg": 29.63367681534018,
+      "iqr_dpa_deg": [
+        17.308707116240868,
+        57.02372977475977
+      ],
+      "p_ks_dpa": 0.4322680050355925
     },
     "sep_2500_20000": {
       "n_total": 40,
+      "k_prograde_unfiltered": 23,
+      "f_plus_unfiltered": 0.575,
+      "f_plus_unfiltered_ci68": [
+        0.49594565756591424,
+        0.6503958058487198
+      ],
+      "p_binom_unfiltered": 0.42959050784338615,
+      "psi_unbiased_deg": 76.50000000000001,
+      "psi_unbiased_err_deg": 13.9005133454525,
       "k_prograde": 16,
       "n_chirality": 23,
       "f_plus": 0.6956521739130435,
@@ -464,152 +933,270 @@
         0.7817769009777634
       ],
       "p_binom": 0.0931396484375,
-      "psi_mean_deg": 54.78260869565218,
-      "psi_err_deg": 16.969842175997417,
+      "psi_naive_lower_bound_deg": 54.78260869565218,
       "n_pa": 36,
       "median_dpa_deg": 43.96185247482085,
       "iqr_dpa_deg": [
         19.50969457084419,
         61.33331388231679
       ],
-      "p_ks_dpa": 0.9162494630142948,
-      "median_dpa_ci68": [
-        33.956465174428814,
-        48.96505703642472
-      ],
-      "median_sep_au": 4776.938947561073,
-      "sep_bounds_au": [
-        2500.0,
-        20001.0
-      ]
+      "p_ks_dpa": 0.9162494630142948
     }
   },
   "nss_resolved_pair_subsets": {
     "rp_all_strict_bound": {
-      "n_total": 4205,
-      "k_prograde": 1672,
-      "n_chirality": 2801,
-      "f_plus": 0.596929667975723,
+      "n_total": 4197,
+      "k_prograde_unfiltered": 2426,
+      "f_plus_unfiltered": 0.57803192756731,
+      "f_plus_unfiltered_ci68": [
+        0.5703908686317486,
+        0.5856358107393805
+      ],
+      "p_binom_unfiltered": 4.718415887197699e-24,
+      "psi_unbiased_deg": 75.9542530378842,
+      "psi_unbiased_err_deg": 1.3720447896868748,
+      "k_prograde": 1770,
+      "n_chirality": 2959,
+      "f_plus": 0.5981750591416019,
       "f_plus_ci68": [
-        0.5876284633686284,
-        0.6061616865243054
+        0.5891305455538539,
+        0.6071532382299297
       ],
-      "p_binom": 9.316883022210936e-25,
-      "psi_mean_deg": 72.55265976436986,
-      "psi_err_deg": 1.6679900840109263,
-      "n_pa": 3556,
-      "median_dpa_deg": 43.874674589760104,
+      "p_binom": 1.0543602085597932e-26,
+      "psi_naive_lower_bound_deg": 72.32848935451166,
+      "n_pa": 3726,
+      "median_dpa_deg": 44.23719315839696,
       "iqr_dpa_deg": [
-        20.78135532543451,
-        66.41454547665614
+        20.539256003213303,
+        66.31656580169516
       ],
-      "p_ks_dpa": 0.02184971002987281
+      "p_ks_dpa": 0.002174682962852911
     },
     "rp_sep_lt2p5": {
-      "n_total": 1554,
-      "k_prograde": 601,
-      "n_chirality": 967,
-      "f_plus": 0.6215098241985523,
+      "n_total": 2063,
+      "k_prograde_unfiltered": 1225,
+      "f_plus_unfiltered": 0.5937954435288415,
+      "f_plus_unfiltered_ci68": [
+        0.5829396484710782,
+        0.6045603515289218
+      ],
+      "p_binom_unfiltered": 1.5523958549673352e-17,
+      "psi_unbiased_deg": 73.11682016480853,
+      "psi_unbiased_err_deg": 1.9458632752059324,
+      "k_prograde": 856,
+      "n_chirality": 1374,
+      "f_plus": 0.6229985443959243,
       "f_plus_ci68": [
-        0.6057949583687277,
-        0.6369736366725947
+        0.6098391431252304,
+        0.6359790386929514
       ],
-      "p_binom": 3.975645956445691e-14,
-      "psi_mean_deg": 68.1282316442606,
-      "psi_err_deg": 2.80608104734803,
-      "n_pa": 1326,
-      "median_dpa_deg": 41.89732657790925,
+      "p_binom": 6.388232551628724e-20,
+      "psi_naive_lower_bound_deg": 67.86026200873363,
+      "n_pa": 1835,
+      "median_dpa_deg": 43.30955078121873,
       "iqr_dpa_deg": [
-        19.315121704542932,
-        65.23790231430954
+        20.02780074615221,
+        66.15056421814
       ],
-      "p_ks_dpa": 0.0028565946623341125
+      "p_ks_dpa": 0.0005005508036154104
     },
     "rp_sep_ge2p5": {
-      "n_total": 2651,
-      "k_prograde": 1071,
-      "n_chirality": 1834,
-      "f_plus": 0.583969465648855,
+      "n_total": 2134,
+      "k_prograde_unfiltered": 1201,
+      "f_plus_unfiltered": 0.5627928772258669,
+      "f_plus_unfiltered_ci68": [
+        0.55202800746298,
+        0.5734989246213291
+      ],
+      "p_binom_unfiltered": 7.158109920194568e-09,
+      "psi_unbiased_deg": 78.69728209934395,
+      "psi_unbiased_err_deg": 1.932382544251423,
+      "k_prograde": 914,
+      "n_chirality": 1585,
+      "f_plus": 0.5766561514195584,
       "f_plus_ci68": [
-        0.5724172101918473,
-        0.5954302012522944
+        0.5642011037108048,
+        0.5890145331113894
       ],
-      "p_binom": 6.708254164488095e-13,
-      "psi_mean_deg": 74.8854961832061,
-      "psi_err_deg": 2.0711691954402367,
-      "n_pa": 2230,
-      "median_dpa_deg": 44.79012452970346,
+      "p_binom": 1.128070828720351e-09,
+      "psi_naive_lower_bound_deg": 76.2018927444795,
+      "n_pa": 1891,
+      "median_dpa_deg": 44.75448948905788,
       "iqr_dpa_deg": [
-        21.685163774723904,
-        67.27202731576773
+        21.65222038472664,
+        66.54264051185717
       ],
-      "p_ks_dpa": 0.8070335748423922
-    },
-    "rp_sep_ge4p0": {
-      "n_total": 822,
-      "k_prograde": 325,
-      "n_chirality": 582,
-      "f_plus": 0.5584192439862543,
-      "f_plus_ci68": [
-        0.5377527409432564,
-        0.5788853379589735
-      ],
-      "p_binom": 0.00543720753969343,
-      "psi_mean_deg": 79.48453608247422,
-      "psi_err_deg": 3.701933731414533,
-      "n_pa": 704,
-      "median_dpa_deg": 43.278088642366086,
-      "iqr_dpa_deg": [
-        20.45927906691548,
-        66.41454547665614
-      ],
-      "p_ks_dpa": 0.07621470167035849
+      "p_ks_dpa": 0.5731281801115262
     },
     "rp_stars_gt140_all": {
-      "n_total": 2399,
-      "k_prograde": 872,
-      "n_chirality": 1535,
-      "f_plus": 0.5680781758957655,
+      "n_total": 2392,
+      "k_prograde_unfiltered": 1345,
+      "f_plus_unfiltered": 0.5622909698996655,
+      "f_plus_unfiltered_ci68": [
+        0.5521234115251636,
+        0.5724064672880416
+      ],
+      "p_binom_unfiltered": 1.1999590268786216e-09,
+      "psi_unbiased_deg": 78.7876254180602,
+      "psi_unbiased_err_deg": 1.825475018659013,
+      "k_prograde": 966,
+      "n_chirality": 1677,
+      "f_plus": 0.5760286225402504,
       "f_plus_ci68": [
-        0.5553948257778725,
-        0.5806728825554608
+        0.5639191452109052,
+        0.5880474817259244
       ],
-      "p_binom": 1.0558259699560835e-07,
-      "psi_mean_deg": 77.74592833876221,
-      "psi_err_deg": 2.275025109982949,
-      "n_pa": 2000,
-      "median_dpa_deg": 47.61936858428065,
+      "p_binom": 5.160265214535989e-10,
+      "psi_naive_lower_bound_deg": 76.31484794275492,
+      "n_pa": 2157,
+      "median_dpa_deg": 47.167391957883154,
       "iqr_dpa_deg": [
-        22.958518610713256,
-        68.99325488240369
+        22.34003688956764,
+        69.21192021261568
       ],
-      "p_ks_dpa": 0.018963887900965495
+      "p_ks_dpa": 0.03901518214943078
     },
     "rp_stars_gt140_unblended": {
-      "n_total": 1535,
-      "k_prograde": 574,
-      "n_chirality": 1016,
-      "f_plus": 0.5649606299212598,
+      "n_total": 1221,
+      "k_prograde_unfiltered": 675,
+      "f_plus_unfiltered": 0.5528255528255528,
+      "f_plus_unfiltered_ci68": [
+        0.53855907068207,
+        0.5670055774357696
+      ],
+      "p_binom_unfiltered": 0.0002461376907686112,
+      "psi_unbiased_deg": 80.4914004914005,
+      "psi_unbiased_err_deg": 2.5601856078329677,
+      "k_prograde": 511,
+      "n_chirality": 902,
+      "f_plus": 0.5665188470066519,
       "f_plus_ci68": [
-        0.5493508303687733,
-        0.5804426799557105
+        0.5499539641121111,
+        0.5829364013363939
       ],
-      "p_binom": 3.8680259567112706e-05,
-      "psi_mean_deg": 78.30708661417323,
-      "psi_err_deg": 2.7982664628243503,
-      "n_pa": 1272,
-      "median_dpa_deg": 48.44831131731229,
+      "p_binom": 7.257519519689378e-05,
+      "psi_naive_lower_bound_deg": 78.02660753880266,
+      "n_pa": 1101,
+      "median_dpa_deg": 47.34625440971891,
       "iqr_dpa_deg": [
-        24.997532857128114,
-        69.3347745902698
+        23.25764085380736,
+        69.0052186736854
       ],
-      "p_ks_dpa": 0.017956884481899183
+      "p_ks_dpa": 0.17440326900081748
     }
   },
   "hypothesis_tests": {
     "fisher_planets_lt23_vs_bd_23_80_all": 0.010869148766179296,
     "fisher_planets_lt23_vs_bd_23_80_unblended": 0.028130464945011736,
-    "mwu_dpa_lt700_vs_ge700_planets_lt23": 0.021909686871026415
+    "fisher_planets_lt23_vs_bd_23_80_unfiltered": 0.004497505259884906,
+    "matched_cut_i_gt20_lz_ge3": {
+      "planets_k": 64,
+      "planets_n": 85,
+      "planets_f_plus": 0.7529411764705882,
+      "planets_p_binom": 3.276470353441135e-06,
+      "bd_k": 58,
+      "bd_n": 112,
+      "bd_f_plus": 0.5178571428571429,
+      "fisher_p": 0.0010546226059645113
+    },
+    "matched_cut_cos_ge03_lz_ge5": {
+      "planets_k": 61,
+      "planets_n": 81,
+      "planets_f_plus": 0.7530864197530864,
+      "planets_p_binom": 5.656214894965935e-06,
+      "bd_k": 53,
+      "bd_n": 105,
+      "bd_f_plus": 0.5047619047619047,
+      "fisher_p": 0.0007846741416974146
+    },
+    "logit_planets_vs_bd_cut": {
+      "n_systems": 250,
+      "converged": true,
+      "coefficients": {
+        "intercept": {
+          "beta": -1.5628338964150628,
+          "se": 1.402554327551897,
+          "z": -1.114276905867117,
+          "p": 0.2651604112873953
+        },
+        "is_planet": {
+          "beta": 0.8804298282607484,
+          "se": 0.3001274118495793,
+          "z": 2.9335202100833446,
+          "p": 0.003351418344492707
+        },
+        "M_G": {
+          "beta": 0.1219898272570893,
+          "se": 0.06535687269547248,
+          "z": 1.8665187336226385,
+          "p": 0.06196882556625316
+        },
+        "log10_sep_au": {
+          "beta": 0.43558263315677287,
+          "se": 0.3095185769639551,
+          "z": 1.407290759182763,
+          "p": 0.1593411883626097
+        },
+        "abs_cos_i": {
+          "beta": -0.2645141957053575,
+          "se": 0.5389116730299924,
+          "z": -0.4908303325814884,
+          "p": 0.6235464545371425
+        },
+        "log10_period": {
+          "beta": -0.07389882796489045,
+          "se": 0.2892488227299797,
+          "z": -0.2554853197583337,
+          "p": 0.7983482806222018
+        }
+      }
+    },
+    "logit_planets_vs_bd_unfiltered": {
+      "n_systems": 357,
+      "converged": true,
+      "coefficients": {
+        "intercept": {
+          "beta": -0.5666092626665533,
+          "se": 0.9900486100672405,
+          "z": -0.5723044877847677,
+          "p": 0.5671157099067015
+        },
+        "is_planet": {
+          "beta": 0.6920068762629358,
+          "se": 0.24277769678106065,
+          "z": 2.850372523663055,
+          "p": 0.0043668050907546
+        },
+        "M_G": {
+          "beta": 0.049839551218992036,
+          "se": 0.047770085061235194,
+          "z": 1.0433213831439498,
+          "p": 0.2967994708224251
+        },
+        "log10_sep_au": {
+          "beta": -0.1157405422502253,
+          "se": 0.22615923541913482,
+          "z": -0.5117657124889305,
+          "p": 0.6088149897614454
+        },
+        "abs_cos_i": {
+          "beta": 0.06028687465707917,
+          "se": 0.40152254893601674,
+          "z": 0.15014567629347755,
+          "p": 0.8806496839420734
+        },
+        "log10_period": {
+          "beta": 0.2235643058897227,
+          "se": 0.22325155235462138,
+          "z": 1.001400901950301,
+          "p": 0.3166330282168741
+        }
+      }
+    },
+    "fisher_planets_mg_ge6p5_vs_lt6p5_cut": 0.002828030057108369,
+    "fisher_planets_mg_ge6p5_vs_lt6p5_unfiltered": 0.04929786201979412,
+    "mwu_dpa_lt700_vs_ge700_planets_lt23": 0.021909686871026415,
+    "mwu_dpa_lt700_vs_ge700_planets_lt23_unblended": 0.08667138771655264
   },
   "null_controls": {
     "permutation_10k_planets_lt23": {
@@ -623,7 +1210,16 @@
       "n_ge_obs": 0
     },
     "unbound_field_all": {
-      "n_total": 4610,
+      "n_total": 4607,
+      "k_prograde_unfiltered": 2285,
+      "f_plus_unfiltered": 0.49598437160842196,
+      "f_plus_unfiltered_ci68": [
+        0.48861978491815555,
+        0.5033507011929554
+      ],
+      "p_binom_unfiltered": 0.595847975714322,
+      "psi_unbiased_deg": 90.72281311048404,
+      "psi_unbiased_err_deg": 1.32578246473199,
       "k_prograde": 2017,
       "n_chirality": 4081,
       "f_plus": 0.49424160744915463,
@@ -632,8 +1228,7 @@
         0.5020683850042038
       ],
       "p_binom": 0.4714864465114336,
-      "psi_mean_deg": 91.03651065915216,
-      "psi_err_deg": 1.4085660376503477,
+      "psi_naive_lower_bound_deg": 91.03651065915216,
       "n_pa": 4140,
       "median_dpa_deg": 45.68747603889192,
       "iqr_dpa_deg": [
@@ -643,7 +1238,16 @@
       "p_ks_dpa": 0.5137975011379772
     },
     "unbound_field_pdark80": {
-      "n_total": 4420,
+      "n_total": 4417,
+      "k_prograde_unfiltered": 2192,
+      "f_plus_unfiltered": 0.4962644328729907,
+      "f_plus_unfiltered_ci68": [
+        0.48874307573855,
+        0.5037874810744876
+      ],
+      "p_binom_unfiltered": 0.6301740280164517,
+      "psi_unbiased_deg": 90.67240208286167,
+      "psi_unbiased_err_deg": 1.3539964802343785,
       "k_prograde": 1945,
       "n_chirality": 3927,
       "f_plus": 0.4952890247007894,
@@ -652,8 +1256,7 @@
         0.5032676905851449
       ],
       "p_binom": 0.5656511218041098,
-      "psi_mean_deg": 90.8479755538579,
-      "psi_err_deg": 1.435943979460503,
+      "psi_naive_lower_bound_deg": 90.8479755538579,
       "n_pa": 3972,
       "median_dpa_deg": 45.64696596087747,
       "iqr_dpa_deg": [
@@ -664,6 +1267,15 @@
     },
     "unbound_field_planets_lt23": {
       "n_total": 664,
+      "k_prograde_unfiltered": 316,
+      "f_plus_unfiltered": 0.4759036144578313,
+      "f_plus_unfiltered_ci68": [
+        0.45657317654694907,
+        0.49530652270117115
+      ],
+      "p_binom_unfiltered": 0.2289373865325112,
+      "psi_unbiased_deg": 94.33734939759037,
+      "psi_unbiased_err_deg": 3.4860011538799873,
       "k_prograde": 242,
       "n_chirality": 518,
       "f_plus": 0.4671814671814672,
@@ -672,8 +1284,7 @@
         0.4891450281583305
       ],
       "p_binom": 0.14700450236979504,
-      "psi_mean_deg": 95.90733590733592,
-      "psi_err_deg": 3.942058825724927,
+      "psi_naive_lower_bound_deg": 95.90733590733592,
       "n_pa": 558,
       "median_dpa_deg": 45.63169291356746,
       "iqr_dpa_deg": [
@@ -685,8 +1296,23 @@
     "unbound_field_all_z_from_50pct": -0.735723385369436
   },
   "diagnostics": {
-    "planets_lt23_barycentric_vs_gaia_source_sign_agreement": 1.0,
-    "median_abs_orb_minus_g_pmra_masyr_planets_lt23": 0.0,
-    "median_abs_orb_minus_g_pmra_masyr_bd_23_80": 0.0
+    "planets_lt23_abs_cos_i_mean": 0.5078491897935222,
+    "planets_lt23_abs_cos_i_ks_uniform_p": 0.12794111246516304,
+    "planets_lt23_cut_frac_cos_i_pos": 0.494949494949495,
+    "planets_lt23_cut_frac_lz_pos": 0.48484848484848486,
+    "planets_lt23_frac_orb_pm_identical_to_gaia_source": 0.8367346938775511,
+    "bw_rp_overlap_n_total": 202,
+    "bw_rp_overlap_max_sep_diff_arcsec": 0.1462342606550595,
+    "bw_rp_high_snr_overlap_k": 164,
+    "bw_rp_high_snr_overlap_n": 166,
+    "bw_rp_high_snr_overlap_frac": 0.9879518072289156,
+    "forward_mc_psi_planets_lt23": {
+      "obs_f_plus_unfiltered": 0.6802721088435374,
+      "obs_f_plus_cut": 0.7272727272727273,
+      "psi_unbiased_from_unfiltered_deg": 57.55102040816327,
+      "psi_mc_rayleigh_matching_cut_deg": 60.48385720018527,
+      "psi_mc_fixed_matching_cut_deg": 63.24113940915364,
+      "predicted_unfiltered_f_plus_at_rayleigh_psi": 0.6556343962646085
+    }
   }
 }

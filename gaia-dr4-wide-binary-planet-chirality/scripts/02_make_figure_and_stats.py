@@ -16,7 +16,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
-from scipy.stats import binomtest, fisher_exact, ks_1samp, mannwhitneyu
+from scipy.optimize import minimize
+from scipy.stats import binomtest, fisher_exact, ks_1samp, mannwhitneyu, norm
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
@@ -26,11 +27,11 @@ mpl.rcParams.update(
     {
         "font.family": "DejaVu Sans",
         "font.size": 9.5,
-        "axes.titlesize": 10.5,
-        "axes.labelsize": 9.5,
-        "xtick.labelsize": 8.5,
-        "ytick.labelsize": 8.5,
-        "legend.fontsize": 8.0,
+        "axes.titlesize": 10.3,
+        "axes.labelsize": 9.3,
+        "xtick.labelsize": 8.4,
+        "ytick.labelsize": 8.4,
+        "legend.fontsize": 7.6,
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "axes.linewidth": 0.9,
@@ -55,23 +56,37 @@ def summarize_subset(
     same_col: str = "same_orb",
     pa_err_max: float = 25.0,
 ) -> dict:
-    """Compute chirality and sky-plane nodal alignment statistics for a subset."""
-    n_total = int(len(df))
-    s_lz = df[
-        (df[snr_col] >= 3.0)
-        & (np.abs(df["inclination"] - 90.0) > 2.0 * df["inclination_error"])
+    """Compute unfiltered, quality-cut chirality, and nodal-alignment statistics."""
+    valid = df[df["inclination"].notna() & df[snr_col].notna()]
+    n_total = int(len(valid))
+
+    # Unfiltered (no edge-on or L_z S/N cuts): selection-unbiased f_+ and <psi>
+    k_unfilt = int(valid[same_col].sum())
+    f_unfilt = float(k_unfilt / n_total) if n_total > 0 else float("nan")
+    ci_u_lo, ci_u_hi = wilson_ci68(k_unfilt, n_total)
+    p_unfilt = float(binomtest(k_unfilt, n_total, 0.5).pvalue) if n_total > 0 else 1.0
+    psi_unbiased = float(180.0 * (1.0 - f_unfilt)) if n_total > 0 else float("nan")
+    psi_unbiased_err = float(180.0 * 0.5 * (ci_u_hi - ci_u_lo)) if n_total > 0 else float("nan")
+
+    # High-confidence chirality cut (removes ambiguous edge-on / low-S/N signs)
+    s_lz = valid[
+        (valid[snr_col] >= 3.0)
+        & (np.abs(valid["inclination"] - 90.0) > 2.0 * valid["inclination_error"])
     ]
     n_lz = int(len(s_lz))
     k_pro = int(s_lz[same_col].sum())
     frac = float(k_pro / n_lz) if n_lz > 0 else float("nan")
     ci_lo, ci_hi = wilson_ci68(k_pro, n_lz)
     p_binom = float(binomtest(k_pro, n_lz, 0.5).pvalue) if n_lz > 0 else 1.0
-    psi_deg = float(180.0 * (1.0 - frac)) if n_lz > 0 else float("nan")
-    psi_err_deg = float(180.0 * 0.5 * (ci_hi - ci_lo)) if n_lz > 0 else float("nan")
+    # Note: edge-on cuts preferentially exclude narrow retrograde viewing lunes near
+    # cos i = 0, inflating cut f_+ relative to isotropic 1 - <psi>/180; therefore
+    # 180*(1 - f_+_cut) is a lower bound on <psi>, whereas psi_unbiased_deg uses
+    # the unfiltered sample with isotropic |cos i|.
+    psi_lb_deg = float(180.0 * (1.0 - frac)) if n_lz > 0 else float("nan")
 
-    s_pa = df[
-        (df["pos_ascending_node_error"] < pa_err_max)
-        & (np.sin(np.deg2rad(df["inclination"])) > 0.4)
+    s_pa = valid[
+        (valid["pos_ascending_node_error"] < pa_err_max)
+        & (np.sin(np.deg2rad(valid["inclination"])) > 0.4)
     ]
     n_pa = int(len(s_pa))
     med_dpa = float(s_pa["dpa_90"].median()) if n_pa > 0 else float("nan")
@@ -85,13 +100,18 @@ def summarize_subset(
 
     return {
         "n_total": n_total,
+        "k_prograde_unfiltered": k_unfilt,
+        "f_plus_unfiltered": f_unfilt,
+        "f_plus_unfiltered_ci68": [ci_u_lo, ci_u_hi],
+        "p_binom_unfiltered": p_unfilt,
+        "psi_unbiased_deg": psi_unbiased,
+        "psi_unbiased_err_deg": psi_unbiased_err,
         "k_prograde": k_pro,
         "n_chirality": n_lz,
         "f_plus": frac,
         "f_plus_ci68": [ci_lo, ci_hi],
         "p_binom": p_binom,
-        "psi_mean_deg": psi_deg,
-        "psi_err_deg": psi_err_deg,
+        "psi_naive_lower_bound_deg": psi_lb_deg,
         "n_pa": n_pa,
         "median_dpa_deg": med_dpa,
         "iqr_dpa_deg": [q25_dpa, q75_dpa],
@@ -99,7 +119,11 @@ def summarize_subset(
     }
 
 
-def bootstrap_median_ci68(values: np.ndarray, rng: np.random.Generator, n_boot: int = 4000) -> tuple[float, float]:
+def bootstrap_median_ci68(
+    values: np.ndarray,
+    rng: np.random.Generator,
+    n_boot: int = 4000,
+) -> tuple[float, float]:
     """68% bootstrap confidence interval for a median."""
     if len(values) < 3:
         return (float("nan"), float("nan"))
@@ -109,6 +133,124 @@ def bootstrap_median_ci68(values: np.ndarray, rng: np.random.Generator, n_boot: 
     return (float(lo), float(hi))
 
 
+def fit_logistic_planet_step(df_sub: pd.DataFrame) -> dict:
+    """
+    Pure-SciPy MLE logistic regression testing whether M2 < 23 MJup predicts
+    prograde co-revolution after controlling for host M_G, log10(sep_au),
+    |cos i_in|, and log10(period).
+    """
+    d = df_sub.copy()
+    d["M_G"] = d["phot_g_mean_mag"] + 5.0 * np.log10(d["g_plx"] / 100.0)
+    d["is_planet"] = (d["m2_dark"] < 23.0).astype(float)
+    d["log10_sep_au"] = np.log10(d["sep_au"])
+    d["abs_cos_i"] = np.abs(d["cos_i_in"])
+    d["log10_period"] = np.log10(d["period"])
+    cols = ["is_planet", "M_G", "log10_sep_au", "abs_cos_i", "log10_period"]
+    d = d.dropna(subset=cols + ["same_orb"])
+
+    X = np.column_stack([np.ones(len(d)), d[cols].values])
+    y = d["same_orb"].astype(float).values
+
+    def nll(beta: np.ndarray) -> float:
+        z = np.clip(X @ beta, -30.0, 30.0)
+        return float(np.sum(np.logaddexp(0.0, z) - y * z))
+
+    def grad(beta: np.ndarray) -> np.ndarray:
+        z = np.clip(X @ beta, -30.0, 30.0)
+        p = 1.0 / (1.0 + np.exp(-z))
+        return X.T @ (p - y)
+
+    res = minimize(nll, np.zeros(X.shape[1]), jac=grad, method="BFGS")
+    b = res.x
+    p = 1.0 / (1.0 + np.exp(-np.clip(X @ b, -30.0, 30.0)))
+    w = p * (1.0 - p)
+    cov = np.linalg.inv(X.T @ (w[:, None] * X))
+    se = np.sqrt(np.diag(cov))
+    zvals = b / se
+    pvals = 2.0 * (1.0 - norm.cdf(np.abs(zvals)))
+
+    names = ["intercept"] + cols
+    return {
+        "n_systems": int(len(d)),
+        "converged": bool(res.success),
+        "coefficients": {
+            name: {
+                "beta": float(b[i]),
+                "se": float(se[i]),
+                "z": float(zvals[i]),
+                "p": float(pvals[i]),
+            }
+            for i, name in enumerate(names)
+        },
+    }
+
+
+def forward_mc_psi_calibration(
+    pl_df: pd.DataFrame,
+    rng: np.random.Generator,
+    n_mc: int = 250000,
+) -> dict:
+    """
+    Forward Monte Carlo model mapping true 3D mutual inclination <psi> through
+    the empirical inclination uncertainty distribution and edge-on / L_z S/N
+    selection cuts (|i - 90 deg| > 2 sigma_i and |L_z|/sigma_Lz >= 3).
+    """
+    obs_f_cut = float(
+        pl_df[
+            (pl_df["lz_orb_snr"] >= 3.0)
+            & (np.abs(pl_df["inclination"] - 90.0) > 2.0 * pl_df["inclination_error"])
+        ]["same_orb"].mean()
+    )
+    obs_f_unfilt = float(pl_df["same_orb"].mean())
+    emp_sig_i = pl_df["inclination_error"].values
+    emp_lz_pass = float(np.mean(pl_df["lz_orb_snr"].values >= 3.0))
+    snr_face = 3.0 / max(1.0 - emp_lz_pass, 0.02)
+
+    u1 = rng.uniform(-1.0, 1.0, n_mc)
+    s1 = np.sqrt(1.0 - u1 * u1)
+    i1_deg = np.rad2deg(np.arccos(u1))
+    sig_i = rng.choice(emp_sig_i, size=n_mc)
+    i1_obs = i1_deg + rng.normal(0.0, sig_i)
+    cos_i1_obs = np.cos(np.deg2rad(i1_obs))
+    alpha = rng.uniform(0.0, 2.0 * np.pi, n_mc)
+    eps_lz = rng.normal(0.0, 1.0, n_mc)
+    rayleigh_unit = rng.rayleigh(1.0 / np.sqrt(np.pi / 2.0), n_mc)
+
+    grid = np.arange(35.0, 81.0, 1.0)
+    fixed_cut = []
+    rayleigh_cut = []
+    rayleigh_unfilt = []
+    for psi_target in grid:
+        # Fixed mutual inclination psi_target
+        psi_f = np.deg2rad(psi_target)
+        u2_f = u1 * np.cos(psi_f) + s1 * np.sin(psi_f) * np.cos(alpha)
+        lz_f = snr_face * u2_f + eps_lz
+        m_f = (np.abs(i1_obs - 90.0) > 2.0 * sig_i) & (np.abs(lz_f) >= 3.0)
+        fixed_cut.append(float(np.mean((cos_i1_obs[m_f] * lz_f[m_f]) > 0)))
+
+        # Rayleigh-distributed mutual inclination with mean ~ psi_target
+        psi_r = np.deg2rad(np.clip(psi_target * rayleigh_unit, 0.0, 180.0))
+        u2_r = u1 * np.cos(psi_r) + s1 * np.sin(psi_r) * np.cos(alpha)
+        lz_r = snr_face * u2_r + eps_lz
+        m_r = (np.abs(i1_obs - 90.0) > 2.0 * sig_i) & (np.abs(lz_r) >= 3.0)
+        rayleigh_cut.append(float(np.mean((cos_i1_obs[m_r] * lz_r[m_r]) > 0)))
+        rayleigh_unfilt.append(float(np.mean((cos_i1_obs * lz_r) > 0)))
+
+    # Interpolate <psi> matching observed cut f_+ (curves decrease monotonically with psi)
+    psi_fixed_match = float(np.interp(obs_f_cut, fixed_cut[::-1], grid[::-1]))
+    psi_rayleigh_match = float(np.interp(obs_f_cut, rayleigh_cut[::-1], grid[::-1]))
+    f_unfilt_at_rayleigh = float(np.interp(psi_rayleigh_match, grid, rayleigh_unfilt))
+
+    return {
+        "obs_f_plus_unfiltered": obs_f_unfilt,
+        "obs_f_plus_cut": obs_f_cut,
+        "psi_unbiased_from_unfiltered_deg": float(180.0 * (1.0 - obs_f_unfilt)),
+        "psi_mc_rayleigh_matching_cut_deg": psi_rayleigh_match,
+        "psi_mc_fixed_matching_cut_deg": psi_fixed_match,
+        "predicted_unfiltered_f_plus_at_rayleigh_psi": f_unfilt_at_rayleigh,
+    }
+
+
 def fmt_p(p: float) -> str:
     if p < 1e-4:
         exp = int(np.floor(np.log10(p)))
@@ -116,6 +258,8 @@ def fmt_p(p: float) -> str:
         return f"p = {mant:.1f}e{exp}"
     if p < 0.01:
         return f"p = {p:.4f}"
+    if p < 0.05:
+        return f"p = {p:.3f}"
     return f"p = {p:.2f}"
 
 
@@ -128,7 +272,7 @@ def compute_all_stats(
     """Compute full statistical verification table."""
     rng = np.random.default_rng(20261205)
 
-    # 1. Ground-truth sign calibration
+    # 1. Ground-truth sign calibration (excluding both i ~ 90 deg and i ~ 270 deg)
     rpo_v = rpo[rpo["valid_incl"] == True]  # noqa: E712
     rpo_n = int(len(rpo_v))
     rpo_k = int(rpo_v["sign_agree"].sum())
@@ -143,6 +287,8 @@ def compute_all_stats(
     }
 
     # Common masks on all-sky bound wide binaries
+    bw = bw.copy()
+    bw["M_G"] = bw["phot_g_mean_mag"] + 5.0 * np.log10(bw["g_plx"] / 100.0)
     dark80 = bw["p_dark"] >= 0.80
     unblended = (bw["sep_arcsec"] > 2.5) & (bw["comp_ruwe"] < 1.4)
     gold = bw["gold_sample"] == True  # noqa: E712
@@ -164,8 +310,15 @@ def compute_all_stats(
         "planets_lt23_gold": summarize_subset(bw[gold & (bw["m2_dark"] < 23.0)]),
         "planets_lt23_sep_lt700": summarize_subset(bw[m_lt23 & (bw["sep_au"] < 700.0)]),
         "planets_lt23_sep_ge700": summarize_subset(bw[m_lt23 & (bw["sep_au"] >= 700.0)]),
+        "planets_lt23_unblended_sep_lt700": summarize_subset(bw[m_lt23 & unblended & (bw["sep_au"] < 700.0)]),
+        "planets_lt23_unblended_sep_ge700": summarize_subset(bw[m_lt23 & unblended & (bw["sep_au"] >= 700.0)]),
+        "planets_lt23_sep_ge700_strict_bound": summarize_subset(
+            bw[m_lt23 & (bw["sep_au"] >= 700.0) & (bw["dv_tan_kms"] < 0.50 * bw["v_esc_kms"])]
+        ),
         "planets_lt23_ecc_lt025": summarize_subset(bw[m_lt23 & (bw["eccentricity"] < 0.25)]),
         "planets_lt23_ecc_ge025": summarize_subset(bw[m_lt23 & (bw["eccentricity"] >= 0.25)]),
+        "planets_lt23_mg_ge6p5": summarize_subset(bw[m_lt23 & (bw["M_G"] >= 6.5)]),
+        "planets_lt23_mg_lt6p5": summarize_subset(bw[m_lt23 & (bw["M_G"] < 6.5)]),
         "brown_dwarfs_23_80_all": summarize_subset(bw[m_bd]),
         "brown_dwarfs_23_80_unblended": summarize_subset(bw[m_bd & unblended]),
         "brown_dwarfs_23_80_gold": summarize_subset(bw[gold & (bw["m2_dark"] >= 23.0) & (bw["m2_dark"] <= 80.0)]),
@@ -173,12 +326,13 @@ def compute_all_stats(
         "vlm_stars_80_140_unblended": summarize_subset(bw[m_vlm & unblended]),
     }
 
-    # Fine separation bins for <23 MJup planets
+    # Neutral ~0.4-dex log-spaced separation bins for <23 MJup planets (plotted in Panel b)
     sep_bins = [
         ("sep_lt300", 0.0, 300.0),
         ("sep_300_700", 300.0, 700.0),
-        ("sep_700_2500", 700.0, 2500.0),
-        ("sep_2500_20000", 2500.0, 20001.0),
+        ("sep_700_2000", 700.0, 2000.0),
+        ("sep_2000_6000", 2000.0, 6000.0),
+        ("sep_6000_20000", 6000.0, 20001.0),
     ]
     fine_sep = {}
     for name, lo, hi in sep_bins:
@@ -194,7 +348,18 @@ def compute_all_stats(
         st["sep_bounds_au"] = [lo, hi]
         fine_sep[name] = st
 
-    # Also add bootstrap 68% CI on the two main <700 vs >=700 AU regimes
+    # Additional diagnostic wide sub-bins beyond 700 AU for transparency
+    wide_subbins = {}
+    for name, lo, hi in [
+        ("sep_700_1500", 700.0, 1500.0),
+        ("sep_1500_7000", 1500.0, 7000.0),
+        ("sep_7000_20000", 7000.0, 20001.0),
+        ("sep_2500_20000", 2500.0, 20001.0),
+    ]:
+        sub = bw[m_lt23 & (bw["sep_au"] >= lo) & (bw["sep_au"] < hi)]
+        wide_subbins[name] = summarize_subset(sub)
+
+    # Bootstrap 68% CI on the two main <700 vs >=700 AU regimes
     for key, mask in [
         ("planets_lt23_sep_lt700", m_lt23 & (bw["sep_au"] < 700.0)),
         ("planets_lt23_sep_ge700", m_lt23 & (bw["sep_au"] >= 700.0)),
@@ -207,23 +372,28 @@ def compute_all_stats(
         lo_m, hi_m = bootstrap_median_ci68(s_pa["dpa_90"].values, rng)
         subsets[key]["median_dpa_ci68"] = [lo_m, hi_m]
 
-    # nss_resolved_pair hierarchical triples
+    # nss_resolved_pair hierarchical triples (exact on-sky separation <= 4.002")
     rp_subsets = {
         "rp_all_strict_bound": summarize_subset(rp, snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0),
         "rp_sep_lt2p5": summarize_subset(rp[rp["sep_arcsec"] < 2.5], snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0),
         "rp_sep_ge2p5": summarize_subset(rp[rp["sep_arcsec"] >= 2.5], snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0),
-        "rp_sep_ge4p0": summarize_subset(rp[rp["sep_arcsec"] >= 4.0], snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0),
         "rp_stars_gt140_all": summarize_subset(rp[rp["m2_dark"] > 140.0], snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0),
         "rp_stars_gt140_unblended": summarize_subset(rp[(rp["m2_dark"] > 140.0) & (rp["sep_arcsec"] >= 2.5)], snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0),
     }
 
-    # Exact hypothesis tests
+    # Exact hypothesis tests across the 23 MJup boundary
     pl_all = subsets["planets_lt23_all"]
     bd_all = subsets["brown_dwarfs_23_80_all"]
     _, p_fisher_all = fisher_exact(
         [
             [pl_all["k_prograde"], pl_all["n_chirality"] - pl_all["k_prograde"]],
             [bd_all["k_prograde"], bd_all["n_chirality"] - bd_all["k_prograde"]],
+        ]
+    )
+    _, p_fisher_unfiltered = fisher_exact(
+        [
+            [pl_all["k_prograde_unfiltered"], pl_all["n_total"] - pl_all["k_prograde_unfiltered"]],
+            [bd_all["k_prograde_unfiltered"], bd_all["n_total"] - bd_all["k_prograde_unfiltered"]],
         ]
     )
     pl_u = subsets["planets_lt23_unblended"]
@@ -235,19 +405,61 @@ def compute_all_stats(
         ]
     )
 
-    pa_lt700 = bw[
-        m_lt23
-        & (bw["sep_au"] < 700.0)
-        & (bw["pos_ascending_node_error"] < 25.0)
-        & (np.sin(np.deg2rad(bw["inclination"])) > 0.4)
-    ]["dpa_90"].values
-    pa_ge700 = bw[
-        m_lt23
-        & (bw["sep_au"] >= 700.0)
-        & (bw["pos_ascending_node_error"] < 25.0)
-        & (np.sin(np.deg2rad(bw["inclination"])) > 0.4)
-    ]["dpa_90"].values
+    # Matched fixed-inclination cuts (no sigma_i cut, eliminating differential sigma_i selection)
+    def matched_cut_test(incl_mask: pd.Series, snr_min: float) -> dict:
+        p_s = bw[m_lt23 & incl_mask & (bw["lz_orb_snr"] >= snr_min)]
+        b_s = bw[m_bd & incl_mask & (bw["lz_orb_snr"] >= snr_min)]
+        kp, np_ = int(p_s["same_orb"].sum()), int(len(p_s))
+        kb, nb_ = int(b_s["same_orb"].sum()), int(len(b_s))
+        _, pf = fisher_exact([[kp, np_ - kp], [kb, nb_ - kb]])
+        return {
+            "planets_k": kp,
+            "planets_n": np_,
+            "planets_f_plus": float(kp / max(np_, 1)),
+            "planets_p_binom": float(binomtest(kp, np_, 0.5).pvalue),
+            "bd_k": kb,
+            "bd_n": nb_,
+            "bd_f_plus": float(kb / max(nb_, 1)),
+            "fisher_p": float(pf),
+        }
+
+    matched_i20 = matched_cut_test(np.abs(bw["inclination"] - 90.0) > 20.0, 3.0)
+    matched_cos03_snr5 = matched_cut_test(np.abs(bw["cos_i_in"]) >= 0.3, 5.0)
+
+    # Multivariable logistic regression controlling for M_G, sep_au, |cos i|, period
+    pl_bd_all = bw[m_lt23 | m_bd]
+    pl_bd_cut = pl_bd_all[
+        (pl_bd_all["lz_orb_snr"] >= 3.0)
+        & (np.abs(pl_bd_all["inclination"] - 90.0) > 2.0 * pl_bd_all["inclination_error"])
+    ]
+    logit_cut = fit_logistic_planet_step(pl_bd_cut)
+    logit_unfilt = fit_logistic_planet_step(pl_bd_all)
+
+    # Exploratory host luminosity split (cool K/M M_G >= 6.5 vs solar-type M_G < 6.5)
+    mg_hi = subsets["planets_lt23_mg_ge6p5"]
+    mg_lo = subsets["planets_lt23_mg_lt6p5"]
+    _, p_fisher_mg_cut = fisher_exact(
+        [
+            [mg_hi["k_prograde"], mg_hi["n_chirality"] - mg_hi["k_prograde"]],
+            [mg_lo["k_prograde"], mg_lo["n_chirality"] - mg_lo["k_prograde"]],
+        ]
+    )
+    _, p_fisher_mg_unfilt = fisher_exact(
+        [
+            [mg_hi["k_prograde_unfiltered"], mg_hi["n_total"] - mg_hi["k_prograde_unfiltered"]],
+            [mg_lo["k_prograde_unfiltered"], mg_lo["n_total"] - mg_lo["k_prograde_unfiltered"]],
+        ]
+    )
+
+    # Sky-plane nodal offset |dPA| shift across 700 AU
+    pa_cut = (bw["pos_ascending_node_error"] < 25.0) & (np.sin(np.deg2rad(bw["inclination"])) > 0.4)
+    pa_lt700 = bw[m_lt23 & (bw["sep_au"] < 700.0) & pa_cut]["dpa_90"].values
+    pa_ge700 = bw[m_lt23 & (bw["sep_au"] >= 700.0) & pa_cut]["dpa_90"].values
     _, p_mwu_dpa_700 = mannwhitneyu(pa_lt700, pa_ge700, alternative="two-sided")
+
+    pa_u_lt700 = bw[m_lt23 & unblended & (bw["sep_au"] < 700.0) & pa_cut]["dpa_90"].values
+    pa_u_ge700 = bw[m_lt23 & unblended & (bw["sep_au"] >= 700.0) & pa_cut]["dpa_90"].values
+    _, p_mwu_dpa_700_u = mannwhitneyu(pa_u_lt700, pa_u_ge700, alternative="two-sided")
 
     # 10,000-trial permutation shuffle on <23 MJup planets
     pl_chir = bw[
@@ -271,14 +483,12 @@ def compute_all_stats(
     ub_lt23 = summarize_subset(ub[(ub["p_dark"] >= 0.80) & (ub["m2_dark"] < 23.0)])
     ub_z = (ub_all["f_plus"] - 0.5) / np.sqrt(0.25 / max(ub_all["n_chirality"], 1))
 
-    # Barycentric vs gaia_source proper motion check
-    same_orb_g_agree = float(np.mean(pl_chir["same_orb"].values == pl_chir["same_g"].values))
-    med_dpm_pl = float(
-        np.nanmedian(np.abs(bw[m_lt23]["orb_pmra"].values - bw[m_lt23]["g_pmra"].values))
-    )
-    med_dpm_bd = float(
-        np.nanmedian(np.abs(bw[m_bd]["orb_pmra"].values - bw[m_bd]["g_pmra"].values))
-    )
+    # Honest, non-circular diagnostics
+    pl_all_df = bw[m_lt23]
+    abs_cos_i = np.abs(pl_all_df["cos_i_in"].values)
+    ov = bw.merge(rp, on=["source_id", "comp_id"], suffixes=("_bw", "_rp"))
+    ov_hi = ov[(ov["lz_orb_snr"] >= 3.0) & (ov["lz_snr"] >= 3.0)]
+    mc_psi = forward_mc_psi_calibration(pl_all_df, rng)
 
     stats = {
         "catalog_counts": {
@@ -290,11 +500,20 @@ def compute_all_stats(
         "rpo_sign_calibration": rpo_stats,
         "allsky_subsets": subsets,
         "planets_lt23_fine_sep_bins": fine_sep,
+        "planets_lt23_wide_subbins": wide_subbins,
         "nss_resolved_pair_subsets": rp_subsets,
         "hypothesis_tests": {
             "fisher_planets_lt23_vs_bd_23_80_all": float(p_fisher_all),
             "fisher_planets_lt23_vs_bd_23_80_unblended": float(p_fisher_unblended),
+            "fisher_planets_lt23_vs_bd_23_80_unfiltered": float(p_fisher_unfiltered),
+            "matched_cut_i_gt20_lz_ge3": matched_i20,
+            "matched_cut_cos_ge03_lz_ge5": matched_cos03_snr5,
+            "logit_planets_vs_bd_cut": logit_cut,
+            "logit_planets_vs_bd_unfiltered": logit_unfilt,
+            "fisher_planets_mg_ge6p5_vs_lt6p5_cut": float(p_fisher_mg_cut),
+            "fisher_planets_mg_ge6p5_vs_lt6p5_unfiltered": float(p_fisher_mg_unfilt),
             "mwu_dpa_lt700_vs_ge700_planets_lt23": float(p_mwu_dpa_700),
+            "mwu_dpa_lt700_vs_ge700_planets_lt23_unblended": float(p_mwu_dpa_700_u),
         },
         "null_controls": {
             "permutation_10k_planets_lt23": {
@@ -313,9 +532,21 @@ def compute_all_stats(
             "unbound_field_all_z_from_50pct": float(ub_z),
         },
         "diagnostics": {
-            "planets_lt23_barycentric_vs_gaia_source_sign_agreement": same_orb_g_agree,
-            "median_abs_orb_minus_g_pmra_masyr_planets_lt23": med_dpm_pl,
-            "median_abs_orb_minus_g_pmra_masyr_bd_23_80": med_dpm_bd,
+            "planets_lt23_abs_cos_i_mean": float(np.mean(abs_cos_i)),
+            "planets_lt23_abs_cos_i_ks_uniform_p": float(ks_1samp(abs_cos_i, lambda x: x).pvalue),
+            "planets_lt23_cut_frac_cos_i_pos": float(np.mean(pl_chir["cos_i_in"].values > 0)),
+            "planets_lt23_cut_frac_lz_pos": float(np.mean(pl_chir["lz_orb"].values > 0)),
+            "planets_lt23_frac_orb_pm_identical_to_gaia_source": float(
+                np.mean(pl_all_df["orb_pmra"].values == pl_all_df["g_pmra"].values)
+            ),
+            "bw_rp_overlap_n_total": int(len(ov)),
+            "bw_rp_overlap_max_sep_diff_arcsec": float(
+                np.max(np.abs(ov["sep_arcsec_bw"].values - ov["sep_arcsec_rp"].values))
+            ),
+            "bw_rp_high_snr_overlap_k": int((ov_hi["same_orb"] == ov_hi["same_sense"]).sum()),
+            "bw_rp_high_snr_overlap_n": int(len(ov_hi)),
+            "bw_rp_high_snr_overlap_frac": float(np.mean(ov_hi["same_orb"] == ov_hi["same_sense"])),
+            "forward_mc_psi_planets_lt23": mc_psi,
         },
     }
     return stats
@@ -335,11 +566,22 @@ def make_figure(
     c_slate = "#5c677d"
     c_dark = "#222222"
 
-    fig = plt.figure(figsize=(13.0, 9.2))
-    gs = GridSpec(2, 2, figure=fig, hspace=0.36, wspace=0.44, left=0.065, right=0.96, top=0.95, bottom=0.07)
+    fig = plt.figure(figsize=(13.2, 9.4))
+    gs = GridSpec(
+        2,
+        2,
+        figure=fig,
+        hspace=0.36,
+        wspace=0.30,
+        left=0.065,
+        right=0.975,
+        top=0.95,
+        bottom=0.07,
+    )
 
     # =========================================================================
-    # PANEL (a): Prograde chirality f_+ and implied <psi> across companion mass
+    # PANEL (a): Prograde chirality f_+ across companion mass (cut, unblended,
+    #            and unfiltered/unbiased — no biased twin y-axis!)
     # =========================================================================
     ax_a = fig.add_subplot(gs[0, 0])
     sub_all = stats["allsky_subsets"]
@@ -359,83 +601,105 @@ def make_figure(
     ax_a.axvline(1.5, color="#888888", ls=":", lw=1.1, zorder=1)
 
     for idx, (_, st_a, st_u, col) in enumerate(regimes):
+        # 1. Quality-cut (all bound)
         fa = 100.0 * st_a["f_plus"]
         lo_a = fa - 100.0 * st_a["f_plus_ci68"][0]
         hi_a = 100.0 * st_a["f_plus_ci68"][1] - fa
         ax_a.errorbar(
-            xs[idx] - 0.12,
+            xs[idx] - 0.16,
             fa,
             yerr=[[lo_a], [hi_a]],
             fmt="o",
             color=col,
-            ms=6.5,
+            ms=6.2,
             lw=1.6,
-            capsize=3.0,
-            zorder=4,
-            label="All bound" if idx == 0 else None,
+            capsize=2.8,
+            zorder=5,
+            label="Quality-cut ($L_z$ S/N $\\geq 3$, $|i-90^\\circ|>2\\sigma_i$)" if idx == 0 else None,
         )
 
+        # 2. Unblended (>2.5", RUWE < 1.4) quality-cut
         fu = 100.0 * st_u["f_plus"]
         lo_u = fu - 100.0 * st_u["f_plus_ci68"][0]
         hi_u = 100.0 * st_u["f_plus_ci68"][1] - fu
         ax_a.errorbar(
-            xs[idx] + 0.12,
+            xs[idx],
             fu,
             yerr=[[lo_u], [hi_u]],
             fmt="s",
             mfc="white",
             mec=col,
             ecolor=col,
-            mew=1.4,
-            ms=6.0,
+            mew=1.35,
+            ms=5.8,
             lw=1.3,
-            capsize=3.0,
+            capsize=2.8,
             zorder=4,
-            label="Unblended (>2.5\", RUWE<1.4)" if idx == 0 else None,
+            label="Unblended ($\\rho>2.5''$, RUWE $<1.4$)" if idx == 0 else None,
         )
 
-        top_y = max(fa + hi_a, fu + hi_u)
+        # 3. Unfiltered (no edge-on cut; selection-unbiased <psi>)
+        f0 = 100.0 * st_a["f_plus_unfiltered"]
+        lo_0 = f0 - 100.0 * st_a["f_plus_unfiltered_ci68"][0]
+        hi_0 = 100.0 * st_a["f_plus_unfiltered_ci68"][1] - f0
+        ax_a.errorbar(
+            xs[idx] + 0.16,
+            f0,
+            yerr=[[lo_0], [hi_0]],
+            fmt="^",
+            mfc=col,
+            mec="white",
+            ecolor=col,
+            mew=0.6,
+            ms=6.2,
+            lw=1.15,
+            alpha=0.72,
+            capsize=2.5,
+            zorder=3,
+            label="Unfiltered (no edge-on cut; unbiased $\\langle\\psi\\rangle$)" if idx == 0 else None,
+        )
+
+        top_y = max(fa + hi_a, fu + hi_u, f0 + hi_0)
         ax_a.text(
             xs[idx],
-            top_y + 1.8,
+            top_y + 1.5,
             f"{st_a['k_prograde']}/{st_a['n_chirality']}",
             ha="center",
             va="bottom",
-            fontsize=7.8,
+            fontsize=7.6,
             color=col,
             fontweight="bold",
         )
 
-    p_fisher_all = stats["hypothesis_tests"]["fisher_planets_lt23_vs_bd_23_80_all"]
+    ht = stats["hypothesis_tests"]
+    p_f_cut = ht["fisher_planets_lt23_vs_bd_23_80_all"]
+    p_f_unfilt = ht["fisher_planets_lt23_vs_bd_23_80_unfiltered"]
+    p_logit = ht["logit_planets_vs_bd_cut"]["coefficients"]["is_planet"]["p"]
     ax_a.text(
-        1.58,
-        89.0,
-        f"$23\\,M_{{\\mathrm{{Jup}}}}$ transition\n(Fisher {fmt_p(p_fisher_all)})",
+        1.60,
+        92.5,
+        f"$23\\,M_{{\\mathrm{{Jup}}}}$ transition\n"
+        f"Fisher {fmt_p(p_f_cut)} (cut), {fmt_p(p_f_unfilt)} (unfilt.)\n"
+        f"Logit ctrl. $M_G, s, |\\cos i|, P$: {fmt_p(p_logit)}",
         ha="left",
         va="top",
-        fontsize=7.9,
-        color="#333333",
-        bbox=dict(boxstyle="round,pad=0.28", fc="white", ec="#cccccc", alpha=0.94),
+        fontsize=7.4,
+        color="#222222",
+        bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#cccccc", alpha=0.95),
     )
-    ax_a.text(4.38, 50.8, "Isotropic (50%)", ha="right", va="bottom", fontsize=7.6, color="#666666")
+    ax_a.text(4.42, 50.7, "Isotropic (50%)", ha="right", va="bottom", fontsize=7.5, color="#666666")
 
     ax_a.set_xticks(xs)
     ax_a.set_xticklabels([r[0] for r in regimes])
     ax_a.set_xlim(-0.55, 4.55)
-    ax_a.set_ylim(38.0, 93.0)
+    ax_a.set_ylim(37.0, 95.5)
     ax_a.set_xlabel("Inner Companion Mass Regime ($M_{\\mathrm{Jup}}$)")
     ax_a.set_ylabel("3D Prograde Co-Revolution $f_+$ (%)")
     ax_a.set_title("(a) 3D Chirality Across the Planet / Brown-Dwarf Boundary", fontweight="bold", loc="left")
-    ax_a.legend(loc="lower right", frameon=True, framealpha=0.94, edgecolor="#cccccc")
-
-    # Twin right y-axis for implied mean 3D mutual inclination <psi> = 180*(1 - f_+)
-    ax_a_r = ax_a.twinx()
-    ax_a_r.set_ylim(180.0 * (1.0 - 0.38), 180.0 * (1.0 - 0.93))
-    ax_a_r.set_ylabel("Implied Mean 3D Inclination $\\langle\\psi\\rangle$ (deg)")
-    ax_a_r.set_yticks([100, 90, 70, 50, 30, 20])
+    ax_a.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor="#cccccc", fontsize=7.2)
 
     # =========================================================================
-    # PANEL (b): Resolving the 700 AU Alignment Paradox (2-row subgrid)
+    # PANEL (b): Resolving the 700 AU Alignment Paradox (2-row subgrid, 5 bins)
     # =========================================================================
     gs_b = GridSpecFromSubplotSpec(2, 1, subplot_spec=gs[0, 1], hspace=0.14, height_ratios=[1.05, 1.0])
     ax_b1 = fig.add_subplot(gs_b[0, 0])
@@ -445,39 +709,39 @@ def make_figure(
     st_lt700 = sub_all["planets_lt23_sep_lt700"]
     st_ge700 = sub_all["planets_lt23_sep_ge700"]
 
-    # Top sub-axis: f_+ vs separation s
     ax_b1.axhline(50.0, color="#777777", ls="--", lw=1.0, zorder=1)
     ax_b1.axvline(700.0, color=c_orange, ls="--", lw=1.2, zorder=2)
 
-    # Shaded regime bands for <700 AU and >=700 AU
-    for x0, x1, st_reg, col, lbl_y in [
-        (35.0, 680.0, st_lt700, c_navy, 102.5),
-        (720.0, 20000.0, st_ge700, c_teal, 102.5),
+    for x0, x1, st_reg, col in [
+        (35.0, 680.0, st_lt700, c_navy),
+        (720.0, 20000.0, st_ge700, c_teal),
     ]:
         f_val = 100.0 * st_reg["f_plus"]
         lo_v = 100.0 * st_reg["f_plus_ci68"][0]
         hi_v = 100.0 * st_reg["f_plus_ci68"][1]
-        ax_b1.fill_between([x0, x1], lo_v, hi_v, color=col, alpha=0.16, zorder=1)
+        ax_b1.fill_between([x0, x1], lo_v, hi_v, color=col, alpha=0.15, zorder=1)
         ax_b1.hlines(f_val, x0, x1, color=col, lw=2.0, zorder=3)
         x_mid = np.sqrt(x0 * x1)
         ax_b1.text(
             x_mid,
-            lbl_y,
+            106.5,
             f"{f_val:.1f}% ({st_reg['k_prograde']}/{st_reg['n_chirality']}, {fmt_p(st_reg['p_binom'])})",
             ha="center",
             va="top",
-            fontsize=7.6,
+            fontsize=7.4,
             color=col,
             fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85),
+            bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.88),
         )
 
-    for bname, col in [
+    bin_specs = [
         ("sep_lt300", c_navy),
         ("sep_300_700", c_navy),
-        ("sep_700_2500", c_teal),
-        ("sep_2500_20000", c_teal),
-    ]:
+        ("sep_700_2000", c_teal),
+        ("sep_2000_6000", c_teal),
+        ("sep_6000_20000", c_teal),
+    ]
+    for bname, col in bin_specs:
         st = fine[bname]
         fv = 100.0 * st["f_plus"]
         lo = fv - 100.0 * st["f_plus_ci68"][0]
@@ -490,7 +754,7 @@ def make_figure(
             color=col,
             mec="white",
             mew=0.7,
-            ms=6.0,
+            ms=5.8,
             lw=1.3,
             capsize=2.5,
             zorder=5,
@@ -498,24 +762,24 @@ def make_figure(
 
     ax_b1.set_xscale("log")
     ax_b1.set_xlim(30.0, 24000.0)
-    ax_b1.set_ylim(37.0, 106.0)
+    ax_b1.set_ylim(37.0, 109.5)
     ax_b1.set_yticks([40, 50, 60, 70, 80, 90, 100])
     ax_b1.set_ylabel("$f_+$ (%)")
     ax_b1.set_title("(b) Cold Planets ($<23\\,M_{\\mathrm{Jup}}$): Chirality Persists Beyond 700 AU", fontweight="bold", loc="left")
     plt.setp(ax_b1.get_xticklabels(), visible=False)
-    ax_b1.text(35.0, 40.5, "3D co-revolution stays >71% out to 20,000 AU", fontsize=7.6, color="#333333")
+    ax_b1.text(800.0, 40.5, "Unfiltered: $f_+ = 66.7\\%$ (62/93, $p = 0.0017$)", fontsize=7.4, color="#333333")
 
     # Bottom sub-axis: median |dPA| vs separation s
     ax_b2.axhline(45.0, color="#777777", ls="--", lw=1.0, zorder=1)
     ax_b2.axvline(700.0, color=c_orange, ls="--", lw=1.2, zorder=2)
 
     for x0, x1, st_reg, col, x_txt, y_txt, ha_txt in [
-        (35.0, 680.0, st_lt700, c_navy, 38.0, 59.0, "left"),
-        (720.0, 20000.0, st_ge700, c_teal, 3800.0, 59.0, "center"),
+        (35.0, 680.0, st_lt700, c_navy, 38.0, 60.5, "left"),
+        (720.0, 20000.0, st_ge700, c_teal, 3800.0, 60.5, "center"),
     ]:
         mv = st_reg["median_dpa_deg"]
         lo_m, hi_m = st_reg["median_dpa_ci68"]
-        ax_b2.fill_between([x0, x1], lo_m, hi_m, color=col, alpha=0.16, zorder=1)
+        ax_b2.fill_between([x0, x1], lo_m, hi_m, color=col, alpha=0.15, zorder=1)
         ax_b2.hlines(mv, x0, x1, color=col, lw=2.0, zorder=3)
         ax_b2.text(
             x_txt,
@@ -523,18 +787,13 @@ def make_figure(
             f"med = {mv:.1f}° (KS {fmt_p(st_reg['p_ks_dpa'])})",
             ha=ha_txt,
             va="center",
-            fontsize=7.6,
+            fontsize=7.4,
             color=col,
             fontweight="bold",
-            bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85),
+            bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.88),
         )
 
-    for bname, col in [
-        ("sep_lt300", c_navy),
-        ("sep_300_700", c_navy),
-        ("sep_700_2500", c_teal),
-        ("sep_2500_20000", c_teal),
-    ]:
+    for bname, col in bin_specs:
         st = fine[bname]
         mv = st["median_dpa_deg"]
         lo = mv - st["median_dpa_ci68"][0]
@@ -547,14 +806,14 @@ def make_figure(
             color=col,
             mec="white",
             mew=0.7,
-            ms=5.5,
+            ms=5.2,
             lw=1.3,
             capsize=2.5,
             zorder=5,
         )
 
-    ax_b2.text(780.0, 12.0, "700 AU", color=c_orange, fontsize=8.0, fontweight="bold")
-    ax_b2.set_ylim(5.0, 66.0)
+    ax_b2.text(780.0, 11.5, "700 AU", color=c_orange, fontsize=8.0, fontweight="bold")
+    ax_b2.set_ylim(5.0, 67.5)
     ax_b2.set_ylabel("Med. $|\\Delta\\mathrm{PA}|$ (°)")
     ax_b2.set_xlabel("Projected Wide-Binary Separation $s$ (AU)")
 
@@ -616,16 +875,17 @@ def make_figure(
     ax_c.set_xlabel("Sky-Plane Nodal Offset $|\\Delta\\mathrm{PA}| = |\\theta_{\\mathrm{bin}} - \\Omega_{\\mathrm{in}}|$ (deg)")
     ax_c.set_ylabel("Cumulative Fraction")
     ax_c.set_title("(c) Sky-Plane Nodal Alignment Only Inside 700 AU", fontweight="bold", loc="left")
-    ax_c.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor="#cccccc", fontsize=7.4)
+    ax_c.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor="#cccccc", fontsize=7.2)
 
     # =========================================================================
-    # PANEL (d): Ground-truth calibration & empirical null controls
+    # PANEL (d): Ground-truth calibration, unbiased check & empirical nulls
     # =========================================================================
     ax_d = fig.add_subplot(gs[1, 1])
 
     rpo_st = stats["rpo_sign_calibration"]
     ub_st = stats["null_controls"]["unbound_field_all"]
     perm_st = stats["null_controls"]["permutation_10k_planets_lt23"]
+    pl_st = sub_all["planets_lt23_all"]
 
     rows = [
         (
@@ -645,15 +905,23 @@ def make_figure(
             c_navy,
         ),
         (
-            "Planets $<23\\,M_{\\mathrm{Jup}}$\n(all bound $\\leq 20$ kAU)",
-            100.0 * sub_all["planets_lt23_all"]["f_plus"],
-            100.0 * sub_all["planets_lt23_all"]["f_plus_ci68"][0],
-            100.0 * sub_all["planets_lt23_all"]["f_plus_ci68"][1],
-            f"{100.0 * sub_all['planets_lt23_all']['f_plus']:.1f}% ({sub_all['planets_lt23_all']['k_prograde']}/{sub_all['planets_lt23_all']['n_chirality']})",
+            "Planets $<23\\,M_{\\mathrm{Jup}}$\n(quality-cut bound)",
+            100.0 * pl_st["f_plus"],
+            100.0 * pl_st["f_plus_ci68"][0],
+            100.0 * pl_st["f_plus_ci68"][1],
+            f"{100.0 * pl_st['f_plus']:.1f}% ({pl_st['k_prograde']}/{pl_st['n_chirality']})",
             c_teal,
         ),
         (
-            "VLM Stars 80–140 $M_{\\mathrm{Jup}}$\n(all bound)",
+            "Planets $<23\\,M_{\\mathrm{Jup}}$\n(unfiltered; $\\langle\\psi\\rangle = 58^\\circ$)",
+            100.0 * pl_st["f_plus_unfiltered"],
+            100.0 * pl_st["f_plus_unfiltered_ci68"][0],
+            100.0 * pl_st["f_plus_unfiltered_ci68"][1],
+            f"{100.0 * pl_st['f_plus_unfiltered']:.1f}% ({pl_st['k_prograde_unfiltered']}/{pl_st['n_total']})",
+            c_sky,
+        ),
+        (
+            "VLM Stars 80–140 $M_{\\mathrm{Jup}}$\n(quality-cut bound)",
             100.0 * sub_all["vlm_stars_80_140_all"]["f_plus"],
             100.0 * sub_all["vlm_stars_80_140_all"]["f_plus_ci68"][0],
             100.0 * sub_all["vlm_stars_80_140_all"]["f_plus_ci68"][1],
@@ -661,7 +929,7 @@ def make_figure(
             c_slate,
         ),
         (
-            "Brown Dwarfs 23–80 $M_{\\mathrm{Jup}}$\n(all bound)",
+            "Brown Dwarfs 23–80 $M_{\\mathrm{Jup}}$\n(quality-cut bound)",
             100.0 * sub_all["brown_dwarfs_23_80_all"]["f_plus"],
             100.0 * sub_all["brown_dwarfs_23_80_all"]["f_plus_ci68"][0],
             100.0 * sub_all["brown_dwarfs_23_80_all"]["f_plus_ci68"][1],
@@ -703,19 +971,18 @@ def make_figure(
             xerr=[[val - lo], [hi - val]],
             fmt="o",
             color=col,
-            ms=6.5,
-            lw=1.8,
-            capsize=3.0,
+            ms=6.0,
+            lw=1.7,
+            capsize=2.8,
             zorder=4,
         )
-        # Put label cleanly to the right unless near 100%, where it goes left
         if val > 90.0:
-            ax_d.text(lo - 2.0, y, txt, ha="right", va="center", fontsize=7.8, color=col, fontweight="bold")
+            ax_d.text(lo - 2.0, y, txt, ha="right", va="center", fontsize=7.6, color=col, fontweight="bold")
         else:
-            ax_d.text(hi + 1.8, y, txt, ha="left", va="center", fontsize=7.8, color=col, fontweight="bold")
+            ax_d.text(hi + 1.8, y, txt, ha="left", va="center", fontsize=7.6, color=col, fontweight="bold")
 
     ax_d.set_yticks(ys)
-    ax_d.set_yticklabels([r[0] for r in rows], fontsize=8.0)
+    ax_d.set_yticklabels([r[0] for r in rows], fontsize=7.8)
     ax_d.set_xlim(38.0, 106.0)
     ax_d.set_ylim(-0.7, len(rows) - 0.3)
     ax_d.set_xlabel("Sign Agreement / 3D Prograde Co-Revolution $f_+$ (%)")
@@ -738,12 +1005,12 @@ def main() -> None:
     out_json.write_text(json.dumps(stats, indent=2), encoding="utf-8")
     print(f"Wrote {out_json}", flush=True)
 
-    # Print compact verification summary
     s = stats["allsky_subsets"]
     r = stats["rpo_sign_calibration"]
     rp_s = stats["nss_resolved_pair_subsets"]
     nc = stats["null_controls"]
     ht = stats["hypothesis_tests"]
+    dg = stats["diagnostics"]
 
     print("\n=== VERIFIED SUMMARY ===")
     print(f"RPO sign calibration: {r['k_agree']}/{r['n_valid_incl']} ({100*r['f_agree']:.2f}%)")
@@ -757,8 +1024,13 @@ def main() -> None:
         "planets_lt23_gold",
         "planets_lt23_sep_lt700",
         "planets_lt23_sep_ge700",
+        "planets_lt23_unblended_sep_lt700",
+        "planets_lt23_unblended_sep_ge700",
+        "planets_lt23_sep_ge700_strict_bound",
         "planets_lt23_ecc_lt025",
         "planets_lt23_ecc_ge025",
+        "planets_lt23_mg_ge6p5",
+        "planets_lt23_mg_lt6p5",
         "brown_dwarfs_23_80_all",
         "brown_dwarfs_23_80_unblended",
         "brown_dwarfs_23_80_gold",
@@ -767,25 +1039,33 @@ def main() -> None:
     ]:
         v = s[k]
         print(
-            f"  {k:28s}: N={v['n_total']:4d} | f+={v['k_prograde']:3d}/{v['n_chirality']:3d} "
-            f"({100*v['f_plus']:5.1f}%, p={v['p_binom']:.2e}, <psi>={v['psi_mean_deg']:.1f}+/-{v['psi_err_deg']:.1f} deg) | "
-            f"med_dPA={v['median_dpa_deg']:4.1f} deg (N={v['n_pa']:3d}, KS p={v['p_ks_dpa']:.2e})"
+            f"  {k:36s}: unfilt={v['k_prograde_unfiltered']:3d}/{v['n_total']:3d} "
+            f"({100*v['f_plus_unfiltered']:5.1f}%, <psi>={v['psi_unbiased_deg']:4.1f}+/-{v['psi_unbiased_err_deg']:3.1f}) | "
+            f"cut={v['k_prograde']:3d}/{v['n_chirality']:3d} ({100*v['f_plus']:5.1f}%, p={v['p_binom']:.2e}) | "
+            f"med_dPA={v['median_dpa_deg']:4.1f} (N={v['n_pa']:3d}, KS p={v['p_ks_dpa']:.2e})"
         )
     for k, v in rp_s.items():
         print(
-            f"  {k:28s}: N={v['n_total']:4d} | f+={v['k_prograde']:4d}/{v['n_chirality']:4d} "
-            f"({100*v['f_plus']:5.1f}%, p={v['p_binom']:.2e})"
+            f"  {k:36s}: unfilt={v['k_prograde_unfiltered']:4d}/{v['n_total']:4d} ({100*v['f_plus_unfiltered']:5.1f}%) | "
+            f"cut={v['k_prograde']:4d}/{v['n_chirality']:4d} ({100*v['f_plus']:5.1f}%, p={v['p_binom']:.2e})"
         )
-    print(f"Fisher <23 vs 23-80 (all):       p = {ht['fisher_planets_lt23_vs_bd_23_80_all']:.4e}")
-    print(f"Fisher <23 vs 23-80 (unblended): p = {ht['fisher_planets_lt23_vs_bd_23_80_unblended']:.4e}")
-    print(f"MWU |dPA| <700 vs >=700 AU:      p = {ht['mwu_dpa_lt700_vs_ge700_planets_lt23']:.4e}")
+    print(f"Fisher <23 vs 23-80 (cut / unblended / unfilt): {ht['fisher_planets_lt23_vs_bd_23_80_all']:.4e} / {ht['fisher_planets_lt23_vs_bd_23_80_unblended']:.4e} / {ht['fisher_planets_lt23_vs_bd_23_80_unfiltered']:.4e}")
+    m20 = ht["matched_cut_i_gt20_lz_ge3"]
+    print(f"Matched |i-90|>20, Lz>=3: Planets {m20['planets_k']}/{m20['planets_n']} ({100*m20['planets_f_plus']:.1f}%) vs BD {m20['bd_k']}/{m20['bd_n']} ({100*m20['bd_f_plus']:.1f}%), Fisher p={m20['fisher_p']:.4f}")
+    lc = ht["logit_planets_vs_bd_cut"]["coefficients"]["is_planet"]
+    lu = ht["logit_planets_vs_bd_unfiltered"]["coefficients"]["is_planet"]
+    print(f"Logit is_planet (cut N={ht['logit_planets_vs_bd_cut']['n_systems']}): beta={lc['beta']:+.3f}+/-{lc['se']:.3f}, z={lc['z']:+.2f}, p={lc['p']:.4f}")
+    print(f"Logit is_planet (unfilt N={ht['logit_planets_vs_bd_unfiltered']['n_systems']}): beta={lu['beta']:+.3f}+/-{lu['se']:.3f}, z={lu['z']:+.2f}, p={lu['p']:.4f}")
+    mc = dg["forward_mc_psi_planets_lt23"]
+    print(f"Forward MC <psi> (<23): unbiased={mc['psi_unbiased_from_unfiltered_deg']:.1f} deg | Rayleigh MC={mc['psi_mc_rayleigh_matching_cut_deg']:.1f} deg | Fixed MC={mc['psi_mc_fixed_matching_cut_deg']:.1f} deg")
+    print(f"MWU |dPA| <700 vs >=700 AU (all / unblended): p = {ht['mwu_dpa_lt700_vs_ge700_planets_lt23']:.4f} / {ht['mwu_dpa_lt700_vs_ge700_planets_lt23_unblended']:.4f}")
     p10k = nc["permutation_10k_planets_lt23"]
-    print(f"10k shuffle null (<23):          {100*p10k['null_mean']:.2f}% +/- {100*p10k['null_std']:.2f}%, >=obs: {p10k['n_ge_obs']}/{p10k['n_trials']}")
+    print(f"10k shuffle null (<23): {100*p10k['null_mean']:.2f}% +/- {100*p10k['null_std']:.2f}%, >=obs: {p10k['n_ge_obs']}/{p10k['n_trials']}")
     ub_a = nc["unbound_field_all"]
-    print(
-        f"Unbound field control (all):     {ub_a['k_prograde']}/{ub_a['n_chirality']} "
-        f"({100*ub_a['f_plus']:.2f}%, p={ub_a['p_binom']:.3f}, z={nc['unbound_field_all_z_from_50pct']:+.2f})"
-    )
+    ub_p = nc["unbound_field_planets_lt23"]
+    print(f"Unbound field control (all): {ub_a['k_prograde']}/{ub_a['n_chirality']} ({100*ub_a['f_plus']:.2f}%, p={ub_a['p_binom']:.3f}, z={nc['unbound_field_all_z_from_50pct']:+.2f})")
+    print(f"Unbound field control (<23): {ub_p['k_prograde']}/{ub_p['n_chirality']} ({100*ub_p['f_plus']:.2f}%, p={ub_p['p_binom']:.3f})")
+    print(f"BW x RP high-SNR overlap: {dg['bw_rp_high_snr_overlap_k']}/{dg['bw_rp_high_snr_overlap_n']} ({100*dg['bw_rp_high_snr_overlap_frac']:.2f}%), max |dsep|={dg['bw_rp_overlap_max_sep_diff_arcsec']:.4f}\"")
 
     make_figure(stats, bw)
 
