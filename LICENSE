@@ -1,0 +1,37 @@
+MIT License (Original Software) & CC-BY-4.0 (Original Catalogs, Text, and Figures)
+
+Copyright (c) 2026 BroadbandBug
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+Data, Catalog & Third-Party Attribution Note:
+1. Original derived candidate catalogs (`catalogs/`), manuscript sources (`paper/`),
+   and rendered figures (`figures/`) authored in this repository are released
+   under the Creative Commons Attribution 4.0 International License (CC-BY-4.0).
+2. Underlying astronomical survey measurements, spectra, and sky cutouts in
+   `data_epochs/` originate from ESA Gaia Data Release 4 (CC-BY-4.0), Sloan
+   Digital Sky Survey (SDSS DR7/DR17, CC-BY-4.0), DESI Legacy Imaging Surveys
+   DR10 (CC-BY-4.0), ZTF, NASA GALEX AIS & NASA TESS (public domain), and CDS/SIMBAD,
+   and remain subject to their respective survey data policies and citation requirements.
+3. `data_epochs/Montreal_Table_DA.txt` is the publicly distributed pure-hydrogen
+   white-dwarf synthetic photometry and cooling grid from the Université de
+   Montréal White Dwarf Group (https://www.astro.umontreal.ca/~bergeron/CoolingModels/;
+   Bédard et al. 2020, ApJ, 901, 93), included unmodified solely for offline
+   reproducibility with full attribution to its original authors.

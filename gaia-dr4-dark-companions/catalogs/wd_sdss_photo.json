@@ -1,0 +1,31 @@
+[
+  {
+    "TableName": "Table1",
+    "Rows": [
+      {
+        "objID": 1237668288548700366,
+        "ra": 159.803795526819,
+        "dec": 17.6537110128576,
+        "u": 20.19522,
+        "err_u": 0.044315,
+        "g": 19.44049,
+        "err_g": 0.01193974,
+        "r": 19.09798,
+        "err_r": 0.01174893,
+        "i": 19.00417,
+        "err_i": 0.01332654,
+        "z": 18.94836,
+        "err_z": 0.03525832,
+        "type": 6
+      }
+    ]
+  },
+  {
+    "TableName": "SqlQuery",
+    "Rows": [
+      {
+        "query": "SELECT TOP 5 objID, ra, dec, u, err_u, g, err_g, r, err_r, i, err_i, z, err_z, type FROM PhotoPrimary WHERE ra BETWEEN 159.800717 AND 159.806717 AND dec BETWEEN 17.650662 AND 17.656662"
+      }
+    ]
+  }
+]

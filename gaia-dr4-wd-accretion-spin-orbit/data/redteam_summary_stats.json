@@ -1,0 +1,21 @@
+{
+  "n_master_clean": 36148,
+  "n_wd_confirmed_total": 337,
+  "n_wd_below_kraft": 56,
+  "rho_below_kraft": 0.04900888585099111,
+  "p_below_kraft": 0.7198249212225895,
+  "n_wd_above_kraft": 281,
+  "rho_above_kraft": 0.32546809592315756,
+  "p_above_kraft": 2.3464508945561342e-08,
+  "partial_r_above_kraft": 0.3992921222883862,
+  "partial_p_above_kraft": 3.5270573171816865e-12,
+  "chromospheric_ctrl_or": 4.3117408906882595,
+  "chromospheric_ctrl_p": 3.053291054398013e-06,
+  "tau_fuv_vis_myr": 258.6155555555555,
+  "n_primordial_low_e": 298,
+  "rho_primordial_low_e": 0.21362079868061776,
+  "p_primordial_low_e": 0.00020308889708460243,
+  "n_primordial_high_e": 380,
+  "rho_primordial_high_e": 0.11297446658217855,
+  "p_primordial_high_e": 0.027659887247506804
+}

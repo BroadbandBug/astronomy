@@ -1,0 +1,92 @@
+[
+  {
+    "source_id": 1850894135919411840,
+    "g_mag": 12.76,
+    "period_d": 1720.1047,
+    "m2_med": 1.68,
+    "n_clean": 27163,
+    "rms_ppt": 18.51,
+    "orb_binned_p2p_ppt": null,
+    "max_binned_dip_pct": null
+  },
+  {
+    "source_id": 2092824730262458496,
+    "g_mag": 13.13,
+    "period_d": 2761.2066,
+    "m2_med": 1.49,
+    "n_clean": 9690,
+    "rms_ppt": 18.69,
+    "orb_binned_p2p_ppt": null,
+    "max_binned_dip_pct": null
+  },
+  {
+    "source_id": 2204401692782458624,
+    "g_mag": 13.38,
+    "period_d": 38.8354,
+    "m2_med": 2.87,
+    "n_clean": 14394,
+    "rms_ppt": 27.0,
+    "orb_binned_p2p_ppt": 51.96,
+    "max_binned_dip_pct": 2.23
+  },
+  {
+    "source_id": 5400670862165771008,
+    "g_mag": 16.31,
+    "period_d": 422.7678,
+    "m2_med": 2.18,
+    "n_clean": 2202,
+    "rms_ppt": 19.85,
+    "orb_binned_p2p_ppt": null,
+    "max_binned_dip_pct": null
+  },
+  {
+    "source_id": 5810797564142964224,
+    "g_mag": 13.78,
+    "period_d": 2314.71,
+    "m2_med": 1.51,
+    "n_clean": 15652,
+    "rms_ppt": 12.33,
+    "orb_binned_p2p_ppt": null,
+    "max_binned_dip_pct": null
+  },
+  {
+    "source_id": 5836709685953502848,
+    "g_mag": 13.24,
+    "period_d": 9.4902,
+    "m2_med": 4.17,
+    "n_clean": 9741,
+    "rms_ppt": 5.89,
+    "orb_binned_p2p_ppt": 5.13,
+    "max_binned_dip_pct": 0.247
+  },
+  {
+    "source_id": 6129796948571405824,
+    "g_mag": 13.61,
+    "period_d": 1957.8599,
+    "m2_med": 1.7,
+    "n_clean": 25740,
+    "rms_ppt": 12.97,
+    "orb_binned_p2p_ppt": null,
+    "max_binned_dip_pct": null
+  },
+  {
+    "source_id": 6706374111666408960,
+    "g_mag": 9.54,
+    "period_d": 3658.2264,
+    "m2_med": 1.54,
+    "n_clean": 8858,
+    "rms_ppt": 0.64,
+    "orb_binned_p2p_ppt": null,
+    "max_binned_dip_pct": null
+  },
+  {
+    "source_id": 6902164937487256192,
+    "g_mag": 13.66,
+    "period_d": 72.0704,
+    "m2_med": 1.63,
+    "n_clean": 11254,
+    "rms_ppt": 37.71,
+    "orb_binned_p2p_ppt": 257.12,
+    "max_binned_dip_pct": 3.609
+  }
+]
