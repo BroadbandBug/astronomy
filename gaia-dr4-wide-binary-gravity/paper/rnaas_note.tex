@@ -1,0 +1,77 @@
+\documentclass[rnaas]{aastex631}
+\usepackage{amsmath}
+
+\begin{document}
+
+\title{Testing Low-Acceleration Gravity Down to $0.2\,a_0$ and Unmasking Hidden Inner Triples in Wide Binaries with \textit{Gaia} DR4}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+We present an exploratory, unreviewed test of low-acceleration gravity down to $0.21\,a_0$ using \textit{Gaia} DR4 astrometry, radial velocities (RVs), and non-single-star catalogs on 52,769 isolated El-Badry et al.\ main-sequence binaries ($d \le 200\,\mathrm{pc}$, $0.2\text{--}30\,\mathrm{kAU}$). Among 3,963 DR3-clean pairs ($\mathrm{RUWE}_{\mathrm{DR3}} < 1.2$) at $2\text{--}30\,\mathrm{kAU}$, 66-month DR4 catalogs unmask hidden multiples in $19.4\%$ ($767/3{,}963$), rising from $15.4\%$ ($479/3{,}118$) in the core ($\tilde{v}_{\mathrm{DR3}} < 0.85$) to $62.6\%$ ($67/107$, $p = 3.7 \times 10^{-27}$; $76.6\%$ with $>3\sigma$ epoch shifts) above $\sqrt{2}$. Calibrating $M(M_G)$ on 239 DR4 visual orbits yields $\gamma = 1.000\,[0.975, 1.022]$ at $0.2\text{--}2\,\mathrm{kAU}$. Across 6,746 DR4-vetted pairs, mixture fits recover Newtonian gravity ($\gamma = 0.987\,[0.930, 1.023]$ at $5\text{--}30\,\mathrm{kAU}$, $0.83\,a_0$; $0.985$ with dual RVs) and exclude MOND+EFE at $8.7\text{--}9.5\sigma$ ($14.0\text{--}15.2\sigma$ at $2\text{--}30\,\mathrm{kAU}$).
+\end{abstract}
+
+\keywords{Wide binary stars (1801) --- Gravitation (661) --- Astrometric binary stars (79) --- Non-standard theories of gravity (1118) --- Stellar kinematics (1608)}
+
+\section{Introduction}
+Wide binaries separated by $s \gtrsim 5\,\mathrm{kAU}$ probe internal Newtonian accelerations $g_N = G M_{\mathrm{tot}}/s^2$ below Milgrom's scale $a_0 \simeq 1.2 \times 10^{-10}\,\mathrm{m\,s^{-2}}$ in the dark-matter-free solar neighborhood. Under Modified Newtonian Dynamics (MOND) with the Galactic external field effect ($g_{\mathrm{ext}} \approx 1.8\,a_0$), effective gravity $\gamma \equiv G_{\mathrm{eff}}/G_N$ rises asymptotically to $\gamma \approx 1.30\text{--}1.38$, boosting relative velocities by $\sim 14\text{--}18\%$ \citep{Banik2024,Chae2023}.
+
+\textit{Gaia} DR3 studies divided sharply over whether such a boost exists \citep{Chae2023,Chae2024,Chae2026} or whether unresolved inner triples and estimator bias manufacture the velocity tail \citep{Banik2024,Pittordis2025,Cookson2026,Saad2026,Shepherd2026,Boufourou2026}. An unresolved companion with $P_{\mathrm{in}} \sim 3\text{--}30\,\mathrm{yr}$ injects a kick $\Delta v_{\mathrm{in}} \sim 0.3\text{--}1.5\,\mathrm{km\,s^{-1}}$ that is minor at $s \lesssim 1\,\mathrm{kAU}$ yet dominates at $s \gtrsim 5\,\mathrm{kAU}$ ($v_c \lesssim 0.4\,\mathrm{km\,s^{-1}}$), mimicking a low-$g_N$ anomaly. Because the 34-month DR3 baseline missed most $P_{\mathrm{in}} \sim 3\text{--}20\,\mathrm{yr}$ subsystems, inner triples were modeled statistically rather than observed star-by-star.
+
+\textit{Gaia} DR4 \citep{Brown2026} doubles the baseline to 66~months, cuts proper-motion uncertainties threefold, and expands non-single-star (NSS) acceleration, orbit, resolved-pair, and RV variability catalogs over tenfold \citep{Arenou2026,Dsilva2026}. Here we execute a direct DR3-to-DR4 audit and gravity test on \citet{ElBadry2021}.
+
+\begin{figure*}[ht!]
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{Direct \textit{Gaia} DR4 triple unmasking and low-$g_N$ gravity test. (a) Fraction of DR3-clean pairs ($2\text{--}30\,\mathrm{kAU}$, $N = 3{,}963$) unmasked in DR4 catalogs (circles) or adding $>3\sigma$ epoch shifts $|\Delta\boldsymbol{\mu}_4 - \Delta\boldsymbol{\mu}_3|$ (squares; 68\% Wilson intervals), surging from $15.4\%$ to $62.6\%$ ($76.6\%$ with shifts) above $\sqrt{2}$. (b) Effective gravity $\gamma$ across four decades of $g_N/a_0$: unpurged DR3 $E_1$ (triangles), anchored DR4 Gold $E_2$ (circles), DR4 Gold $E_3$ (diamonds), and MOND+EFE ($1.30\text{--}1.38$). (c) Sub-$a_0$ ($5\text{--}30\,\mathrm{kAU}$, $N = 922$) $\tilde{v}_{\mathrm{DR4}}$ distribution decomposed into Newtonian binaries and empirical DR4-unmasked triples. (d) Profile log-likelihood $\Delta\ln\mathcal{L}(\gamma)$ across priors, dual-RVS cuts, and $7\text{--}30\,\mathrm{kAU}$.}
+\label{fig:main}
+\end{figure*}
+
+\section{Data, Calibration, and Methods}
+We retrieved all 52,769 strictly isolated main-sequence pairs from \citet{ElBadry2021} with $d \le 200\,\mathrm{pc}$, $\varpi/\sigma_\varpi \ge 50$, $R_{\mathrm{chance}} < 0.01$, and $200 \le s \le 30{,}000\,\mathrm{AU}$. Cross-matching all 105,538 stars against \texttt{gaiadr4.gaia\_source} recovers 103,582 ($98.15\%$); \texttt{gaiadr4.dr3\_neighbourhood} shows 801 unmatched DR3 stars split into $\ge 2$ DR4 components. We flagged every component appearing in \texttt{nss\_two\_body\_orbit} (+ \texttt{supp}), \texttt{nss\_acceleration\_astro} (+ \texttt{supp}), \texttt{nss\_non\_linear\_spectro}, third-body pairs ($\notin \{\mathrm{Source1}, \mathrm{Source2}\}$) in \texttt{nss\_resolved\_pair} (+ \texttt{supp}), $\mathrm{RUWE}_{\mathrm{DR4}} \ge 1.25$, RVS RV variability (\texttt{rv\_renormalised\_gof} $> 4$ or \texttt{rv\_assumed\_sb2}), or multi-peak IPD (\texttt{ipd\_frac\_multi\_peak} $> 2$).
+
+To avoid tuning masses on wide binaries, we calibrated a solar-neighborhood main-sequence $M(M_G)$ relation \citep{Mann2019} directly against Keplerian masses $M_{\mathrm{dyn}} = a^3/P^2$ of 239 visual binaries in \texttt{gaiadr4.resolved\_pair\_orbit} ($4.0 \le M_G \le 10.5$, $\varpi > 5\,\mathrm{mas}$, $\varpi/\sigma_\varpi > 50$, $0.3 \le M_{\mathrm{dyn}} \le 3.0\,M_\odot$), yielding an independent scale factor $\mathrm{median}(M_{\mathrm{dyn}}/M_{\mathrm{base}}) = 1.051$ (IQR $0.904\text{--}1.209$).
+
+We compute normalized sky-plane velocity $\tilde{v} = \Delta v_\perp / v_c$ ($v_c = \sqrt{G M_{\mathrm{tot}}/s}$) using inverse-variance-weighted system parallax $\varpi_{\mathrm{sys}}$ \citep{ElBadry2019}. Systemic 3D perspective motion $\mathbf{v}_{\mathrm{sys}}$ is subtracted via exact ICRS spherical triads $(\hat{\mathbf{p}}, \hat{\mathbf{q}}, \hat{\mathbf{r}})$:
+\begin{equation}
+\Delta\mu_{\alpha^*,\mathrm{persp}} = \frac{\mathbf{v}_{\mathrm{sys}} \cdot (\hat{\mathbf{p}}_2 - \hat{\mathbf{p}}_1)}{k\,d_{\mathrm{sys}}}, \quad
+\Delta\mu_{\delta,\mathrm{persp}} = \frac{\mathbf{v}_{\mathrm{sys}} \cdot (\hat{\mathbf{q}}_2 - \hat{\mathbf{q}}_1)}{k\,d_{\mathrm{sys}}},
+\end{equation}
+with $k = 4.74047\,\mathrm{km\,s^{-1}\,mas^{-1}\,yr\,kpc^{-1}}$ and DR4 RVS radial velocities. We also compute frame-free differential epoch-shift S/N, $|\Delta\boldsymbol{\mu}_{\mathrm{DR4}} - \Delta\boldsymbol{\mu}_{\mathrm{EDR3}}|/\sigma_{\Delta\Delta\mu}$, exposing $P \sim 5\text{--}30\,\mathrm{yr}$ inner accelerations.
+
+Following \citet{Boufourou2026}, we evaluate three estimators against $1.2 \times 10^6$ forward-modeled isotropic Keplerian orbits ($dN/da \propto a^{-1.6}$, matched noise and catalog ceiling) under thermal ($p(e) \propto e$, $\alpha = 1.0$) and superthermal ($\alpha = 1.3$; \citealt{Hwang2022}) eccentricities: ($E_1$) unpurged DR3 full-sample median ($\mathrm{RUWE}_{\mathrm{DR3}} < 1.2$, $\sigma_{\tilde{v}} < 0.10$, $\theta \ge 2''$, $4.0 \le M_G \le 10.5$; $N = 14{,}021$, $3{,}963$ at $2\text{--}30\,\mathrm{kAU}$); ($E_2$) truncated median ($\tilde{v} < \sqrt{2}$) on DR4 Gold ($N = 6{,}746$ pairs with zero DR4 multiplicity flags, $\mathrm{RUWE}_{\mathrm{DR4}} < 1.15$, single-star CMD spine $|\Delta M_G| \le 0.35$, RVS perspective correction, $|\Delta\mathrm{RV}| < 4.5\,\mathrm{km\,s^{-1}}$ when both have RVS, and $\sigma_{\tilde{v}} < 0.05$; $5{,}156$ have dual RVs within $3.5\,\mathrm{km\,s^{-1}}$); and ($E_3$) a joint $(\gamma, f_{\mathrm{res}})$ Poisson mixture likelihood ($\Delta\tilde{v} = 0.05$ over $[0, 2.4]$) pairing forward-modeled binaries with an empirical triple template of all 846 DR3-like ($\mathrm{RUWE}_{\mathrm{DR3}} < 1.4$) pairs at $2\text{--}30\,\mathrm{kAU}$ unmasked by DR4.
+
+\section{Results}
+\begin{enumerate}
+\item \textit{Direct unmasking of hidden triples in the DR3 tail:} Among 3,963 DR3-clean pairs at $2\text{--}30\,\mathrm{kAU}$, DR4 catalogs unmask hidden multiples in $19.4\%$ ($767/3{,}963$: 274 orbits, 246 accelerations, 204 RVS-variable, 73 IPD multi-peak, 48 third-star resolved pairs, 38 $\mathrm{RUWE}_{\mathrm{DR4}} \ge 1.25$, 11 splits, with overlap). In a distance- and magnitude-matched subset ($d \le 100\,\mathrm{pc}$, $G < 13.5$), the unmasked fraction is flat with separation ($27.0\%$, $172/636$, at $0.2\text{--}2\,\mathrm{kAU}$ vs.\ $27.8\%$, $58/209$, at $2\text{--}30\,\mathrm{kAU}$), confirming that fixed inner kicks scale as $\Delta\tilde{v} \propto \sqrt{s}$. Accordingly, DR4 unmasking climbs monotonically with $\tilde{v}_{\mathrm{DR3}}$ (Figure~\ref{fig:main}a): $14.4\%$ ($242/1{,}684$) below $0.50$, $16.5\%$ ($237/1{,}434$) at $0.50\text{--}0.85$ ($15.4\%$ core), $24.7\%$ ($149/603$) at $0.85\text{--}1.15$, $53.3\%$ ($72/135$) at $1.15\text{--}\sqrt{2}$, and $62.6\%$ ($67/107$; Fisher vs.\ core $p = 3.7 \times 10^{-27}$; 35 accelerations, 16 IPD, 10 RUWE, 8 orbits, 8 third-star pairs, 6 RVS-variable, 1 split) above $\sqrt{2}$---reaching $76.6\%$ ($82/107$) with $>3\sigma$ epoch shifts. Meanwhile, median $\sigma_{\tilde{v}}$ at $2\text{--}30\,\mathrm{kAU}$ shrinks $3.4\times$, from $0.0422$ to $0.0123$.
+\item \textit{Zero-tuning Newtonian validation:} At $0.2\text{--}2\,\mathrm{kAU}$ ($N = 4{,}396$, median $89.0\,a_0$), unpurged DR3 $E_1$ sits at $\gamma = 1.141\,[1.124, 1.158]$, while DR4 Gold with the independent visual-orbit mass scale recovers $\gamma = 1.000\,[0.975, 1.022]$ under $E_2$ ($\alpha = 1.3$; $\alpha = 1.0$: $0.955\,[0.932, 0.978]$) and $\gamma = 1.012\,[1.008, 1.034]$ under $E_3$ ($\alpha = 1.3$, $f_{\mathrm{res}} = 4.5\%$; $\alpha = 1.0$: $1.011\,[0.998, 1.016]$).
+\item \textit{Newtonian gravity down to $0.21\,a_0$:} Across six separation bins spanning $303$ to $0.21\,a_0$ (Figure~\ref{fig:main}b), the DR3 $E_1$ surge to $\gamma = 1.321\,[1.257, 1.461]$ at $13\text{--}30\,\mathrm{kAU}$ ($0.21\,a_0$) collapses in DR4 Gold $E_2$ to $\gamma = 1.022\,[0.920, 1.153]$ ($N = 209$; $\alpha = 1.0$: $0.976$). Joint $E_3$ fits (Figures~\ref{fig:main}c--d), absorbing residual $P \gtrsim 15\,\mathrm{yr}$ triples ($f_{\mathrm{res}} \simeq 12\text{--}16\%$) via the empirical template, confirm Newtonian gravity everywhere: $\gamma = 0.978\,[0.965, 1.005]$ at $2\text{--}30\,\mathrm{kAU}$ ($N = 2{,}350$, $3.83\,a_0$; $\alpha = 1.0$: $0.969\,[0.947, 0.992]$), $\gamma = 0.987\,[0.930, 1.023]$ in the sub-$a_0$ regime ($5\text{--}30\,\mathrm{kAU}$, $N = 922$, $0.83\,a_0$; $\alpha = 1.0$: $0.965\,[0.925, 0.996]$; $\Delta\ln\mathcal{L}(1) = 0.14\text{--}0.51$), $\gamma = 0.985\,[0.958, 1.043]$ for 765 dual-RVS sub-$a_0$ pairs ($|\Delta\mathrm{RV}| < 3.5\,\mathrm{km\,s^{-1}}$; $\alpha = 1.0$: $0.972\,[0.928, 1.030]$), and $\gamma = 0.938\,[0.916, 1.000]$ at $7\text{--}30\,\mathrm{kAU}$ ($N = 643$, $0.57\,a_0$; $\alpha = 1.0$: $0.944\,[0.909, 0.984]$). MOND+EFE ($\gamma = 1.38$; $1.30$) is excluded at $14.0\text{--}15.2\sigma$ ($11.5\text{--}12.6\sigma$) across $2\text{--}30\,\mathrm{kAU}$, $8.7\text{--}9.5\sigma$ ($7.0\text{--}7.8\sigma$) at $5\text{--}30\,\mathrm{kAU}$, $7.7\text{--}8.3\sigma$ ($6.2\text{--}6.8\sigma$) with dual RVs, and $7.3\text{--}8.0\sigma$ ($5.9\text{--}6.6\sigma$) at $7\text{--}30\,\mathrm{kAU}$.
+\end{enumerate}
+
+Caveats include $P \gtrsim 15\,\mathrm{yr}$ inner triples beyond DR4's 66-month reach (absorbed by $f_{\mathrm{res}}$), projection, and metallicity scatter in $M(M_G)$. Nonetheless, \textit{Gaia} DR4 resolves the DR3 anomaly into hidden triples and confirms Newtonian gravity to $0.21\,a_0$.
+
+\section{Data Availability}
+\textit{Note:} This is an exploratory, unreviewed analysis. Reproducible scripts, catalogs, and outputs are available at \url{https://github.com/BroadbandBug/astronomy}. Uses ESA \textit{Gaia} Data Release~4.
+
+\begin{thebibliography}{}
+\bibitem[Arenou et al.(2026)]{Arenou2026} Arenou, F., Panuzzo, P., Leclerc, N., et al.\ 2026, \aap, arXiv:2612.04623
+\bibitem[Banik et al.(2024)]{Banik2024} Banik, I., Pittordis, C., Sutherland, W., et al.\ 2024, \mnras, 527, 4573
+\bibitem[Boufourou(2026)]{Boufourou2026} Boufourou, H.\ 2026, arXiv:2608.24556
+\bibitem[Chae(2023)]{Chae2023} Chae, K.-H.\ 2023, \apj, 952, 128
+\bibitem[Chae(2024)]{Chae2024} Chae, K.-H.\ 2024, \apj, 960, 114
+\bibitem[Chae \& Yoon(2026)]{Chae2026} Chae, K.-H., \& Yoon, Y.\ 2026, arXiv:2607.14450
+\bibitem[Cookson et al.(2026)]{Cookson2026} Cookson, S.~A., Banik, I., El-Badry, K., et al.\ 2026, arXiv:2602.24035
+\bibitem[Dsilva et al.(2026)]{Dsilva2026} Dsilva, K., Jorissen, A., Sadowski, G., et al.\ 2026, \aap, arXiv:2612.05719
+\bibitem[El-Badry(2019)]{ElBadry2019} El-Badry, K.\ 2019, \mnras, 482, 5018
+\bibitem[El-Badry et al.(2021)]{ElBadry2021} El-Badry, K., Rix, H.-W., \& Heintz, T.~M.\ 2021, \mnras, 506, 2269
+\bibitem[Gaia Collaboration: Brown et al.(2026)]{Brown2026} Gaia Collaboration, Brown, A.~G.~A., Vallenari, A., et al.\ 2026, \aap, arXiv:2612.06191
+\bibitem[Hwang et al.(2022)]{Hwang2022} Hwang, H.-C., Ting, Y.-S., \& Zakamska, N.~L.\ 2022, \mnras, 512, 3383
+\bibitem[Mann et al.(2019)]{Mann2019} Mann, A.~W., Dupuy, T.~J., Kraus, A.~L., et al.\ 2019, \apj, 871, 63
+\bibitem[Pittordis et al.(2025)]{Pittordis2025} Pittordis, C., Sutherland, W., \& Shepherd, P.\ 2025, arXiv:2504.07569
+\bibitem[Saad \& Ting(2026)]{Saad2026} Saad, S.~M., \& Ting, Y.-S.\ 2026, arXiv:2603.11015
+\bibitem[Shepherd et al.(2026)]{Shepherd2026} Shepherd, P., Sutherland, W., \& Pittordis, C.\ 2026, arXiv:2612.01848
+\end{thebibliography}
+
+\end{document}
