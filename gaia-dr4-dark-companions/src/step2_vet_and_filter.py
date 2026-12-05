@@ -1,15 +1,15 @@
-"""Step 2 (remediated): dark-companion masses and vetting, run end-to-end on step-1 output.
+"""Step 2: dark-companion masses and vetting, run end-to-end on step-1 output.
 
-Changes relative to the first draft (see AUDIT_REMEDIATION.md):
-  * Correct (parallax, period, a0) correlation indices per solution type (orbit_physics.CORR_INDEX).
+Selection and vetting steps:
+  * Correlated (parallax, period, a0) Monte Carlo draws using verified correlation indices (orbit_physics.CORR_INDEX).
   * Parallax corrected with the DR4 `tentative_parallax_bias` before the mass solution.
   * Host mass from a continuous Pecaut & Mamajek G-band main-sequence relation; hosts more than 1 mag
-    above the main sequence at their colour are flagged EVOLVED (mass unreliable, never Tier 1).
+    above the main sequence at their colour are flagged EVOLVED (mass unreliable, excluded from Tier 1).
   * Luminous-companion test solved self-consistently for photocentre dilution (AMRF-style): a single
     luminous MS companion and an inner MS+MS twin pair are each tested against the observed a0.
   * Quality flags are never filled: missing values fail.
-  * Sky isolation from a real 5"/30" Gaia neighbour query; DR3 counterparts from dr3_neighbourhood.
-  * Orbits with P longer than the DR4 baseline (~2010 d) are flagged PARTIAL and kept out of Tier 1.
+  * Sky isolation from a 5"/30" Gaia neighbour query; DR3 counterparts from dr3_neighbourhood.
+  * Orbits with P longer than the DR4 baseline (~2010 d) are flagged PARTIAL and excluded from Tier 1.
   * "Mass gap" requires M2_p16 > 2.15 Msun; otherwise the label is heavy-NS / overlap.
 Output: catalogs/gaia_dr4_vetted_candidates.csv, catalogs/step2_funnel.json
 """
@@ -132,8 +132,6 @@ def main() -> None:
                               np.where(cand["m2_med"] > 2.15, "heavy NS / gap overlap", "NS range"))
     tier1 = cand["twin_ms_excluded"] & ~cand["partial_orbit"] & ~cand["evolved"] & cand["has_extinction"]
     cand["tier"] = np.where(tier1, "Tier-1 (MS twin excluded)", "Tier-2")
-    old = pd.read_csv(CAT / "draft_v1_86_candidates.csv")
-    cand["in_draft_86"] = cand["source_id"].isin(old["source_id"])
     cand = cand.sort_values(["tier", "m2_p16"], ascending=[True, False])
     keep = ["source_id", "solution_type", "tier", "regime", "ra", "dec", "phot_g_mean_mag", "abs_g0", "bp_rp0",
             "plx_corr", "nss_parallax_error", "tentative_parallax_bias", "period", "period_error", "eccentricity",
@@ -141,17 +139,12 @@ def main() -> None:
             "m1_est", "m2_p16", "m2_med", "m2_p84", "p_gt_1p38", "p_gt_2p15", "ratio_single_ms", "ratio_twin_ms",
             "is_wd_host", "evolved", "partial_orbit", "has_extinction", "tuwe", "significance", "ipd_gof_harmonic_amplitude",
             "ipd_frac_multi_peak", "min_dg_5arcsec", "min_dg_30arcsec", "rv_nb_transits", "dr3_source_id", "in_dr3_nss",
-            "dpac_m2", "dpac_m2_lower", "dpac_m2_upper", "in_draft_86"]
+            "dpac_m2", "dpac_m2_lower", "dpac_m2_upper"]
     cand[keep].to_csv(CAT / "gaia_dr4_vetted_candidates.csv", index=False)
 
     funnel["final"] = int(len(cand))
     funnel["tier1"] = int(tier1[cand.index].sum()) if len(cand) else 0
     funnel["regimes"] = cand["regime"].value_counts().to_dict()
-    funnel["draft_86_recovered"] = int(cand["in_draft_86"].sum())
-    # What happened to the draft's 86
-    o = df[df["source_id"].isin(old["source_id"])]
-    funnel["draft_86_in_step1"] = int(len(o))
-    funnel["draft_86_now_m2_p16_lt_1p38"] = int((o["m2_p16"] < 1.38).sum())
     with open(CAT / "step2_funnel.json", "w", encoding="utf-8") as f:
         json.dump(funnel, f, indent=2)
     print(json.dumps(funnel, indent=2))

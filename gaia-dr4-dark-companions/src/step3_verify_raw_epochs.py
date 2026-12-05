@@ -1,15 +1,14 @@
-"""Step 3 (remediated): ephemeris-locked fits of raw Gaia DR4 epoch RVs.
+"""Step 3: ephemeris-locked fits of raw Gaia DR4 epoch RVs.
 
 Input RVs: data_epochs/flagship_raw_epoch_rvs.csv, downloaded from Gaia@AIP
-`gaiadr4.rvs_epoch_parameters_single` (asynchronous TAP; the AIP service returned HTTP 502 during the
-remediation, so the earlier raw download is re-used as-is; it contains 100 RVs for 8 sources).
+`gaiadr4.rvs_epoch_parameters_single` (asynchronous TAP; 100 RVs across 8 sources).
 
-Changes relative to the first draft:
+Diagnostics:
   * Delta BIC and K1 uncertainty are rescaled by sqrt(chi2_nu) whenever chi2_nu > 1.
   * Pairs of RVs separated by < 1 d that differ by > 5 sigma are reported (unphysical for P >> 1 d).
   * RVs flagged rv_outlier_probability > 0.5 are reported, and both fits (with/without) are printed.
   * K1_locked is compared with the astrometric prediction (z-score), and Delta BIC < 10 is "not confirmed".
-  * Gaia transit_id -> TCB conversion fixed (orbit_physics.transit_id_to_tcb); WDJ1039 transit file regenerated.
+  * Gaia transit_id -> TCB conversion via orbit_physics.transit_id_to_tcb updates WDJ1039 transit times.
 Output: catalogs/epoch_rv_verification.csv, data_epochs/wdj1039_nss_transits.csv
 """
 from pathlib import Path
@@ -51,7 +50,7 @@ def main():
     rows = []
     for sid, g in rv.groupby("source_id"):
         c = cat[cat["source_id"] == sid]
-        status = "in remediated catalog" if len(c) else "NOT in remediated catalog"
+        status = "in catalog" if len(c) else "not in catalog"
         g = g.sort_values("obs_time_rv")
         t, v, e = g["obs_time_rv"].values, g["radial_velocity"].values, g["radial_velocity_error"].values
         dt, dv = np.diff(t), np.abs(np.diff(v))

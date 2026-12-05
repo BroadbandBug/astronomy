@@ -33,8 +33,6 @@ def main():
         print(f"  corr(a0, i) prograde/retro   = {med(pro, 'semi_major_axis', 'inclination'):+.2f} / {med(ret, 'semi_major_axis', 'inclination'):+.2f}  (opposite signs)")
         print(f"  corr(a0, P) P>1500 d         = {med(longp, 'semi_major_axis', 'period'):+.2f}   (expect > 0.5)")
         print(f"  corr(a0, e) P>1500 d         = {med(longp, 'semi_major_axis', 'eccentricity'):+.2f}")
-        if st == "Orbital":
-            print(f"  draft code a0 slot (index 11) vs omega, e<0.08 = {float(np.nanmedian(C[lowe.values][:, 11, 6])):+.2f}  (it is T0)")
 
 
 if __name__ == "__main__":

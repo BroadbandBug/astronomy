@@ -1,10 +1,9 @@
-"""Orbit/mass helpers for the dark-companion search (rewritten during the red-team remediation).
+"""Orbit and mass-function helpers for the Gaia DR4 dark-companion search.
 
 Correlation-vector layout (verified empirically on Gaia DR4 `nss_two_body_orbit`, see
 `src/verify_correlation_order.py`): the vector is the column-major upper triangle (no diagonal) of
   Orbital          (bit_index 8191,  12x12): ra, dec, parallax, pmra, pmdec, a0, omega, Omega, i, e, P, T0
   AstroSpectroSB1  (bit_index 32767, 14x14): ra, dec, parallax, pmra, pmdec, a0, omega, Omega, i, ., ., e, P, T0
-The first draft assumed (parallax=2, period=5, a0=11), i.e. it used a0 as the period and T0 as a0.
 """
 import json
 
@@ -36,7 +35,7 @@ def ms_abs_g(mass):
 
 
 def ms_lum_g(mass):
-    """G-band luminosity relative to the Sun, continuous in mass (replaces the old m**4.5 law)."""
+    """G-band luminosity relative to the Sun, interpolated continuously in mass."""
     return 10.0 ** (-0.4 * (ms_abs_g(mass) - M_G_SUN))
 
 

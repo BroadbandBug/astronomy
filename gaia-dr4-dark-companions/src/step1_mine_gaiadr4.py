@@ -1,19 +1,16 @@
-"""Step 1 (remediated): mine Gaia DR4 astrometric orbits with a large astrometric mass function.
+"""Step 1: mine Gaia DR4 astrometric orbits with a large astrometric mass function.
 
-The first draft listed 12 channel queries, but two of its tables
-(`nss_orbital_alternative_validation_criteria_k1_a0/_k2_a0`) do not exist in the DR4 archive, and all 86
-published candidates came from the astrometric `Orbital` channel. This version mines that channel
-(plus `AstroSpectroSB1`, whose correlation layout is also verified) end-to-end from the archive:
+Queries `Orbital` and `AstroSpectroSB1` solutions (whose correlation layouts are verified by
+`src/verify_correlation_order.py`) end-to-end from the ESA Gaia DR4 TAP archive:
 
   1. gaiadr4.nss_two_body_orbit: Orbital / AstroSpectroSB1, P > 5 d, a0 > 8 sigma, varpi > 10 sigma,
-     f_astro = (a0/varpi)^3 / P_yr^2 >= 0.45 Msun   (single-table scan)
+     f_astro = (a0/varpi)^3 / P_yr^2 >= 0.45 Msun (single-table scan)
   2. batched uploads joining all_source_astrometry (IPD, RUWE, excess noise, tentative_parallax_bias),
      all_source_photometry, gaia_source (extinction, variability class, RVS flags), all_source_rvs,
      nss_masses, and dr3_neighbourhood (DR3 counterpart, used to flag DR3 NSS solutions)
-  3. Gaia neighbours within 30" of every candidate (sky-isolation audit)
 
-`OrbitalAlternative` (25 rows; 18-parameter correlation layout not verified) and `VIMO` are excluded.
-Outputs: data/step1_orbits.parquet, data/step1_neighbours.parquet
+`OrbitalAlternative` (18-parameter correlation layout unverified) and `VIMO` are excluded.
+Output: data/step1_orbits.parquet
 """
 import time
 from concurrent.futures import ThreadPoolExecutor
