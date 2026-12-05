@@ -1,0 +1,673 @@
+{
+  "targets": {
+    "2998557775919008384": {
+      "name": "WD J0551-1230",
+      "ecl_lat": -35.927612004185114,
+      "gal_b": -18.926069419024998,
+      "n_scanlaw_transits": 125,
+      "num_selected_g_fov": 114,
+      "frac_transits_with_neighbour_within_2d": 0.904,
+      "abbe_obs": 0.14248548,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.00738,
+        "cv_low_state": 0.63566
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 0.0,
+        "day_dips": 1.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 1.0210841,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.06830384,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.17997521,
+      "ztf": {
+        "source": "IRSA",
+        "n_epochs": 549,
+        "n_check_stars": 8,
+        "n_shallow": 121,
+        "all": {
+          "n": 549,
+          "n_fade_gt3": 1,
+          "n_bright_lt_m3": 16,
+          "max_sigma": 4.711086258441954,
+          "min_sigma": -8.085318850074623
+        },
+        "deep_only": {
+          "n": 428,
+          "n_fade_gt3": 0,
+          "n_bright_lt_m3": 1,
+          "max_sigma": 2.6100455166402834,
+          "min_sigma": -3.346164275515981
+        },
+        "outliers_in_shallow": [
+          16,
+          17
+        ],
+        "hypergeom_p_outliers_in_shallow": 1.8978355617192417e-10,
+        "seasonal_medians_deep": [
+          {
+            "filter": "zg",
+            "season": 2018,
+            "n": 19,
+            "median_dmag": -0.010286499999995868,
+            "err": 0.01995815937388781
+          },
+          {
+            "filter": "zg",
+            "season": 2019,
+            "n": 23,
+            "median_dmag": -0.016376699999995026,
+            "err": 0.018218324365109947
+          },
+          {
+            "filter": "zg",
+            "season": 2020,
+            "n": 30,
+            "median_dmag": -0.005958699999998984,
+            "err": 0.010108854595900803
+          },
+          {
+            "filter": "zg",
+            "season": 2021,
+            "n": 44,
+            "median_dmag": -0.011467999999998923,
+            "err": 0.004740557625800488
+          },
+          {
+            "filter": "zg",
+            "season": 2022,
+            "n": 25,
+            "median_dmag": -0.011537599999993375,
+            "err": 0.013852792749043052
+          },
+          {
+            "filter": "zg",
+            "season": 2023,
+            "n": 26,
+            "median_dmag": 0.019838250000002944,
+            "err": 0.013998798650262299
+          },
+          {
+            "filter": "zg",
+            "season": 2024,
+            "n": 30,
+            "median_dmag": 0.012817275000003292,
+            "err": 0.009654046146691325
+          },
+          {
+            "filter": "zg",
+            "season": 2025,
+            "n": 13,
+            "median_dmag": 0.019760100000002723,
+            "err": 0.013483914683744278
+          },
+          {
+            "filter": "zr",
+            "season": 2018,
+            "n": 20,
+            "median_dmag": -0.016474724999998358,
+            "err": 0.008972668745006747
+          },
+          {
+            "filter": "zr",
+            "season": 2019,
+            "n": 27,
+            "median_dmag": 0.012028750000002475,
+            "err": 0.010259575013587726
+          },
+          {
+            "filter": "zr",
+            "season": 2020,
+            "n": 42,
+            "median_dmag": 0.004716850000004769,
+            "err": 0.007021108934342769
+          },
+          {
+            "filter": "zr",
+            "season": 2021,
+            "n": 43,
+            "median_dmag": -0.0032586499999993634,
+            "err": 0.009544822496898048
+          },
+          {
+            "filter": "zr",
+            "season": 2022,
+            "n": 26,
+            "median_dmag": 0.007695200000002345,
+            "err": 0.010623864040703689
+          },
+          {
+            "filter": "zr",
+            "season": 2023,
+            "n": 22,
+            "median_dmag": 0.012293875000002785,
+            "err": 0.014243877541718453
+          },
+          {
+            "filter": "zr",
+            "season": 2024,
+            "n": 26,
+            "median_dmag": -0.004225699999995669,
+            "err": 0.008969544283789611
+          },
+          {
+            "filter": "zr",
+            "season": 2025,
+            "n": 12,
+            "median_dmag": -0.0179194749999958,
+            "err": 0.020531977923802642
+          }
+        ]
+      },
+      "unwise_excluded_spt": [
+        "M8",
+        "L0",
+        "L3",
+        "L5"
+      ]
+    },
+    "5411745104625657344": {
+      "name": "WD J0954-4540",
+      "ecl_lat": -53.20531965793739,
+      "gal_b": 6.883697202291524,
+      "n_scanlaw_transits": 121,
+      "num_selected_g_fov": 96,
+      "frac_transits_with_neighbour_within_2d": 0.8264462809917356,
+      "abbe_obs": 0.26363108,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.00234,
+        "cv_low_state": 0.80786
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 0.0,
+        "day_dips": 1.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 1.0300862,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.06222993,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.18267138,
+      "ztf": "outside ZTF footprint",
+      "unwise_excluded_spt": [
+        "M8",
+        "L0",
+        "L3",
+        "L5"
+      ]
+    },
+    "5266565932888683904": {
+      "name": "WD J0646-7107",
+      "ecl_lat": -83.81158157904237,
+      "gal_b": -25.94987923724596,
+      "n_scanlaw_transits": 91,
+      "num_selected_g_fov": 75,
+      "frac_transits_with_neighbour_within_2d": 0.6373626373626373,
+      "abbe_obs": 0.15045294,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.0,
+        "cv_low_state": 0.5176
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 0.9975082,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.077868834,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 1.1014492753623188,
+      "rp_blended_frac": 1.1014492753623188,
+      "pearson_mag_bp_rp": 0.39655268,
+      "ztf": "outside ZTF footprint",
+      "unwise_excluded_spt": [
+        "M8",
+        "L0",
+        "L3"
+      ]
+    },
+    "3796414192429498880": {
+      "name": "WD 1145+017",
+      "ecl_lat": 0.22379688079216659,
+      "gal_b": 60.2521117011211,
+      "n_scanlaw_transits": 56,
+      "num_selected_g_fov": 54,
+      "frac_transits_with_neighbour_within_2d": 0.7857142857142857,
+      "abbe_obs": 0.61736983,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.00582,
+        "day_dips": 0.26482,
+        "cv_low_state": 0.70762
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 1.0,
+        "day_dips": 1.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 0.9549096,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.06465419,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.6825542
+    },
+    "2212797391765189760": {
+      "name": "WD J2239+6655",
+      "ecl_lat": 63.89609964930701,
+      "gal_b": 7.307174642526294,
+      "n_scanlaw_transits": 92,
+      "num_selected_g_fov": 75,
+      "frac_transits_with_neighbour_within_2d": 0.6521739130434783,
+      "abbe_obs": 0.10813217,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.0,
+        "cv_low_state": 0.11144
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 1.0060345,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.06254623,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.32252422,
+      "ztf": {
+        "source": "SNAD (no limitmag; shallow = magerr > 1.5x median)",
+        "n_epochs": 1360,
+        "n_check_stars": 7,
+        "n_shallow": 0,
+        "all": {
+          "n": 1360,
+          "n_fade_gt3": 6,
+          "n_bright_lt_m3": 24,
+          "max_sigma": 4.177115663629859,
+          "min_sigma": -7.794658406591049
+        },
+        "deep_only": {
+          "n": 1360,
+          "n_fade_gt3": 6,
+          "n_bright_lt_m3": 24,
+          "max_sigma": 4.177115663629859,
+          "min_sigma": -7.794658406591049
+        },
+        "outliers_in_shallow": [
+          0,
+          30
+        ],
+        "hypergeom_p_outliers_in_shallow": 1.0,
+        "seasonal_medians_deep": [
+          {
+            "filter": "zg",
+            "season": 2018,
+            "n": 45,
+            "median_dmag": 0.010950000000001125,
+            "err": 0.009591936264704008
+          },
+          {
+            "filter": "zg",
+            "season": 2019,
+            "n": 109,
+            "median_dmag": 0.007958500000000868,
+            "err": 0.009036552721282783
+          },
+          {
+            "filter": "zg",
+            "season": 2020,
+            "n": 113,
+            "median_dmag": 0.0022935000000003924,
+            "err": 0.0062581772265276
+          },
+          {
+            "filter": "zg",
+            "season": 2021,
+            "n": 73,
+            "median_dmag": 0.009384499999999463,
+            "err": 0.01743810021455268
+          },
+          {
+            "filter": "zg",
+            "season": 2022,
+            "n": 71,
+            "median_dmag": -0.032069500000005746,
+            "err": 0.009110150754774348
+          },
+          {
+            "filter": "zg",
+            "season": 2023,
+            "n": 50,
+            "median_dmag": -0.02463700000000202,
+            "err": 0.016639541652810366
+          },
+          {
+            "filter": "zg",
+            "season": 2024,
+            "n": 58,
+            "median_dmag": -0.01171750000000138,
+            "err": 0.009689657207991892
+          },
+          {
+            "filter": "zg",
+            "season": 2025,
+            "n": 54,
+            "median_dmag": 0.0038269999999975823,
+            "err": 0.005967674183771006
+          },
+          {
+            "filter": "zr",
+            "season": 2018,
+            "n": 50,
+            "median_dmag": -0.02028875000000241,
+            "err": 0.01195258236648845
+          },
+          {
+            "filter": "zr",
+            "season": 2019,
+            "n": 138,
+            "median_dmag": 0.007772249999996816,
+            "err": 0.007984674622970688
+          },
+          {
+            "filter": "zr",
+            "season": 2020,
+            "n": 260,
+            "median_dmag": 0.008669749999997478,
+            "err": 0.003921388366177157
+          },
+          {
+            "filter": "zr",
+            "season": 2021,
+            "n": 74,
+            "median_dmag": -0.008414250000003065,
+            "err": 0.00703003015489408
+          },
+          {
+            "filter": "zr",
+            "season": 2022,
+            "n": 78,
+            "median_dmag": -0.008662000000002834,
+            "err": 0.00538256955347055
+          },
+          {
+            "filter": "zr",
+            "season": 2023,
+            "n": 61,
+            "median_dmag": -0.004249500000003792,
+            "err": 0.007071116065257239
+          },
+          {
+            "filter": "zr",
+            "season": 2024,
+            "n": 63,
+            "median_dmag": 0.007413999999997145,
+            "err": 0.008853674356537186
+          },
+          {
+            "filter": "zr",
+            "season": 2025,
+            "n": 63,
+            "median_dmag": -0.002345000000001818,
+            "err": 0.005847106390332671
+          }
+        ]
+      },
+      "unwise_excluded_spt": [
+        "M8",
+        "L0",
+        "L3"
+      ]
+    },
+    "407197396840413696": {
+      "name": "ZTF J0139+5245",
+      "ecl_lat": 39.01608564496328,
+      "gal_b": -9.436622296071544,
+      "n_scanlaw_transits": 104,
+      "num_selected_g_fov": 88,
+      "frac_transits_with_neighbour_within_2d": 0.9038461538461539,
+      "abbe_obs": 0.5719863,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.00012,
+        "day_dips": 0.35488,
+        "cv_low_state": 0.74546
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 1.0,
+        "day_dips": 1.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 0.9999894,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.04779529,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.38306427
+    },
+    "5161807767825277184": {
+      "name": "ZTF J0328-1219",
+      "ecl_lat": -30.179978041682016,
+      "gal_b": -50.38767423877332,
+      "n_scanlaw_transits": 95,
+      "num_selected_g_fov": 90,
+      "frac_transits_with_neighbour_within_2d": 0.9052631578947369,
+      "abbe_obs": 0.73209953,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.00526,
+        "day_dips": 0.53712,
+        "cv_low_state": 0.70806
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 1.0,
+        "day_dips": 1.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 0.9657798,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.031613007,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.7406198
+    },
+    "445943327607739520": {
+      "name": "ZTF J0313+5206",
+      "ecl_lat": 32.80928254579464,
+      "gal_b": -4.914840788766282,
+      "n_scanlaw_transits": 118,
+      "num_selected_g_fov": 99,
+      "frac_transits_with_neighbour_within_2d": 0.9152542372881356,
+      "abbe_obs": 0.23199028,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.00042,
+        "cv_low_state": 0.03088
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 0.0,
+        "day_dips": 1.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 0.9924193,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.03393786,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.21410309
+    },
+    "5715469077082604032": {
+      "name": "WD J0738-2025",
+      "ecl_lat": -41.201850029571254,
+      "gal_b": 0.7051875093303044,
+      "n_scanlaw_transits": 124,
+      "num_selected_g_fov": 107,
+      "frac_transits_with_neighbour_within_2d": 0.9032258064516129,
+      "abbe_obs": 0.12851217,
+      "p_abbe_le_obs": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.0,
+        "cv_low_state": 0.00032
+      },
+      "p_abbe_le_obs_x_32385_trials": {
+        "short_eclipses": 0.0,
+        "day_dips": 0.0,
+        "cv_low_state": 1.0
+      },
+      "ruwe": 0.9724346,
+      "astrometric_excess_noise": 0.0,
+      "ipd_gof_harmonic_amplitude": 0.0419996,
+      "ipd_frac_multi_peak": 0,
+      "bp_blended_frac": 0.0,
+      "rp_blended_frac": 0.0,
+      "pearson_mag_bp_rp": 0.13827118,
+      "ztf": {
+        "source": "SNAD (no limitmag; shallow = magerr > 1.5x median)",
+        "n_epochs": 251,
+        "n_check_stars": 4,
+        "n_shallow": 0,
+        "all": {
+          "n": 251,
+          "n_fade_gt3": 0,
+          "n_bright_lt_m3": 5,
+          "max_sigma": 2.058137909168404,
+          "min_sigma": -4.935678083472497
+        },
+        "deep_only": {
+          "n": 251,
+          "n_fade_gt3": 0,
+          "n_bright_lt_m3": 5,
+          "max_sigma": 2.058137909168404,
+          "min_sigma": -4.935678083472497
+        },
+        "outliers_in_shallow": [
+          0,
+          5
+        ],
+        "hypergeom_p_outliers_in_shallow": 1.0,
+        "seasonal_medians_deep": [
+          {
+            "filter": "zr",
+            "season": 2018,
+            "n": 117,
+            "median_dmag": -0.05633949999999288,
+            "err": 0.021210769831835632
+          },
+          {
+            "filter": "zr",
+            "season": 2019,
+            "n": 14,
+            "median_dmag": 0.025209750000001918,
+            "err": 0.07841907789480036
+          },
+          {
+            "filter": "zr",
+            "season": 2020,
+            "n": 26,
+            "median_dmag": 0.016747500000004578,
+            "err": 0.05162516631753104
+          },
+          {
+            "filter": "zr",
+            "season": 2021,
+            "n": 32,
+            "median_dmag": -0.0165907499999971,
+            "err": 0.029953236522674908
+          },
+          {
+            "filter": "zr",
+            "season": 2022,
+            "n": 17,
+            "median_dmag": 0.052638999999999214,
+            "err": 0.03998989725763576
+          },
+          {
+            "filter": "zr",
+            "season": 2023,
+            "n": 18,
+            "median_dmag": 0.214692000000003,
+            "err": 0.04205990300663538
+          },
+          {
+            "filter": "zr",
+            "season": 2024,
+            "n": 18,
+            "median_dmag": 0.2140760000000057,
+            "err": 0.03761269612958419
+          },
+          {
+            "filter": "zr",
+            "season": 2025,
+            "n": 9,
+            "median_dmag": 0.18016125000000116,
+            "err": 0.07713427652799455
+          }
+        ]
+      },
+      "unwise_excluded_spt": [
+        "M8",
+        "L0",
+        "L3"
+      ]
+    }
+  },
+  "known_debris_recovery": [
+    {
+      "name": "WD 1145+017",
+      "source_id": 3796414192429498880,
+      "status": "selected"
+    },
+    {
+      "name": "ZTF J0139+5245",
+      "source_id": 407197396840413696,
+      "status": "selected"
+    },
+    {
+      "name": "ZTF J0328-1219",
+      "source_id": 5161807767825277184,
+      "status": "selected"
+    },
+    {
+      "name": "ZTF J0313+5206",
+      "source_id": 445943327607739520,
+      "status": "selected"
+    },
+    {
+      "name": "WD 1054-226",
+      "source_id": 3549471753507182592,
+      "status": "in vari_summary, fails dipper cuts"
+    },
+    {
+      "name": "ZTF J0923+4236",
+      "source_id": 817461778282929664,
+      "status": "in loose superset only"
+    },
+    {
+      "name": "SBSS 1232+563",
+      "source_id": 1571584539980588544,
+      "status": "in vari_summary, fails dipper cuts"
+    },
+    {
+      "name": "WD J1013-0427",
+      "status": "not resolved"
+    },
+    {
+      "name": "ZTF J0347-1802",
+      "status": "not resolved"
+    }
+  ]
+}
