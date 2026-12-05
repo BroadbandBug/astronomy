@@ -1,0 +1,64 @@
+\documentclass[rnaas]{aastex631}
+
+\begin{document}
+
+\title{Uncovering X-Ray-Silent Obscured Active Nuclei and Radiative Shocks in \textit{Euclid} DR1 via $\mathrm{He\,I^*}\,\lambda 10833$ and Uncataloged $[\mathrm{Fe\,II}]\,\lambda 12570$ Spectroscopy}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+Automated classification in \textit{Euclid} Data Release 1 (DR1) assigns zero quasar probability to narrow-line obscured active galactic nuclei (AGNs), and its line catalog omits $[\mathrm{Fe\,II}]\,\lambda 12570$. Across 24,095 DR1 $[\mathrm{S\,III}]\,\lambda 9533+\mathrm{Pa}\beta$ galaxies ($0.255 \le z \le 0.450$), an unbiased narrow-line baseline ($N = 8106$) sets the 99th percentile of $\mathrm{He\,I^*}\,\lambda 10833/\mathrm{Pa}\beta$ at 2.38. Vetting raw NISP spectra of all 59 outliers ($\mathrm{He\,I^*}/\mathrm{Pa}\beta \ge 5.0$, $\texttt{spe\_qso\_prob} < 0.10$) yields 27 clean systems (four known AGNs including PKS\,0349$-$473; 23 uncatalogued discoveries). Fourteen show $>5\sigma$ $[\mathrm{Fe\,II}]\,\lambda 12570$ (to $17.5\sigma$). Although 23/27 have $W1-W2 \ge 0.80$\,mag, 0/10 $[\mathrm{Fe\,II}]$-strong ($\ge 4.5\sigma$) hosts in eRASS1-DE are X-ray detected versus 5/11 low-$[\mathrm{Fe\,II}]$ hosts ($p = 0.035$), while 7/14 $>5\sigma$ $[\mathrm{Fe\,II}]$ hosts are radio-detected versus 0/13 $<5\sigma$ hosts ($p = 0.0058$).
+\end{abstract}
+
+\keywords{Active galactic nuclei (16) --- Seyfert galaxies (1447) --- Infrared spectroscopy (2285) --- Radio galaxies (1343)}
+
+\section{Introduction and Full-DR1 Census}
+Space-based slitless near-infrared spectroscopy from the \textit{Euclid} Near-Infrared Spectrometer and Photometer \citep[NISP;][]{LeBrun2026} opens the telluric-free $0.9\text{--}1.9\,\mu\mathrm{m}$ window across hundreds of square degrees. While \textit{Euclid} quasar studies have focused on broad-line quasars pre-selected from external catalogs \citep{Fu2025,Calhau2026}, obscured Type~2 and intermediate-type AGNs with narrow permitted lines receive $\texttt{spe\_qso\_prob} \approx 0$ in the automated \texttt{spe\_classification} pipeline. Moreover, the DR1 \texttt{spe\_line\_features} table omits forbidden $[\mathrm{Fe\,II}]\,\lambda 12570$, the premier near-infrared tracer of X-ray-heated partially ionized zones and grain-destroying radiative shocks \citep{Larkin1998,RodriguezArdila2004,Riffel2013,Calabro2023}. Paired with metastable $\mathrm{He\,I^*}\,\lambda 10833$ ($2^3S$), whose collisional and resonant-trapping enhancement elevates $\mathrm{He\,I^*}/\mathrm{Pa}\beta$ far above H\,\textsc{ii}-region values ($\sim 0.5\text{--}1.5$), raw NISP spectra can isolate buried AGNs directly.
+
+We executed a truncation-free query across \textit{Euclid} DR1 Deep and Wide tables \citep{Kummel2026,LeBrun2026} for all rank-0 galaxies ($\texttt{spe\_z\_prob} \ge 0.99$) at $0.255 \le z \le 0.450$ where $[\mathrm{S\,III}]\,\lambda 9533$ ($\mathrm{S/N} \ge 10$) and $\mathrm{Pa}\beta\,\lambda 12822$ ($\mathrm{S/N} \ge 4.3$) fall simultaneously inside the red grism, yielding 24,095 unique galaxies. To define an Eddington-unbiased baseline without selecting on $\mathrm{He\,I^*}$, we isolated all 8106 narrow-line galaxies ($\mathrm{FWHM}_{[\mathrm{S\,III}]} < 1200\,\mathrm{km\,s^{-1}}$, $\texttt{spe\_qso\_prob} < 0.10$, $\texttt{spe\_star\_prob} < 0.05$) with $\mathrm{S/N}(\mathrm{Pa}\beta) \ge 8.0$ (2661 Deep, 5445 Wide). Treating $\mathrm{He\,I^*}$ non-detections ($<2\sigma$) as zero, the baseline exhibits median $[\mathrm{S\,III}]\,\lambda 9533/\lambda 9071 = 2.25$ (near the atomic ratio 2.47), median $[\mathrm{S\,III}]\,\lambda 9533/\mathrm{Pa}\beta = 1.91$, and 95th/99th/99.5th percentiles of $\mathrm{He\,I^*}\,\lambda 10833/\mathrm{Pa}\beta = 1.35 / 2.38 / 3.13$ (Figure~\ref{fig:main}a). Across the full 24,095-galaxy parent sample, 59 $\texttt{spe\_qso\_prob} < 0.10$ galaxies show catalog $\mathrm{He\,I^*}/\mathrm{Pa}\beta \ge 5.0$ with $\mathrm{S/N}(\mathrm{He\,I^*}) \ge 12$.
+
+\begin{figure*}[ht!]
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{Space near-infrared identification of obscured AGNs and radiative shocks in \textit{Euclid} DR1 ($\texttt{spe\_qso\_prob} < 0.10$). (a) $[\mathrm{S\,III}]\,\lambda 9533/\mathrm{Pa}\beta$ versus $\mathrm{He\,I^*}\,\lambda 10833/\mathrm{Pa}\beta$ for the 8106-galaxy unbiased narrow-line baseline and the 27 strictly vetted outliers (22 narrow-line, circles; 5 Type~1.8/1.9 with $\mathrm{FWHM}_{\mathrm{He\,I^*}} \ge 1800\,\mathrm{km\,s^{-1}}$, diamonds). (b) Raw NISP $[\mathrm{Fe\,II}]\,\lambda 12570/\mathrm{Pa}\beta$ versus $\mathrm{He\,I^*}\,\lambda 10833/\mathrm{Pa}\beta$ compared against 24 star-forming controls, 12 Type~1 quasars, and empirical H\,\textsc{ii}/AGN/shock regimes \citep{Larkin1998,RodriguezArdila2004,Riffel2013}; open black rings mark radio detections. (c) Continuum-subtracted rest-frame NISP 1D spectra ($\mathrm{Pa}\beta = 1$, clipped at 4.1 for display) of four narrow-line $[\mathrm{Fe\,II}]+\mathrm{He\,I^*}$ hosts, one eRASS1 Type~1.9 host, and the 24-galaxy star-forming median stack. (d) WISE $W1-W2$ versus $[\mathrm{Fe\,II}]\,\lambda 12570/\mathrm{Pa}\beta$, illustrating the X-ray and radio dichotomy.}
+\label{fig:main}
+\end{figure*}
+
+\section{Raw NISP Vetting and $[\mathrm{Fe\,II}]\,\lambda 12570$ Extraction}
+Slitless ratios can be biased by masked pixels, single-dither cosmic rays, zero-order overlaps, or underlying stellar $\mathrm{Pa}\beta$ absorption. We retrieved the combined 1D NISP FITS spectra for all 59 candidates, alongside 24 star-forming controls ($\texttt{spe\_qso\_prob} < 0.05$, $1.4 \le [\mathrm{S\,III}]/\mathrm{Pa}\beta \le 2.4$, $\mathrm{S/N}(\mathrm{Pa}\beta) \ge 10$) and 12 unobscured Type~1 quasars ($\texttt{spe\_qso\_prob} > 0.90$, $\mathrm{FWHM}_{\mathrm{He\,I^*}} > 2500\,\mathrm{km\,s^{-1}}$). Restricting strictly to pixels with $(\texttt{MASK}\,\&\,1) = 0$, $\texttt{MASK} < 16$, and $\texttt{NDITH} \ge 2$, we integrated continuum-subtracted fluxes across $[\mathrm{S\,III}]\,\lambda\lambda 9071,9533$, $\mathrm{He\,I^*}\,\lambda 10833$, $\mathrm{Pa}\gamma$, uncataloged $[\mathrm{Fe\,II}]\,\lambda 12570.2$, and $\mathrm{Pa}\beta$.
+
+Twenty-seven of the 59 candidates pass every pixel-level check: raw $\mathrm{S/N}(\mathrm{Pa}\beta) \ge 4.0$, $\mathrm{S/N}(\mathrm{He\,I^*}) \ge 10$, raw $\mathrm{He\,I^*}/\mathrm{Pa}\beta \ge 4.0$, $\mathrm{He\,I^*}/\mathrm{Pa}\beta \ge 3.0$ after adding a conservative 3\,\AA\ rest-frame stellar $\mathrm{Pa}\beta$ absorption correction, peak pixel fraction $<0.60$ (excluding single-pixel spikes), spectroscopic-to-photometric $J_{\rm E}/H_{\rm E}$ continuum agreement within $0.91\text{--}1.17$, and zero \textit{Gaia} DR4 parallax or proper-motion significance ($<4\sigma$). Twenty-five of the 27 have no neighbor $>0.5 F_{H_{\rm E}}$ within $5''$. The pipeline blindly recovers four known AGNs/radio galaxies that \textit{Euclid} DR1 assigned $\texttt{spe\_qso\_prob} = 0.000$---including Parkes radio galaxy PKS\,0349$-$473 ($\mathrm{He\,I^*}/\mathrm{Pa}\beta = 13.6$, $[\mathrm{Fe\,II}]/\mathrm{Pa}\beta = 2.37$), Seyfert $[\mathrm{VV2006}]$\,J175404.8+661349, and two eRASS1 \textit{Gaia} AGNs---leaving 23 previously uncatalogued SIMBAD discoveries.
+
+\section{Physical Bifurcation and Multi-Wavelength Validation}
+Cross-matching against AllWISE/CatWISE2020, eROSITA-DE DR1 \citep[eRASS1;][]{Merloni2024}, ROSAT 2RXS, NVSS, SUMSS, MWA GLEAM, and ASKAP RACS \citep{McConnell2020} reveals two physically distinct regimes among the 27 vetted $\texttt{spe\_qso\_prob} \approx 0$ galaxies (Figure~\ref{fig:main}b,d):
+
+\begin{enumerate}
+\item \textit{Mid-infrared hot-torus confirmation:} Twenty-three of the 27 systems ($85\%$) exceed the \citet{Stern2012} AGN threshold $W1-W2 \ge 0.80$\,mag (median $1.04$\,mag vs.\ $0.69$\,mag in luminous $\mathrm{Pa}\beta$ controls, where $3.3\,\mu\mathrm{m}$ PAH emission enters $W2$ at $z \sim 0.38$; \citealt{Hainline2016}; Mann--Whitney $p = 1.4 \times 10^{-3}$). Four galaxies ($W1-W2 = 0.54\text{--}0.73$\,mag) represent host-diluted or shock-dominated nuclei missed by mid-infrared color wedges.
+\item \textit{Uncataloged $[\mathrm{Fe\,II}]\,\lambda 12570$ and radio shocks:} Fourteen of the 27 systems exhibit $>5\sigma$ $[\mathrm{Fe\,II}]\,\lambda 12570$ emission (versus $0/12$ Type~1 quasars, median $[\mathrm{Fe\,II}]/\mathrm{Pa}\beta = 0.02$), led by uncatalogued Deep-field hosts \texttt{-579546263503877545} ($z = 0.3406$; $17.5\sigma$ $[\mathrm{Fe\,II}]$, $70.8\sigma$ $\mathrm{He\,I^*}$, $W1-W2 = 1.27$, RACS) and \texttt{-621617372500022154} ($z = 0.4204$; $11.6\sigma$ $[\mathrm{Fe\,II}]$, $[\mathrm{Fe\,II}]/\mathrm{Pa}\beta = 1.83$, $W1-W2 = 0.54$, RACS), and Wide host \texttt{-788293812468688761} ($z = 0.2834$; $9.8\sigma$ $[\mathrm{Fe\,II}]$, $[\mathrm{Fe\,II}]/\mathrm{Pa}\beta = 1.36$). Seven of the 14 $>5\sigma$ $[\mathrm{Fe\,II}]$ hosts have radio continuum detections versus $0/13$ $<5\sigma$ hosts (two-sided Fisher's exact $p = 0.0058$), linking elevated $[\mathrm{Fe\,II}]/\mathrm{Pa}\beta$ ($0.6\text{--}2.4$) to jet/outflow shocks liberating iron from dust grains \citep{RodriguezArdila2004,RodriguezArdila2008}.
+\item \textit{X-ray obscuration dichotomy:} Inside the eRASS1-DE hemisphere ($21/27$ targets), $0/10$ $[\mathrm{Fe\,II}]$-strong ($\ge 4.5\sigma$) narrow-line systems are X-ray detected, compared with $5/11$ ($45\%$) low-$[\mathrm{Fe\,II}]$ systems ($p = 0.035$). Five vetted hosts display broad $\mathrm{He\,I^*}$ ($\mathrm{FWHM} = 1840\text{--}4466\,\mathrm{km\,s^{-1}}$) with narrow $[\mathrm{S\,III}]$ and collisionally suppressed $[\mathrm{Fe\,II}]/\mathrm{Pa}\beta \le 0.37$: these are less X-ray-attenuated Type~1.8/1.9 AGNs where dense broad-line gas pumps $\mathrm{He\,I^*}$ while de-exciting $[\mathrm{Fe\,II}]$, whereas the $[\mathrm{Fe\,II}]$-strong narrow-line hosts trace heavily X-ray-obscured Type~2 and radio-shocked nuclei.
+\end{enumerate}
+
+Incorporating $[\mathrm{Fe\,II}]\,\lambda 12570$ fitting alongside $\mathrm{He\,I^*}\,\lambda 10833/\mathrm{Pa}\beta$ into slitless pipelines can directly recover obscured and shocked black hole growth missed by optical, mid-infrared, and soft X-ray surveys. Main caveats are NISP's $R \sim 450$ resolution (blending weak satellite lines near $\mathrm{Pa}\gamma$) and two Wide targets with neighbors within $5''$ (flagged in our catalog).
+
+\section{Data Availability}
+\textit{Note:} This is an exploratory, unreviewed analysis. Catalogs, extracted spectra, and reproducible scripts are available at \url{https://github.com/BroadbandBug/astronomy}. Uses ESA \textit{Euclid} DR1, \textit{Gaia} DR4, WISE, eRASS1, 2RXS, NVSS, SUMSS, GLEAM, RACS, and SIMBAD.
+
+\begin{thebibliography}{}
+\bibitem[Calabr\`o et al.(2023)]{Calabro2023} Calabr\`o, A., Pentericci, L., Feltre, A., et al.\ 2023, \aap, 679, A80
+\bibitem[Euclid Collaboration: Calhau et al.(2026)]{Calhau2026} Euclid Collaboration: Calhau, J., Calderone, G., et al.\ 2026, arXiv:2609.20947
+\bibitem[Euclid Collaboration: Fu et al.(2025)]{Fu2025} Euclid Collaboration: Fu, Y., Bouwens, R., et al.\ 2025, arXiv:2512.08803
+\bibitem[Euclid Collaboration: K\"ummel et al.(2026)]{Kummel2026} Euclid Collaboration: K\"ummel, M., Romelli, E., et al.\ 2026, arXiv:2611.17832
+\bibitem[Euclid Collaboration: Le Brun et al.(2026)]{LeBrun2026} Euclid Collaboration: Le Brun, V., Moresco, M., et al.\ 2026, arXiv:2611.17960
+\bibitem[Hainline et al.(2016)]{Hainline2016} Hainline, K.~N., Reines, A.~E., Greene, J.~E., \& Stern, D.\ 2016, \apj, 832, 119
+\bibitem[Larkin et al.(1998)]{Larkin1998} Larkin, J.~E., Armus, L., Knop, R.~A., Soifer, B.~T., \& Matthews, K.\ 1998, \apjs, 114, 59
+\bibitem[McConnell et al.(2020)]{McConnell2020} McConnell, D., Hale, C.~L., Lenc, E., et al.\ 2020, \pasa, 37, e048
+\bibitem[Merloni et al.(2024)]{Merloni2024} Merloni, A., Lamer, G., Liu, T., et al.\ 2024, \aap, 682, A34
+\bibitem[Riffel et al.(2013)]{Riffel2013} Riffel, R., Rodr\'iguez-Ardila, A., Aleman, I., et al.\ 2013, \mnras, 430, 2002
+\bibitem[Rodr\'iguez-Ardila et al.(2004)]{RodriguezArdila2004} Rodr\'iguez-Ardila, A., Pastoriza, M.~G., Viegas, S., Sigut, T.~A.~A., \& Pradhan, A.~K.\ 2004, \aap, 425, 457
+\bibitem[Rodr\'iguez-Ardila et al.(2008)]{RodriguezArdila2008} Rodr\'iguez-Ardila, A., Riffel, R., \& Pastoriza, M.~G.\ 2008, \apj, 678, 75
+\bibitem[Stern et al.(2012)]{Stern2012} Stern, D., Assef, R.~J., Benford, D.~J., et al.\ 2012, \apj, 753, 30
+\end{thebibliography}
+
+\end{document}

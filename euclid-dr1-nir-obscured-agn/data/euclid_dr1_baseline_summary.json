@@ -1,0 +1,50 @@
+{
+  "n_deep_siii10_systemic": 11031,
+  "n_wide_confirmed_galaxies_z_window": 224661,
+  "n_wide_siii10_systemic": 34830,
+  "n_master_siii10_pab43": 24095,
+  "n_baseline_narrow_pab8_siii10": 8106,
+  "n_baseline_deep": 2661,
+  "n_baseline_wide": 5445,
+  "baseline_siii_pab_median": 1.9092407297234473,
+  "baseline_siii_doublet_median": 2.245428723444507,
+  "baseline_hei_pab_p50": 0.0,
+  "baseline_hei_pab_p90": 0.8314047799638623,
+  "baseline_hei_pab_p95": 1.3486815509811123,
+  "baseline_hei_pab_p99": 2.3826392934969345,
+  "baseline_hei_pab_p995": 3.1296136407036994,
+  "n_extreme_candidates_initial": 59,
+  "n_strictly_vetted": 27,
+  "n_uncatalogued_simbad_3arcsec": 23,
+  "n_known_benchmarks_recovered": 4,
+  "n_isolated_5arcsec": 25,
+  "n_feii_gt_5sig": 14,
+  "n_feii_gt_45sig": 15,
+  "n_wise_w1w2_ge_080": 23,
+  "vetted_wise_w1w2_median": 1.036999999999999,
+  "sf_control_wise_w1w2_median": 0.6879999999999988,
+  "p_mannwhitney_wise_w1w2": 0.001367322714827738,
+  "radio_contingency_feii5sig": [
+    [
+      7,
+      7
+    ],
+    [
+      0,
+      13
+    ]
+  ],
+  "p_fisher_radio_vs_feii5sig": 0.0057971014492753615,
+  "erass1_footprint_count": 21,
+  "xray_erass1_contingency_feii45sig": [
+    [
+      0,
+      10
+    ],
+    [
+      5,
+      6
+    ]
+  ],
+  "p_fisher_xray_vs_feii45sig": 0.03508771929824561
+}
