@@ -1,7 +1,7 @@
 """
 04_render_discovery_figures.py
 Renders two publication-grade, zero-overlap multi-panel discovery figures for the
-Gaia DR4 x GALEX x RTX 4090 Post-Mass-Transfer Spin-Orbit Alignment & Kraft-Break Dichotomy study,
+Gaia DR4 x GALEX Post-Mass-Transfer Spin-Orbit Alignment & Kraft-Break Dichotomy study,
 and copies them to the conversation artifact directory for visual inspection.
 """
 import json
@@ -38,7 +38,7 @@ def main():
     df = pd.read_csv(DATA_DIR / "vetted_wide_binaries_with_wd_fits.csv")
     with open(DATA_DIR / "redteam_summary_stats.json", "r", encoding="utf-8") as f:
         rstats = json.load(f)
-    with open(DATA_DIR / "rtx4090_fisher_obliquity_posteriors.json", "r", encoding="utf-8") as f:
+    with open(DATA_DIR / "gpu_fisher_obliquity_posteriors.json", "r", encoding="utf-8") as f:
         gpu_post = json.load(f)
     da_grid = load_montreal_da_06msun()
 
@@ -213,12 +213,12 @@ def main():
     print(f"Saved {f1_path}", flush=True)
 
     # =========================================================================
-    # FIGURE 2: 3-Panel RTX 4090 GPU 3D Obliquity Posteriors & Two-Channel Decomposition
+    # FIGURE 2: 3-Panel GPU 3D Obliquity Posteriors & Two-Channel Decomposition
     # =========================================================================
     fig2 = plt.figure(figsize=(15.2, 5.3), dpi=220)
     gs2 = gridspec.GridSpec(1, 3, wspace=0.26, figure=fig2)
 
-    # --- Panel A: RTX 4090 Fisher 3D Obliquity Profile Log-Likelihoods ---
+    # --- Panel A: GPU Fisher 3D Obliquity Profile Log-Likelihoods ---
     ax2A = fig2.add_subplot(gs2[0, 0])
     colors_p = ["#dc2626", "#2563eb", "#059669", "#475569"]
     styles_p = ["-", "--", "-.", ":"]
@@ -233,8 +233,8 @@ def main():
     ax2A.set_xlim(4.0, 90.0)
     ax2A.set_ylim(-18.0, 1.2)
     ax2A.set_xlabel(r"Mean 3D Spin–Orbit Obliquity $\langle\psi\rangle$ (deg)")
-    ax2A.set_ylabel(r"Profile Log-Likelihood $\Delta\ln\mathcal{L}$ (RTX 4090 GPU)")
-    ax2A.set_title("A. RTX 4090 3D Fisher-Obliquity Inference")
+    ax2A.set_ylabel(r"Profile Log-Likelihood $\Delta\ln\mathcal{L}$")
+    ax2A.set_title("A. 3D Fisher-Obliquity Inference")
     ax2A.legend(loc="lower left", fontsize=7.0, framealpha=0.94)
 
     # --- Panel B: Gaia DR4 Dereddened Optical HR Diagram Verification ---
@@ -272,13 +272,13 @@ def main():
     ax2C.set_title("C. Two-Channel Architecture in Period–Eccentricity Space")
     ax2C.legend(loc="upper right", fontsize=7.2, framealpha=0.93)
 
-    fig2.suptitle("RTX 4090 Hierarchical 3D Obliquity Decomposition: Post-Mass-Transfer Remnants vs. Primordial Wide Binaries",
+    fig2.suptitle("Hierarchical 3D Obliquity Decomposition: Post-Mass-Transfer Remnants vs. Primordial Wide Binaries",
                   fontsize=12.0, fontweight="bold", y=1.02)
-    f2_path = FIG_DIR / "fig2_rtx4090_obliquity_and_two_channel_decomposition.png"
+    f2_path = FIG_DIR / "fig2_gpu_obliquity_and_two_channel_decomposition.png"
     fig2.savefig(f2_path, bbox_inches="tight")
     plt.close(fig2)
     if ART_DIR:
-        shutil.copy2(f2_path, ART_DIR / "fig2_rtx4090_obliquity_and_two_channel_decomposition.png")
+        shutil.copy2(f2_path, ART_DIR / "fig2_gpu_obliquity_and_two_channel_decomposition.png")
     print(f"Saved {f2_path}", flush=True)
 
 

@@ -2,7 +2,7 @@
 
 **Author:** BroadbandBug *(exploratory, unreviewed draft)*  
 **Data Sources:** ESA Gaia Data Release 4 (`gaiadr4.nss_two_body_orbit`, `gaiadr4.all_source_astrometry`, `gaiadr4.all_source_photometry`, `gaiadr4.ap_chem`) $\times$ NASA *GALEX* All-Sky Imaging Survey (`external.galex_ais`) $\times$ Université de Montréal Pure-H DA White Dwarf Cooling Models (`Montreal_Table_DA.txt`, Bédard et al. 2020)  
-**GPU Inference:** NVIDIA GeForce RTX 4090 (`CuPy` CUDA 12 hierarchical Fisher-obliquity Monte Carlo forward modeling)
+**GPU Inference:** CUDA GPU (`CuPy` hierarchical Fisher-obliquity Monte Carlo forward modeling)
 
 ---
 
@@ -12,10 +12,10 @@ Cross-matching **56,390** tide-free ($P_{\rm orb} > 250\,\mathrm{d}$, $a \approx
 
 Combining 3D astrometric orbital inclinations ($\sin i_{\rm orb}$) with Gaia RVS rotational line broadening ($v_{\rm broad}$) across this sample reveals three connected astrophysical results:
 
-1. **Accretion-Torqued 3D Spin–Orbit Alignment at $1\text{--}4\,\mathrm{AU}$ ($7.0\sigma$ Partial Correlation; $\Delta\ln\mathcal{L} = +18.98$ on RTX 4090):**
+1. **Accretion-Torqued 3D Spin–Orbit Alignment at $1\text{--}4\,\mathrm{AU}$ ($7.0\sigma$ Partial Correlation; $\Delta\ln\mathcal{L} = +18.98$):**
    - In WD + F/A binaries above the Kraft break ($T_{\rm eff} \ge 6250\,\mathrm{K}$, $N = 281$, where zero optical SB2 line blending is possible because the WD contributes $<0.03\%$ of $850\,\mathrm{nm}$ RVS flux), host rotational broadening tracks orbital $\sin i_{\rm orb}$ with raw Spearman $\rho = +0.325$ ($p = 2.35 \times 10^{-8}$) and **partial Spearman $r = +0.399$ ($p = 3.53 \times 10^{-12}$, $7.0\sigma$)** controlling simultaneously for $(T_{\rm eff}, M_{G,0}, \varpi, E(B-V))$.
    - Median $v_{\rm broad}$ rises from **$27.80\,\mathrm{km\,s^{-1}}$** in face-on orbits ($\sin i_{\rm orb} < 0.65$, $N = 77$) to **$45.88\,\mathrm{km\,s^{-1}}$** in edge-on orbits ($\sin i_{\rm orb} > 0.90$, $N = 121$), compared to a flat $\sim 16\,\mathrm{km\,s^{-1}}$ across high-eccentricity non-WD controls.
-   - Hierarchical 3D Fisher-obliquity forward modeling on an RTX 4090 GPU ($16{,}384$ Monte Carlo draws per star) yields mean 3D obliquity **$\langle\psi\rangle = 17.2^\circ{}^{+6.7^\circ}_{-5.4^\circ}$** (95% upper limit $< 28.8^\circ$), $\Delta\ln\mathcal{L} = +18.98$ over isotropy ($p = 7.2 \times 10^{-10}$), and true median equatorial velocity **$v_{\rm eq} = 54.1\,\mathrm{km\,s^{-1}}$**—demonstrating that slow giant-wind / wind-Roche-lobe-overflow accretion at $1\text{--}4\,\mathrm{AU}$ simultaneously spins up the accretor and torques its spin axis into alignment with the binary orbital angular momentum vector.
+   - Hierarchical 3D Fisher-obliquity forward modeling on GPU ($16{,}384$ Monte Carlo draws per star) yields mean 3D obliquity **$\langle\psi\rangle = 17.2^\circ{}^{+6.7^\circ}_{-5.4^\circ}$** (95% upper limit $< 28.8^\circ$), $\Delta\ln\mathcal{L} = +18.98$ over isotropy ($p = 7.2 \times 10^{-10}$), and true median equatorial velocity **$v_{\rm eq} = 54.1\,\mathrm{km\,s^{-1}}$**—demonstrating that slow giant-wind / wind-Roche-lobe-overflow accretion at $1\text{--}4\,\mathrm{AU}$ simultaneously spins up the accretor and torques its spin axis into alignment with the binary orbital angular momentum vector.
 
 2. **A Sharp Gyrochronological Dichotomy Across the Kraft Break ($T_{\rm eff} \approx 6250\,\mathrm{K}$):**
    - Below the Kraft break ($T_{\rm eff} < 6150\,\mathrm{K}$, $N = 56$), *GALEX*-confirmed WD + G/K wide binaries show **no measurable spin–orbit trend** ($\rho = +0.049$, $p = 0.720$; $\Delta\ln\mathcal{L} = +0.30$; face-on $18.37\,\mathrm{km\,s^{-1}}$ vs. edge-on $21.81\,\mathrm{km\,s^{-1}}$). Convective magnetic braking spins rejuvenated G/K accretors back down within typical $\sim 100\text{--}300\,\mathrm{Myr}$ white-dwarf FUV cooling ages, whereas radiative-envelope F/A stars ($T_{\rm eff} \ge 6250\,\mathrm{K}$) lack magnetized winds and permanently retain both the $\sim 54\,\mathrm{km\,s^{-1}}$ spin-up and $\psi \approx 17^\circ$ alignment.
@@ -33,8 +33,8 @@ Run in sequence using Python 3.11+ (`numpy`, `pandas`, `scipy`, `matplotlib`, `a
 
 1. `01_build_complete_54k_galex_dataset.py` — Queries ESA Gaia DR4 (`all_source_astrometry`, `all_source_photometry`) and NASA *GALEX* AIS (`external.galex_ais`) via ESAC TAP to build the 56,390-row wide-binary master dataset.
 2. `02_redteam_controls_and_wd_sed.py` — Applies Gaia DR4 single-peak IPD vetting, scale-height-weighted $E(B-V)$ dereddening, Montreal `Table_DA` ($\log g = 8.0$) UV cooling-track fits, and all four Red-Team control proofs; outputs `catalog_fuv_confirmed_wd_ms_binaries.csv` ($N = 337$) and `data/redteam_summary_stats.json`.
-3. `03_rtx4090_fisher_obliquity_inference.py` — Runs CUDA hierarchical 3D Fisher-obliquity inference (`16,384` MC draws/star) across four binary populations; outputs `data/rtx4090_fisher_obliquity_posteriors.json`.
-4. `04_render_discovery_figures.py` — Generates `figures/fig1_wd_accretion_spin_orbit_discovery.png` and `figures/fig2_rtx4090_obliquity_and_two_channel_decomposition.png`.
+3. `03_gpu_fisher_obliquity_inference.py` — Runs CUDA hierarchical 3D Fisher-obliquity inference (`16,384` MC draws/star) across four binary populations; outputs `data/gpu_fisher_obliquity_posteriors.json`.
+4. `04_render_discovery_figures.py` — Generates `figures/fig1_wd_accretion_spin_orbit_discovery.png` and `figures/fig2_gpu_obliquity_and_two_channel_decomposition.png`.
 
 ---
 

@@ -40,7 +40,7 @@ def build_rnaas_figure():
     df = pd.read_csv(DATA_DIR / "vetted_wide_binaries_with_wd_fits.csv")
     with open(DATA_DIR / "redteam_summary_stats.json", "r", encoding="utf-8") as f:
         rstats = json.load(f)
-    with open(DATA_DIR / "rtx4090_fisher_obliquity_posteriors.json", "r", encoding="utf-8") as f:
+    with open(DATA_DIR / "gpu_fisher_obliquity_posteriors.json", "r", encoding="utf-8") as f:
         gpu_post = json.load(f)
     da_grid = load_montreal_da_06msun()
 
@@ -166,7 +166,7 @@ def build_rnaas_figure():
     axC.set_title("C. Gyrochronological Kraft-Break Dichotomy in WD + MS Remnants")
     axC.legend(loc="upper left", fontsize=7.2, framealpha=0.93)
 
-    # Panel D: RTX 4090 Fisher 3D Obliquity Inference + Chromospheric Control Inset
+    # Panel D: GPU Fisher 3D Obliquity Inference + Chromospheric Control Inset
     axD = fig.add_subplot(gs[1, 1])
     colors_p = ["#dc2626", "#2563eb", "#059669", "#475569"]
     styles_p = ["-", "--", "-.", ":"]

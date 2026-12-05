@@ -1,13 +1,13 @@
 """
-03_rtx4090_fisher_obliquity_inference.py
-GPU-accelerated Hierarchical 3D Spin-Orbit Obliquity Inference on NVIDIA GeForce RTX 4090 (CuPy CUDA 12).
+03_gpu_fisher_obliquity_inference.py
+GPU-accelerated Hierarchical 3D Spin-Orbit Obliquity Inference (CuPy CUDA).
 Models true 3D obliquity psi ~ Fisher(kappa) on S^2:
     p(psi | kappa) = (kappa / (2 sinh kappa)) * sin(psi) * exp(kappa * cos(psi))
 and true equatorial velocity v_eq ~ LogNormal(mu_lnv, sigma_lnv), convolved with an empirical
 RVS baseline broadening floor v_0 ~ 7.5 km/s and observed inclination uncertainties:
     cos(i_star) = cos(i_orb)*cos(psi) + sin(i_orb)*sin(psi)*cos(phi)
     vbroad_mod  = sqrt( (v_eq * sin(i_star))^2 + v_0^2 )
-Evaluates exact kernel-smoothed log-likelihood across 40,000 Monte Carlo draws per star on RTX 4090
+Evaluates exact kernel-smoothed log-likelihood across 40,000 Monte Carlo draws per star on GPU
 for 4 key wide-binary (P > 250 d) populations!
 """
 import json
@@ -32,7 +32,7 @@ def fisher_mean_psi_deg(kappa: float) -> float:
 
 
 def sample_fisher_cos_psi_gpu(kappa: float, shape, rng_u: cp.ndarray) -> cp.ndarray:
-    """Exact inverse-CDF sampling of cos(psi) ~ Fisher(kappa) on RTX 4090 GPU using pre-drawn uniform rng_u in (0,1)."""
+    """Exact inverse-CDF sampling of cos(psi) ~ Fisher(kappa) on GPU using pre-drawn uniform rng_u in (0,1)."""
     if kappa < 1e-4:
         return 1.0 - 2.0 * rng_u
     # Numerically overflow-proof formula: cos(psi) = 1 + (1/kappa) * ln(1 - u * (1 - exp(-2*kappa)))
@@ -42,7 +42,7 @@ def sample_fisher_cos_psi_gpu(kappa: float, shape, rng_u: cp.ndarray) -> cp.ndar
 
 def infer_3d_obliquity_gpu(df_sub: pd.DataFrame, label: str, v0_floor: float = 7.5, n_mc: int = 16384):
     """
-    Runs RTX 4090 CUDA grid/MCMC inference over (kappa, mu_lnv, sigma_lnv) for a population of N binaries.
+    Runs CUDA grid/MCMC inference over (kappa, mu_lnv, sigma_lnv) for a population of N binaries.
     """
     t0 = time.time()
     inc_rad = cp.asarray(np.radians(df_sub["inclination"].values), dtype=cp.float32)[:, None]      # (N, 1)
@@ -52,7 +52,7 @@ def infer_3d_obliquity_gpu(df_sub: pd.DataFrame, label: str, v0_floor: float = 7
 
     N = len(df_sub)
     cp.random.seed(42)
-    # Common random numbers on RTX 4090 for smooth, noise-free likelihood surfaces!
+    # Common random numbers on GPU for smooth, noise-free likelihood surfaces!
     u_psi = cp.random.uniform(1e-6, 1.0 - 1e-6, size=(N, n_mc), dtype=cp.float32)
     phi = cp.random.uniform(0.0, 2.0 * np.pi, size=(N, n_mc), dtype=cp.float32)
     z_veq = cp.random.standard_normal(size=(N, n_mc), dtype=cp.float32)
@@ -70,7 +70,7 @@ def infer_3d_obliquity_gpu(df_sub: pd.DataFrame, label: str, v0_floor: float = 7
     mu_grid = np.linspace(mu0 - 0.35, mu0 + 0.55, 19)
     sig_grid = np.linspace(max(0.20, sig0 - 0.25), min(1.05, sig0 + 0.25), 11)
 
-    # Marginalize (mu_lnv, sigma_lnv) profile/posterior at each kappa on RTX 4090!
+    # Marginalize (mu_lnv, sigma_lnv) profile/posterior at each kappa on GPU!
     logL_kappa = np.zeros(len(kappa_grid), dtype=float)
     best_veq_med_at_k = np.zeros(len(kappa_grid), dtype=float)
 
@@ -121,7 +121,7 @@ def infer_3d_obliquity_gpu(df_sub: pd.DataFrame, label: str, v0_floor: float = 7
     cdf /= cdf[-1]
     psi_p16, psi_p50, psi_p84, psi_p95 = [float(np.interp(q, cdf, psi_fine)) for q in [0.16, 0.50, 0.84, 0.95]]
 
-    print(f"[{label}] N={N:4d} ({dt:.2f}s on RTX 4090) | best kappa={kap_best:5.1f} (<psi>_MLE={psi_grid[i_best]:4.1f} deg) | "
+    print(f"[{label}] N={N:4d} ({dt:.2f}s on GPU) | best kappa={kap_best:5.1f} (<psi>_MLE={psi_grid[i_best]:4.1f} deg) | "
           f"<psi> posterior = {psi_p50:4.1f} (+{psi_p84-psi_p50:4.1f}/-{psi_p50-psi_p16:4.1f}) deg (95% upper < {psi_p95:4.1f} deg) | "
           f"Delta ln L(aligned vs isotropic) = +{float(np.max(dlogL_vs_iso)):.2f} | med v_eq = {best_veq_med_at_k[i_best]:.1f} km/s", flush=True)
 
@@ -144,7 +144,7 @@ def infer_3d_obliquity_gpu(df_sub: pd.DataFrame, label: str, v0_floor: float = 7
 
 def main():
     df = pd.read_csv(DATA_DIR / "vetted_wide_binaries_with_wd_fits.csv")
-    print(f"Loaded {len(df)} vetted wide binaries onto RTX 4090 GPU:\n  Device:", cp.cuda.runtime.getDeviceProperties(0)["name"], flush=True)
+    print(f"Loaded {len(df)} vetted wide binaries onto GPU:\n  Device:", cp.cuda.runtime.getDeviceProperties(0)["name"], flush=True)
 
     pops = [
         ("1. Post-Mass-Transfer WD + F/A (>=6250 K, GALEX FUV Confirmed)",
@@ -163,9 +163,9 @@ def main():
         if len(sub) >= 20:
             results.append(infer_3d_obliquity_gpu(sub, lbl, v0_floor=vfloor))
 
-    with open(DATA_DIR / "rtx4090_fisher_obliquity_posteriors.json", "w", encoding="utf-8") as f:
+    with open(DATA_DIR / "gpu_fisher_obliquity_posteriors.json", "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
-    print("\nSaved rtx4090_fisher_obliquity_posteriors.json!", flush=True)
+    print("\nSaved gpu_fisher_obliquity_posteriors.json!", flush=True)
 
 
 if __name__ == "__main__":
