@@ -4,11 +4,13 @@
 Executes a complete, truncation-free census of [S III] 9533 + PaBeta emission-line
 galaxies at 0.255 <= z <= 0.450 across ESA Euclid Data Release 1 (Deep + Wide surveys)
 via the ESA Euclid TAP archive, establishing:
-  1. The 8,106-galaxy Eddington-unbiased narrow-line baseline sample
-     (SNR(PaBeta) >= 8, SNR([S III] 9533) >= 10, spe_qso_prob < 0.10, FWHM([S III]) < 1200 km/s).
-  2. All 59 extreme narrow/intermediate-line candidates across Euclid DR1 with
-     spe_qso_prob < 0.10, SNR([S III] 9533) >= 10, SNR(PaBeta) >= 4.3, SNR(He I* 10833) >= 12,
-     and catalog He I* 10833 / PaBeta >= 5.0.
+  1. The N = 15,257 narrow-line matched baseline (PaBeta S/N >= 4.3, [S III] 9533 S/N >= 10,
+     spe_qso_prob < 0.10, spe_star_prob < 0.05, FWHM([S III]) < 1200 km/s) and its
+     high-S/N subset (N = 8,106 with PaBeta S/N >= 8.0). Note that Euclid DR1
+     spe_line_features left-censors HeI10830 detections below S/N ~ 5-6; setting
+     censored entries to zero preserves the extreme upper tail (99th percentile).
+  2. The parent master catalog (N = 24,095) from which all 59 extreme He I* / PaBeta >= 5.0
+     candidates (spe_qso_prob < 0.10, He I* S/N >= 12) are selected.
 """
 import concurrent.futures
 import io
@@ -198,14 +200,21 @@ def main() -> None:
 
     df_all.to_csv(DATA_DIR / "euclid_dr1_master_siii10_pab43.csv", index=False)
 
+    # Export full matched narrow-line baseline (pb_snr >= 4.3, N = 15,257; contains the pb_snr >= 8.0 N = 8,106 subset)
     nl_base = df_all[
-        (df_all["pb_snr"] >= 8.0)
+        (df_all["pb_snr"] >= 4.3)
         & (df_all["spe_qso_prob"] < 0.10)
         & (df_all["spe_star_prob"] < 0.05)
         & (df_all["s3_fwhm_kms"] < 1200.0)
     ][["object_id", "survey", "spe_z", "spe_qso_prob", "pb_snr", "s3_snr", "he_snr", "s3_fwhm_kms", "hei_pab_unbiased", "siii_pab", "siii_doublet"]].copy()
+    for c in ["spe_z", "spe_qso_prob", "pb_snr", "s3_snr", "he_snr", "s3_fwhm_kms", "hei_pab_unbiased", "siii_pab", "siii_doublet"]:
+        nl_base[c] = nl_base[c].round(5)
     nl_base.to_csv(DATA_DIR / "euclid_dr1_baseline_sample.csv", index=False)
-    print(f"Saved Eddington-unbiased baseline sample: N = {len(nl_base)}", flush=True)
+    print(
+        f"Saved narrow-line baseline sample: N = {len(nl_base)} (pb_snr >= 4.3), "
+        f"N = {(nl_base['pb_snr'] >= 8.0).sum()} (pb_snr >= 8.0)",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
