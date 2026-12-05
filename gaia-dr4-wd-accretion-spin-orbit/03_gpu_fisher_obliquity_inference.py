@@ -1,171 +1,147 @@
 """
-03_gpu_fisher_obliquity_inference.py
-GPU-accelerated Hierarchical 3D Spin-Orbit Obliquity Inference (CuPy CUDA).
-Models true 3D obliquity psi ~ Fisher(kappa) on S^2:
-    p(psi | kappa) = (kappa / (2 sinh kappa)) * sin(psi) * exp(kappa * cos(psi))
-and true equatorial velocity v_eq ~ LogNormal(mu_lnv, sigma_lnv), convolved with an empirical
-RVS baseline broadening floor v_0 ~ 7.5 km/s and observed inclination uncertainties:
-    cos(i_star) = cos(i_orb)*cos(psi) + sin(i_orb)*sin(psi)*cos(phi)
-    vbroad_mod  = sqrt( (v_eq * sin(i_star))^2 + v_0^2 )
-Evaluates exact kernel-smoothed log-likelihood across 40,000 Monte Carlo draws per star on GPU
-for 4 key wide-binary (P > 250 d) populations!
+03_gpu_fisher_obliquity_inference.py  (file name kept for history; runs on CPU with NumPy)
+Hierarchical 3D spin-orbit obliquity inference from orbital inclinations and RVS vbroad.
+
+Model
+  psi ~ Fisher(kappa) on the sphere; cos(i_star) = cos(i_orb) cos(psi) + sin(i_orb) sin(psi) cos(phi)
+  ln v_eq ~ Normal(a + b * (Teff_phot - 6500 K) / 500 K, s)      (temperature-dependent spin)
+  vbroad_obs ~ Normal( sqrt((v_eq sin i_star)^2 + v0^2), sigma ),  sigma^2 = vbroad_error^2 + (0.15 vbroad)^2
+
+Fixes relative to the first draft (AUDIT_REMEDIATION.md, item C4):
+  * kappa grid extends to 1e4 (<psi> down to ~0.7 deg) instead of stopping at 110 (<psi> = 6.85 deg).
+  * Nuisance parameters (a, b, s, v0) are MARGINALISED over flat priors on a grid, not profiled.
+  * v_eq depends on Teff_phot (from (BP-RP)_0), instead of one Teff-agnostic log-normal.
+  * The per-star likelihood is an explicit numerical integral (deterministic quadrature over psi,
+    phi, i_orb and ln v_eq); there is no ad-hoc KDE bandwidth.
+  * The large comparison sample is a seeded RANDOM subsample, not the head of a sorted table.
+Censoring caveat: stars without a published vbroad are not in the parent sample; the model does not
+correct for that selection.
+Output: data/gpu_fisher_obliquity_posteriors.json
 """
 import json
-import time
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-import cupy as cp
 
 PROJ_DIR = Path(__file__).resolve().parent
 DATA_DIR = PROJ_DIR / "data"
 
+KAPPAS = np.concatenate([[0.0], np.logspace(-1, 4, 31)])
+A_GRID = np.linspace(np.log(5.0), np.log(150.0), 18)
+B_GRID = np.linspace(-0.6, 1.2, 7)
+S_GRID = np.array([0.3, 0.5, 0.7, 0.9, 1.1])
+V0_GRID = np.array([5.0, 8.0, 11.0])
+N_PSI, N_PHI, N_U = 48, 24, 40
+GH_X, GH_W = np.polynomial.hermite_e.hermegauss(20)
+GH_W = GH_W / GH_W.sum()
+I_X, I_W = np.polynomial.hermite_e.hermegauss(5)
+I_W = I_W / I_W.sum()
 
-def fisher_mean_psi_deg(kappa: float) -> float:
-    """Computes exact mean 3D obliquity <psi> in degrees for Fisher concentration parameter kappa."""
-    if kappa < 1e-4:
+
+def mean_psi_deg(kappa):
+    if kappa < 1e-6:
         return 90.0
-    u = np.linspace(0.0, np.pi, 4000)
-    # Stabilize exp(kappa*(cos u - 1)) / (1 - exp(-2*kappa))
+    u = np.linspace(0, np.pi, 20000)
     w = np.sin(u) * np.exp(kappa * (np.cos(u) - 1.0))
     return float(np.degrees(np.trapezoid(u * w, u) / np.trapezoid(w, u)))
 
 
-def sample_fisher_cos_psi_gpu(kappa: float, shape, rng_u: cp.ndarray) -> cp.ndarray:
-    """Exact inverse-CDF sampling of cos(psi) ~ Fisher(kappa) on GPU using pre-drawn uniform rng_u in (0,1)."""
-    if kappa < 1e-4:
-        return 1.0 - 2.0 * rng_u
-    # Numerically overflow-proof formula: cos(psi) = 1 + (1/kappa) * ln(1 - u * (1 - exp(-2*kappa)))
-    expm2k = float(np.exp(-min(2.0 * kappa, 80.0)))
-    return 1.0 + cp.log(1.0 - rng_u * (1.0 - expm2k)) / kappa
+def fisher_cos_psi_nodes(kappa):
+    """Equal-probability (midpoint-quantile) nodes of cos(psi) under Fisher(kappa)."""
+    q = (np.arange(N_PSI) + 0.5) / N_PSI
+    if kappa < 1e-6:
+        return 1.0 - 2.0 * q
+    return 1.0 + np.log(1.0 - q * (1.0 - np.exp(-2.0 * kappa))) / kappa
 
 
-def infer_3d_obliquity_gpu(df_sub: pd.DataFrame, label: str, v0_floor: float = 7.5, n_mc: int = 16384):
-    """
-    Runs CUDA grid/MCMC inference over (kappa, mu_lnv, sigma_lnv) for a population of N binaries.
-    """
-    t0 = time.time()
-    inc_rad = cp.asarray(np.radians(df_sub["inclination"].values), dtype=cp.float32)[:, None]      # (N, 1)
-    inc_err = cp.asarray(np.radians(df_sub["inclination_error"].values), dtype=cp.float32)[:, None]
-    vb_obs = cp.asarray(df_sub["vbroad"].values, dtype=cp.float32)[:, None]                        # (N, 1)
-    vb_sig = cp.asarray(np.maximum(df_sub["vbroad_error"].fillna(2.5).values, 2.2), dtype=cp.float32)[:, None]
+def sin_istar_histograms(inc_deg, inc_err_deg):
+    """For each star and kappa: weights of sin(i_star) on N_U bins (quadrature over psi, phi, i_orb)."""
+    edges = np.linspace(0, 1, N_U + 1)
+    centers = 0.5 * (edges[1:] + edges[:-1])
+    phi = (np.arange(N_PHI) + 0.5) / N_PHI * 2 * np.pi
+    H = np.zeros((len(KAPPAS), len(inc_deg), N_U))
+    for ik, kap in enumerate(KAPPAS):
+        cpsi = fisher_cos_psi_nodes(kap)
+        spsi = np.sqrt(np.clip(1 - cpsi ** 2, 0, None))
+        for n in range(len(inc_deg)):
+            acc = np.zeros(N_U)
+            for x, w in zip(I_X, I_W):
+                i = np.radians(np.clip(inc_deg[n] + inc_err_deg[n] * x, 0, 180))
+                ci = np.cos(i) * cpsi[:, None] + np.sin(i) * spsi[:, None] * np.cos(phi)[None, :]
+                si = np.sqrt(np.clip(1 - ci ** 2, 0, 1)).ravel()
+                acc += w * np.histogram(si, bins=edges)[0] / si.size
+            H[ik, n] = acc
+    return H, centers
 
-    N = len(df_sub)
-    cp.random.seed(42)
-    # Common random numbers on GPU for smooth, noise-free likelihood surfaces!
-    u_psi = cp.random.uniform(1e-6, 1.0 - 1e-6, size=(N, n_mc), dtype=cp.float32)
-    phi = cp.random.uniform(0.0, 2.0 * np.pi, size=(N, n_mc), dtype=cp.float32)
-    z_veq = cp.random.standard_normal(size=(N, n_mc), dtype=cp.float32)
-    i_draw = cp.clip(inc_rad + inc_err * cp.random.standard_normal(size=(N, n_mc), dtype=cp.float32), 0.0, np.pi)
-    cos_i = cp.cos(i_draw)
-    sin_i = cp.sin(i_draw)
-    cos_phi = cp.cos(phi)
 
-    # First optimize (mu_lnv, sigma_lnv) jointly across kappa grid!
-    kappa_grid = np.concatenate([[0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.5, 6.5, 9.0, 12.0, 16.0, 22.0, 30.0, 45.0, 70.0, 110.0]])
-    ln_v_obs = np.log(np.maximum(df_sub["vbroad"].values, v0_floor + 1.0))
-    mu0 = float(np.median(ln_v_obs))
-    sig0 = float(np.clip(np.std(ln_v_obs), 0.25, 0.95))
+def per_star_lik(vb, sig, tnorm, u):
+    """L[n, j, a, b, s, v0]: likelihood of star n given sin(i_star)=u_j and hyper-parameters."""
+    N = len(vb)
+    L = np.zeros((N, len(u), len(A_GRID), len(B_GRID), len(S_GRID), len(V0_GRID)))
+    for ia, a in enumerate(A_GRID):
+        for ib, b in enumerate(B_GRID):
+            mu = a + b * tnorm  # (N,)
+            for i_s, s in enumerate(S_GRID):
+                v = np.exp(mu[:, None] + s * GH_X[None, :])  # (N, GH)
+                for iv, v0 in enumerate(V0_GRID):
+                    vmod = np.sqrt((v[:, None, :] * u[None, :, None]) ** 2 + v0 ** 2)  # (N, U, GH)
+                    pdf = np.exp(-0.5 * ((vb[:, None, None] - vmod) / sig[:, None, None]) ** 2) / sig[:, None, None]
+                    L[:, :, ia, ib, i_s, iv] = (pdf * GH_W[None, None, :]).sum(axis=2)
+    return L
 
-    mu_grid = np.linspace(mu0 - 0.35, mu0 + 0.55, 19)
-    sig_grid = np.linspace(max(0.20, sig0 - 0.25), min(1.05, sig0 + 0.25), 11)
 
-    # Marginalize (mu_lnv, sigma_lnv) profile/posterior at each kappa on GPU!
-    logL_kappa = np.zeros(len(kappa_grid), dtype=float)
-    best_veq_med_at_k = np.zeros(len(kappa_grid), dtype=float)
-
-    # Work in log(vbroad) Gaussian KDE bandwidth for heavy-tail robustness
-    ln_vb_obs = cp.log(cp.maximum(vb_obs, 5.0))
-    bw = cp.maximum(vb_sig / cp.maximum(vb_obs, 8.0), 0.14)  # fractional likelihood bandwidth
-
-    for ik, kap in enumerate(kappa_grid):
-        cos_psi = sample_fisher_cos_psi_gpu(float(kap), (N, n_mc), u_psi)
-        sin_psi = cp.sqrt(cp.maximum(1.0 - cos_psi * cos_psi, 0.0))
-        cos_istar = cos_i * cos_psi + sin_i * sin_psi * cos_phi
-        sin_istar = cp.sqrt(cp.maximum(1.0 - cos_istar * cos_istar, 1e-6))
-
-        best_ll = -1e30
-        best_m = mu0
-        for mu_v in mu_grid:
-            for sig_v in sig_grid:
-                veq = cp.exp(np.float32(mu_v) + np.float32(sig_v) * z_veq)
-                vb_mod = cp.sqrt((veq * sin_istar) ** 2 + np.float32(v0_floor ** 2))
-                ln_vb_mod = cp.log(vb_mod)
-                # Log-mean-exp across n_mc draws per star on GPU!
-                diff = -0.5 * ((ln_vb_obs - ln_vb_mod) / bw) ** 2 - cp.log(bw)
-                m_max = cp.max(diff, axis=1, keepdims=True)
-                ll_star = cp.squeeze(m_max) + cp.log(cp.mean(cp.exp(diff - m_max), axis=1))
-                tot_ll = float(cp.sum(ll_star))
-                if tot_ll > best_ll:
-                    best_ll = tot_ll
-                    best_m = mu_v
-        logL_kappa[ik] = best_ll
-        best_veq_med_at_k[ik] = float(np.exp(best_m))
-
-    cp.cuda.Stream.null.synchronize()
-    dt = time.time() - t0
-
-    # Compute Delta-logL relative to isotropic (kappa = 0)!
-    dlogL_vs_iso = logL_kappa - logL_kappa[0]
-    i_best = int(np.argmax(logL_kappa))
-    kap_best = float(kappa_grid[i_best])
-    psi_grid = np.array([fisher_mean_psi_deg(k) for k in kappa_grid])
-
-    # Convert profile likelihood over mean <psi> (uniform prior on <psi> in [5, 90] deg!) into posterior quantiles!
-    # Interpolate finely in <psi> space
-    psi_fine = np.linspace(psi_grid.min(), 90.0, 500)
-    ll_fine = np.interp(psi_fine, psi_grid[::-1], logL_kappa[::-1])
-    post = np.exp(ll_fine - np.max(ll_fine))
-    post /= np.trapezoid(post, psi_fine)
-    cdf = np.cumsum(post) * (psi_fine[1] - psi_fine[0])
-    cdf /= cdf[-1]
-    psi_p16, psi_p50, psi_p84, psi_p95 = [float(np.interp(q, cdf, psi_fine)) for q in [0.16, 0.50, 0.84, 0.95]]
-
-    print(f"[{label}] N={N:4d} ({dt:.2f}s on GPU) | best kappa={kap_best:5.1f} (<psi>_MLE={psi_grid[i_best]:4.1f} deg) | "
-          f"<psi> posterior = {psi_p50:4.1f} (+{psi_p84-psi_p50:4.1f}/-{psi_p50-psi_p16:4.1f}) deg (95% upper < {psi_p95:4.1f} deg) | "
-          f"Delta ln L(aligned vs isotropic) = +{float(np.max(dlogL_vs_iso)):.2f} | med v_eq = {best_veq_med_at_k[i_best]:.1f} km/s", flush=True)
-
-    return {
-        "label": label,
-        "n": int(N),
-        "kappa_grid": kappa_grid.tolist(),
-        "psi_grid_deg": psi_grid.tolist(),
-        "dlogL_vs_iso": dlogL_vs_iso.tolist(),
-        "best_kappa": kap_best,
-        "psi_mle_deg": float(psi_grid[i_best]),
-        "psi_p16_deg": psi_p16,
-        "psi_p50_deg": psi_p50,
-        "psi_p84_deg": psi_p84,
-        "psi_p95_deg": psi_p95,
-        "max_dlogL_vs_iso": float(np.max(dlogL_vs_iso)),
-        "veq_med_kms": float(best_veq_med_at_k[i_best]),
-    }
+def infer(df, label):
+    vb = df["vbroad"].values.astype(float)
+    sig = np.sqrt(df["vbroad_error"].fillna(0.15 * df["vbroad"]).values.astype(float) ** 2 + (0.15 * vb) ** 2)
+    sig = np.maximum(sig, 1.5)
+    tnorm = (df["teff_phot"].values - 6500.0) / 500.0
+    H, u = sin_istar_histograms(df["inclination"].values, df["inclination_error"].values)
+    L = per_star_lik(vb, sig, tnorm, u)                     # (N, U, a, b, s, v0)
+    logZ = np.zeros(len(KAPPAS))
+    for ik in range(len(KAPPAS)):
+        ls = np.log(np.einsum("nj,nj...->n...", H[ik], L) + 1e-300).sum(axis=0)   # (a, b, s, v0)
+        m = ls.max()
+        logZ[ik] = m + np.log(np.mean(np.exp(ls - m)))       # flat prior over the nuisance grid
+    psi = np.array([mean_psi_deg(k) for k in KAPPAS])
+    # Prior uniform in <psi> over [0.7, 90] deg: weight each kappa node by its <psi> interval
+    order = np.argsort(psi)
+    p_s, z_s = psi[order], logZ[order]
+    dpsi = np.gradient(p_s)
+    post = np.exp(z_s - z_s.max()) * dpsi
+    post /= post.sum()
+    cdf = np.cumsum(post)
+    q = {k: float(np.interp(v, cdf, p_s)) for k, v in [("p05", 0.05), ("p16", 0.16), ("p50", 0.5), ("p84", 0.84), ("p95", 0.95)]}
+    # Evidence ratio: aligned-or-isotropic family (uniform <psi> prior) vs pure isotropy
+    log_bf = float(np.log(np.sum(np.exp(z_s - z_s.max()) * dpsi) / np.sum(dpsi)) + z_s.max() - logZ[0])
+    out = {"label": label, "n": int(len(df)), "kappa": KAPPAS.tolist(), "mean_psi_deg": psi.tolist(),
+           "dlogZ_vs_iso": (logZ - logZ[0]).tolist(), "psi_quantiles_deg": q, "log_bayes_factor_vs_iso": log_bf}
+    print(f"[{label}] N={len(df)}  <psi> 5/50/95% = {q['p05']:.1f}/{q['p50']:.1f}/{q['p95']:.1f} deg  "
+          f"max dlogZ = {np.max(logZ - logZ[0]):+.2f}  ln BF(uniform <psi> vs iso) = {log_bf:+.2f}", flush=True)
+    return out
 
 
 def main():
     df = pd.read_csv(DATA_DIR / "vetted_wide_binaries_with_wd_fits.csv")
-    print(f"Loaded {len(df)} vetted wide binaries onto GPU:\n  Device:", cp.cuda.runtime.getDeviceProperties(0)["name"], flush=True)
-
+    hot = df["teff_phot"] >= 6250
+    rng = np.random.default_rng(42)
+    dyn = (df["m2_lower"] > 0.42) & (df["m2_lower"] <= 1.2) & (df["m2_upper"] <= 1.4)
+    single = df["dM_G0"] > -0.6
+    no_sb2 = (df["rv_assumed_sb2"] == False) & (df["fraction_double_lined"] == 0)  # noqa: E712
+    low_e_nonwd = df[hot & ~df["is_fuv_wd"] & (df["eccentricity"] < 0.15) & no_sb2]
     pops = [
-        ("1. Post-Mass-Transfer WD + F/A (>=6250 K, GALEX FUV Confirmed)",
-         df[df["is_fuv_wd"] & (df["rv_template_teff"] >= 6250.0)], 8.0),
-        ("2. Post-Mass-Transfer WD + G/K (<6150 K, Magnetic Braking)",
-         df[df["is_fuv_wd"] & (df["rv_template_teff"] < 6150.0)], 7.0),
-        ("3. Pure Primordial F + M-Dwarf Low-e (<0.20, AstroSpectroSB1 M2<=0.42)",
-         df[(df["solution_type"] == "AstroSpectroSB1") & (df["rv_template_teff"] >= 6250.0) &
-            (df["m2_lower"] >= 0.10) & (df["m2_upper"] <= 0.42) & (~df["is_fuv_wd"]) & (df["eccentricity"] < 0.20)], 8.0),
-        ("4. High-Eccentricity Wide F/A Binaries (e >= 0.55, 6250-7500 K, random subsample 1500)",
-         df[(df["rv_template_teff"] >= 6250.0) & (~df["is_fuv_wd"]) & (df["eccentricity"] >= 0.55)].head(1500), 8.0),
+        ("PURE WD+MS, Teff_phot >= 6250 K", df[df["is_pure_wd"] & hot]),
+        ("PURE WD+MS, Teff_phot < 6000 K", df[df["is_pure_wd"] & (df["teff_phot"] < 6000)]),
+        ("Draft-like WD-like FUV excess, >= 6250 K (no purity cuts)", df[df["is_fuv_wd"] & hot]),
+        ("Non-WD hot, dyn + single + no SB2, e < 0.15 (random 300)",
+         df[hot & ~df["is_fuv_wd"] & dyn & single & no_sb2 & (df["eccentricity"] < 0.15)].sample(n=300, random_state=1)),
+        ("All non-WD hot, e < 0.15, no SB2 (random 300)", low_e_nonwd.sample(n=300, random_state=2)),
+        ("All non-WD hot, e >= 0.55 (random 300)", df[hot & ~df["is_fuv_wd"] & (df["eccentricity"] >= 0.55)].sample(n=300, random_state=3)),
     ]
-
-    results = []
-    for lbl, sub, vfloor in pops:
-        if len(sub) >= 20:
-            results.append(infer_3d_obliquity_gpu(sub, lbl, v0_floor=vfloor))
-
+    results = [infer(sub.dropna(subset=["vbroad", "inclination", "teff_phot"]), lbl) for lbl, sub in pops]
     with open(DATA_DIR / "gpu_fisher_obliquity_posteriors.json", "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
-    print("\nSaved gpu_fisher_obliquity_posteriors.json!", flush=True)
+    print("Saved data/gpu_fisher_obliquity_posteriors.json")
 
 
 if __name__ == "__main__":
