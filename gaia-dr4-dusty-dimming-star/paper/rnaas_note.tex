@@ -1,0 +1,55 @@
+\documentclass[rnaas]{aastex631}
+
+\begin{document}
+
+\title{A Distant High-Latitude Star with Recurrent Deep Dimming and a Decade-Long 4.6\,$\mu$m Brightening Found in \textit{Gaia} DR4}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+We report \textit{Gaia} DR4 6847340813826419200 ($G = 16.3$, $G_{\rm BP}-G_{\rm RP} = 1.20$), a star at Galactic latitude $-30^\circ$, $\approx 4$\,kpc away, with no SIMBAD entry. It was selected in an all-sky search of the \textit{Gaia} DR4 variability summary for flux drops exceeding 65\% in all three \textit{Gaia} bands. Its baseline is flat (interquartile range 0.011\,mag in $G$), but its faintest measurements during 2014--2020 lie 3.4, 3.2, and 1.7\,mag below median in $G$, $G_{\rm BP}$, and $G_{\rm RP}$. The Zwicky Transient Facility independently recorded a second event in August--September 2022, when the star was 1.4--2.3\,mag below its \textit{Gaia}-predicted $r$ brightness. NEOWISE shows $W1$ constant while $W2$ brightened by 0.21\,mag over 2014--2024, a $5.9\sigma$ outlier relative to 12 field stars. These data suggest episodic obscuration by circumstellar dust, possibly accompanied by growing warm dust emission. Two lower-confidence candidates are noted.
+\end{abstract}
+
+\keywords{Variable stars (1761) --- Circumstellar dust (236) --- Time domain astronomy (2109)}
+
+\section{Selection}
+Stars that fade by several magnitudes for weeks to years, such as Boyajian's star \citep{Boyajian2016}, VVV-WIT-08 \citep{Smith2021}, and ASASSN-21qj \citep{Kenworthy2023}, probe dusty structures that are otherwise invisible. We searched \texttt{gaiadr4.vari\_summary} \citep{GaiaDR4} for sources with median $G \le 17.5$ whose faintest $G$, $G_{\rm BP}$, and $G_{\rm RP}$ measurements all lie $>1.14$\,mag (a $>65\%$ flux drop) below their medians, with a $G_{\rm BP}$--$G_{\rm RP}$ magnitude correlation coefficient $>0.85$ so that the fading is seen coherently by both photometers. Thirteen sources passed. We discarded known variables (including a UX Ori star and a VY Scl cataclysmic variable), a $P = 59.35$\,d eclipsing binary that we identified in ZTF data, and a source whose drop appeared only in $G$, which indicates a focal-plane artifact. Three sources remained with no prior variability classification (listed in the repository).
+
+\begin{figure}[ht!]
+\plotone{rnaas_figure1.pdf}
+\caption{\textit{Gaia} DR4 6847340813826419200. (a) Faintest minus median magnitude in each \textit{Gaia} band from \texttt{vari\_summary} (2014--2020); the three extrema need not be simultaneous. (b) ZTF $r$ photometry in 2022 relative to the $r$ magnitude predicted from \textit{Gaia} $G$ and $G_{\rm BP}-G_{\rm RP}$; the dotted line marks a NEOWISE visit. (c) Seasonal NEOWISE medians relative to 2014--2017, showing a steady $W2$ brightening ($-36 \pm 5$\,mmag\,yr$^{-1}$, line) and flat $W1$ ($-3 \pm 3$\,mmag\,yr$^{-1}$).}
+\label{fig:main}
+\end{figure}
+
+\section{\textit{Gaia} DR4 6847340813826419200}
+The star (R.A. $= 304.7285^\circ$, Dec. $= -26.1464^\circ$; $b = -29.9^\circ$) has parallax $0.233 \pm 0.044$\,mas, so $d \approx 4.3$\,kpc and a height of $\approx 2$\,kpc below the Galactic plane. With $M_G \approx 3.2$ and $G_{\rm BP}-G_{\rm RP} = 1.20$, where foreground extinction is small, it is most likely a subgiant or lower red-giant-branch star. Its astrometry shows no sign of binarity or blending: RUWE $= 0.93$, \texttt{ipd\_frac\_multi\_peak} $= 0$, and no \textit{Gaia} source within $5''$. 2MASS and AllWISE photometry ($J-K_s = 0.59$, $K_s - W1 = 0.07$, $W1-W2 = -0.05$, $W3$ undetected) show no near- or mid-infrared excess in 2010.
+
+\textit{Gaia} sampled the star 54 times in $G$ over 1905\,d. The baseline is flat, but the faintest points lie 3.36\,mag ($95.5\%$ flux drop), 3.18\,mag, and 1.73\,mag below the medians in $G$, $G_{\rm BP}$, and $G_{\rm RP}$ (Figure~\ref{fig:main}a). The $G_{\rm BP}/G_{\rm RP}$ depth ratio of 1.8 is close to the value of 1.7 expected for interstellar-like dust \citep{Wang2019}. Because only summary statistics are public and the epoch photometry could not be retrieved, we cannot establish how many \textit{Gaia} epochs were faint.
+
+ZTF \citep{Bellm2019} observed the star seven times between MJD 59818 and 59851 (August--September 2022). In every epoch it was 1.39--2.31\,mag fainter in $r$ than the $r = 16.29$ predicted from its \textit{Gaia} photometry, and it brightened by $\sim 0.9$\,mag within the final month (Figure~\ref{fig:main}b). This is an independent deep event roughly two years after the end of the \textit{Gaia} DR4 baseline.
+
+NEOWISE \citep{Mainzer2014} observed the star 1.7--2.5\,d after the last ZTF point and measured $W1 = 14.12 \pm 0.01$, not fainter than the surrounding baseline of 14.16. For interstellar-like dust, the $\Delta r \approx 1.7$\,mag seen two days earlier would predict $\Delta W1 \approx 0.08$\,mag. So the event either ended within two days, involved small grains with a steep extinction law, or was offset by warm dust emission. Over 2014--2024, $W1$ is flat while $W2$ brightened by 0.21\,mag, so $W1-W2$ reddened from $-0.08$ to $+0.12$ (Figure~\ref{fig:main}c). Twelve AllWISE field stars within $6'$ with $13.7 < W2 < 14.6$ show $\Delta W2 = +0.02 \pm 0.04$ and $\Delta(W1-W2) = -0.01 \pm 0.06$, which places the target $5.9\sigma$ and $3.6\sigma$ away and argues against a survey systematic.
+
+\section{Interpretation and Caveats}
+Achromatic eclipses by stellar companions cannot explain fades that are deeper in $G_{\rm BP}$ than in $G_{\rm RP}$, or brightness changes of $\sim 1$\,mag over days during the 2022 event. Recurrent, reddened obscuration combined with a slowly rising 4.6\,$\mu$m flux instead resembles stars occulted by clumpy circumstellar dust. In ASASSN-21qj, for example, an infrared brightening preceded the optical dimming and was attributed to debris from a planetary collision \citep{Kenworthy2023}. Because the star lies about 2\,kpc from the plane and is likely evolved, a primordial disk is unlikely. Second-generation dust, from collisions or from material around an unseen companion, is more plausible. The main caveats are (i) the \textit{Gaia} depths are single extrema of unknown multiplicity, (ii) the ZTF coverage spans only 33\,d, and (iii) the parallax is measured at only $5\sigma$. Epoch photometry from \textit{Gaia}, continued optical monitoring, and an optical spectrum would test the dust interpretation directly.
+
+\section{Lower-Confidence Candidates}
+\textit{Gaia} DR4 5974113725632645504 ($G = 16.4$, $b = -1.2^\circ$) has depths of 3.0, 3.3, and 1.2\,mag, but it lies in a crowded field with a $G = 19.6$ neighbor at $2.8''$ and has no ZTF coverage. \textit{Gaia} DR4 4296045268408315264 ($G = 15.7$) shows a gray 1.21/1.27/1.19\,mag drop in $G$/$G_{\rm BP}$/$G_{\rm RP}$, yet 2236 ZTF epochs from 2018--2025 show no point more than 0.3\,mag below median. Together with a $G = 18.7$ neighbor at $2.6''$, this means an instrumental origin cannot be excluded.
+
+\section{Data Availability}
+\textit{Note:} This is an exploratory, unreviewed analysis. Catalogs, light curves, and scripts are available at \url{https://github.com/BroadbandBug/astronomy}. This work uses data from ESA \textit{Gaia}, ZTF, NEOWISE, AllWISE, 2MASS, and SIMBAD.
+
+\begin{thebibliography}{}
+\bibitem[Bellm et al.(2019)]{Bellm2019} Bellm, E.~C., Kulkarni, S.~R., Graham, M.~J., et al.\ 2019, \pasp, 131, 018002
+\bibitem[Boyajian et al.(2016)]{Boyajian2016} Boyajian, T.~S., LaCourse, D.~M., Rappaport, S.~A., et al.\ 2016, \mnras, 457, 3988
+\bibitem[Gaia Collaboration(2026)]{GaiaDR4} Gaia Collaboration 2026, \aap, in press, arXiv:2612.06191
+\bibitem[Kenworthy et al.(2023)]{Kenworthy2023} Kenworthy, M., Lock, S., Kennedy, G., et al.\ 2023, \nat, 622, 251
+\bibitem[Mainzer et al.(2014)]{Mainzer2014} Mainzer, A., Bauer, J., Cutri, R.~M., et al.\ 2014, \apj, 792, 30
+\bibitem[Smith et al.(2021)]{Smith2021} Smith, L.~C., Koposov, S.~E., Lucas, P.~W., et al.\ 2021, \mnras, 505, 1992
+\bibitem[Wang \& Chen(2019)]{Wang2019} Wang, S., \& Chen, X.\ 2019, \apj, 877, 116
+\end{thebibliography}
+
+\end{document}

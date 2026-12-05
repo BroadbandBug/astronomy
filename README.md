@@ -2,7 +2,7 @@
 
 > **Status:** Exploratory, AI-assisted data-mining pipelines and unreviewed draft writeups. Nothing here has been peer-reviewed or submitted to a journal.
 
-This repo holds reproducible pipelines, vetted CSV catalogs, figures, and draft papers built on top of public 2026 astronomy data releases (primarily *Gaia* DR4 and *GALEX*). Each project lives in its own self-contained folder with the scripts, cached data, and compiled PDF needed to audit or reproduce the result end-to-end.
+This repo holds reproducible pipelines, vetted CSV catalogs, figures, and draft papers built on top of public 2026 astronomy data releases (primarily *Gaia* DR4, plus *GALEX*, ZTF, and NEOWISE). Each project lives in its own self-contained folder with the scripts, cached data, and compiled PDF needed to audit or reproduce the result end-to-end.
 
 ## Projects
 
@@ -11,6 +11,7 @@ This repo holds reproducible pipelines, vetted CSV catalogs, figures, and draft 
 | **[gaia-dr4-dark-companions](./gaia-dr4-dark-companions/)** | [PDF](./gaia-dr4-dark-companions/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-dark-companions/paper/rnaas_note.tex) | [`src/`](./gaia-dr4-dark-companions/src/) | [All 86](./gaia-dr4-dark-companions/catalogs/gaia_dr4_all_86_vetted_candidates.csv) · [Top 32](./gaia-dr4-dark-companions/catalogs/gaia_dr4_tier1_32_candidates.csv) | 86 vetted sub-6 M☉ dark-companion binary candidates (77 new in DR4), including 32 Tier-1 flagships. |
 | **[gaia-dr4-wd-accretion-spin-orbit](./gaia-dr4-wd-accretion-spin-orbit/)** | [PDF](./gaia-dr4-wd-accretion-spin-orbit/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-wd-accretion-spin-orbit/paper/rnaas_note.tex) | [Scripts](./gaia-dr4-wd-accretion-spin-orbit/) | [337 Binaries](./gaia-dr4-wd-accretion-spin-orbit/catalog_fuv_confirmed_wd_ms_binaries.csv) | 7.0σ spin–orbit alignment signal in 337 UV-confirmed white-dwarf wide binaries, with a sharp cutoff at the Kraft break. |
 | **[gaia-dr4-wd-planetary-debris](./gaia-dr4-wd-planetary-debris/)** | [PDF](./gaia-dr4-wd-planetary-debris/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-wd-planetary-debris/paper/rnaas_note.tex) | [`scripts/`](./gaia-dr4-wd-planetary-debris/scripts/) | [All-Sky Census](./gaia-dr4-wd-planetary-debris/data/allsky_gaia_dr4_wd_debris_census.csv) · [5 New WDs](./gaia-dr4-wd-planetary-debris/data/five_new_wd_debris_discoveries.csv) | Complete all-sky *Gaia* DR4 search recovering 4/4 debris-WD benchmarks and uncovering 5 isolated WDs with 29%–71% multi-month dust obscurations across both hemispheres. |
+| **[gaia-dr4-dusty-dimming-star](./gaia-dr4-dusty-dimming-star/)** | [PDF](./gaia-dr4-dusty-dimming-star/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-dusty-dimming-star/paper/rnaas_note.tex) | [`scripts/`](./gaia-dr4-dusty-dimming-star/scripts/) | [Candidates](./gaia-dr4-dusty-dimming-star/data/three_obscuration_stars_gaia_dr4.csv) | Uncatalogued star at b = −30° with 3.4 mag Gaia fades, a second 1.4–2.3 mag ZTF event in 2022, and a 0.21 mag NEOWISE W2 brightening (5.9σ vs. field stars). |
 
 ---
 
@@ -33,6 +34,12 @@ This repo holds reproducible pipelines, vetted CSV catalogs, figures, and draft 
 - **Pipeline:** Streams all 32,385 blue downward-skewed flat-baseline dippers across *Gaia* DR4 (`gaiadr4.vari_summary`), filters onto unblended single-white-dwarf astrometry and cooling tracks, runs a 500,000-realization *Gaia*-cadence von Neumann–Abbe coherence simulation, calibrates 8-year ZTF DR22 dark-sky + check-star light curves, and evaluates `unWISE` infrared companion limits.
 - **Output:** **9 isolated white dwarf dippers across the entire sky**—blindly recovering **4/4 canonical benchmarks** (`WD 1145+017`, `ZTF J0139+5245`, `ZTF J0328-1219`, `ZTF J0313+5206`) alongside **5 previously unreported candidates** (29%–71% flux drops, led by 0.89 M☉ pure-He DB `WD J0551-1230`, deep-southern 71% dipper `WD J0646-7107` at δ = −71°, and recurrent ongoing gray dipper `WD J0738-2025`), all requiring multi-month dust streams (≥ 10¹⁸ g).
 - **Key links:** [Draft PDF](./gaia-dr4-wd-planetary-debris/paper/rnaas_note.pdf) · [Main Figure](./gaia-dr4-wd-planetary-debris/figures/rnaas_figure1.png) · [Pipeline Code](./gaia-dr4-wd-planetary-debris/scripts/) · [Project README](./gaia-dr4-wd-planetary-debris/README.md)
+
+### 4. A High-Latitude Star with Recurrent Deep Dimming ([`gaia-dr4-dusty-dimming-star/`](./gaia-dr4-dusty-dimming-star/))
+- **Goal:** Find stars that fade by several magnitudes in all three *Gaia* bands (like Boyajian's star, VVV-WIT-08, or ASASSN-21qj), then check other surveys to rule out artifacts.
+- **Pipeline:** All-sky `gaiadr4.vari_summary` search (> 65% drop in G, BP and RP, coherent between BP and RP). The results are then checked against SIMBAD, ZTF and NEOWISE, including a same-field control-star test for the infrared trend.
+- **Output:** `Gaia DR4 6847340813826419200` (d ≈ 4 kpc, 2 kpc below the plane): 3.4 mag dust-reddened fades in *Gaia*, a second 1.4–2.3 mag event in ZTF 2022, and a steady 0.21 mag W2 brightening with flat W1. Two weaker candidates are listed.
+- **Key links:** [Draft PDF](./gaia-dr4-dusty-dimming-star/paper/rnaas_note.pdf) · [Main Figure](./gaia-dr4-dusty-dimming-star/figures/rnaas_figure1.png) · [Project README](./gaia-dr4-dusty-dimming-star/README.md)
 
 ---
 
