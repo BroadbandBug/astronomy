@@ -1,15 +1,15 @@
-# Sub-$6\,M_\odot$ Dark Companions in *Gaia* DR4: Code & Machine-Readable Catalogs
+# Sub-6 M☉ Dark Companions in *Gaia* DR4: Code & Machine-Readable Catalogs
 
 Companion code, machine-readable candidate catalogs, raw epoch radial-velocity verification tables, Montreal DA white-dwarf cooling-grid models, and offline figure reproduction scripts for:
 
-> **A Vetted Catalog of 86 Sub-$6\,M_\odot$ Dark-Companion Binary Candidates in *Gaia* DR4 with Raw Epoch Radial-Velocity Confirmations**  
+> **A Vetted Catalog of 86 Sub-6 M☉ Dark-Companion Binary Candidates in *Gaia* DR4 with Raw Epoch Radial-Velocity Confirmations**  
 > BroadbandBug (2026) — *Exploratory, unreviewed draft.*
 
 ---
 
 ## Overview
 
-In *Gaia* Data Release 4 (DR4; released 2026 December 2), DPAC's `gaiadr4.bh_two_body_orbit` catalog reported 26 high-confidence dormant stellar-mass black holes (`confidence_level = 1`) above a $5\,M_\odot$ search floor ($M_2 \ge 6.03\,M_\odot$). This repository provides an end-to-end search and multi-modal vetting pipeline across **10 *Gaia* DR4 tables** (12 ADQL channel queries covering `nss_two_body_orbit(_supp)`, `nss_masses(_supp)`, `nss_orbital_alternative_validation_criteria_k1_a0` / `_k2_a0`, `rvs_two_body_orbit`, `nss_multiple_orbits(_supp)`, and `vari_compact_companion`) spanning the sub-$6\,M_\odot$ lower-mass-gap ($2.15\text{–}5.0\,M_\odot$) and neutron-star / super-$M_{\mathrm{Ch}}$ ($1.38\text{–}2.15\,M_\odot$) regimes.
+In *Gaia* Data Release 4 (DR4; released 2026 December 2), DPAC's `gaiadr4.bh_two_body_orbit` catalog reported 26 high-confidence dormant stellar-mass black holes (`confidence_level = 1`) above a $5\,M_\odot$ search floor ($M_2 \ge 6.03\,M_\odot$). This repository provides an end-to-end search and multi-modal vetting pipeline across **10 *Gaia* DR4 tables** (12 ADQL channel queries covering `nss_two_body_orbit(_supp)`, `nss_masses(_supp)`, `nss_orbital_alternative_validation_criteria_k1_a0` / `_k2_a0`, `rvs_two_body_orbit`, `nss_multiple_orbits(_supp)`, and `vari_compact_companion`) spanning the sub-6 M☉ lower-mass-gap ($2.15\text{–}5.0\,M_\odot$) and neutron-star / super-Chandrasekhar ($1.38\text{–}2.15\,M_\odot$) regimes.
 
 Starting from 14,762 high-mass-function unique sources, our pipeline enforces:
 1. **Exact $12\times 12$ / $14\times 14$ NSS covariance Monte Carlo companion-mass & luminosity-deficit cuts** ($M_{2,\mathrm{p16}} \ge 1.38\,M_\odot$, $M_{2,\mathrm{med}} \ge 1.48\,M_\odot$, and single-MS contrast $L_{\mathrm{MS}}(M_{2,\mathrm{p16}})/L_{1,\max} \ge 2.0$), plus main-sequence inner-binary contrast classification ($F_{\mathrm{MS+MS}}/F_1 \ge 1.0$ = "MS-triple-proof" Tier-1C).
