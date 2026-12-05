@@ -1,0 +1,17 @@
+{
+  "step1_orbits": 9227,
+  "m2_p16>=1.38_and_med>=1.48": 6658,
+  "+quality": 1510,
+  "+single_luminous_companion_excluded": 1401,
+  "+isolated_5arcsec_dG>=4": 1170,
+  "final": 1170,
+  "tier1": 108,
+  "regimes": {
+    "NS range": 817,
+    "mass gap (M2_p16 > 2.15)": 198,
+    "heavy NS / gap overlap": 155
+  },
+  "draft_86_recovered": 35,
+  "draft_86_in_step1": 86,
+  "draft_86_now_m2_p16_lt_1p38": 50
+}

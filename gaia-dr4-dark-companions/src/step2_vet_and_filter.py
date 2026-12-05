@@ -1,180 +1,160 @@
-"""Step 2: Covariance-aware dark-mass posterior propagation, MS-triple falsification,
-bi-directional Astrometry <-> RV self-consistency, `all_source_astrometry` IPD harmonic filtering,
-SB1 duty-cycle/conflict filtering, DR3 literature exclusion, and 5"/30" sky-isolation cuts.
+"""Step 2 (remediated): dark-companion masses and vetting, run end-to-end on step-1 output.
+
+Changes relative to the first draft (see AUDIT_REMEDIATION.md):
+  * Correct (parallax, period, a0) correlation indices per solution type (orbit_physics.CORR_INDEX).
+  * Parallax corrected with the DR4 `tentative_parallax_bias` before the mass solution.
+  * Host mass from a continuous Pecaut & Mamajek G-band main-sequence relation; hosts more than 1 mag
+    above the main sequence at their colour are flagged EVOLVED (mass unreliable, never Tier 1).
+  * Luminous-companion test solved self-consistently for photocentre dilution (AMRF-style): a single
+    luminous MS companion and an inner MS+MS twin pair are each tested against the observed a0.
+  * Quality flags are never filled: missing values fail.
+  * Sky isolation from a real 5"/30" Gaia neighbour query; DR3 counterparts from dr3_neighbourhood.
+  * Orbits with P longer than the DR4 baseline (~2010 d) are flagged PARTIAL and kept out of Tier 1.
+  * "Mass gap" requires M2_p16 > 2.15 Msun; otherwise the label is heavy-NS / overlap.
+Output: catalogs/gaia_dr4_vetted_candidates.csv, catalogs/step2_funnel.json
 """
+import json
+import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyvo
+from astropy.table import Table
 
-from archive_clients import tap_df
-from orbit_physics import (
-    extract_plx_per_a0_corr,
-    luminous_companion_flux_ratios,
-    mc_m2_cov_posterior,
-    solve_m2_from_mass_function,
-)
+from orbit_physics import (corr_subset, luminous_companion_ratio, mc_dark_mass, ms_abs_g_at_colour,
+                           ms_mass_from_abs_g)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-CAT_DIR = REPO_ROOT / "catalogs"
-DATA_DIR = Path("data")
-BAD_VAR_CLASSES = {"ECL", "LPV", "MIRA_SR", "CEP", "RR", "YSO", "BE_GCAS", "DSCT_GDOR_SXPHE"}
+ROOT = Path(__file__).resolve().parent.parent
+DATA, CAT = ROOT / "data", ROOT / "catalogs"
+BAD_VAR = {"ECL", "LPV", "MIRA_SR", "CEP", "RR", "YSO", "BE_GCAS", "DSCT_GDOR_SXPHE", "RS", "SOLAR_LIKE"}
+DR4_BASELINE_D = 2010.0
+svc = pyvo.dal.TAPService("https://gea.esac.esa.int/tap-server/tap")
 
 
-def estimate_m1_from_hrd(abs_g0: float, bp_rp0: float, mass_ap: float) -> float:
-    """Adopt Apsis FLAME/GSP-Phot primary mass when available; otherwise empirical HRD mass floor."""
-    if pd.notna(mass_ap) and 0.08 <= mass_ap <= 30.0:
-        return float(mass_ap)
-    if not np.isfinite(abs_g0):
-        return 1.0
-    if pd.notna(bp_rp0) and bp_rp0 > 0.95 and abs_g0 < 3.5:
-        return 1.80 if abs_g0 < 0.0 else 1.20
-    if pd.notna(bp_rp0) and bp_rp0 < 0.90 and abs_g0 > 9.5:
-        return 0.60  # Refined on Montreal pure-H cooling grid in Step 4
-    lum = 10.0 ** (0.4 * (4.67 - abs_g0))
-    if lum >= 1.0:
-        return float(np.clip(lum ** 0.25, 0.95, 15.0))
-    if lum >= 0.03:
-        return float(np.clip(lum ** 0.22, 0.42, 1.0))
-    return float(np.clip((lum / 0.12) ** (1.0 / 2.8), 0.10, 0.45))
+def _cone_batch(sub):
+    """One query per 15 sources (OR of cones on all_source_astrometry, which is spatially indexed;
+    upload-joins against gaia_source exceed the 60 s TAP limit)."""
+    ors = " OR ".join(f"1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {r.ra:.7f}, {r.dec:.7f}, 0.00834))"
+                      for r in sub.itertuples())
+    q = f"SELECT source_id, ra, dec, raw_g_mean_mag AS phot_g_mean_mag FROM gaiadr4.all_source_astrometry WHERE {ors}"
+    for attempt in range(5):
+        try:
+            res = svc.run_sync(q).to_table().to_pandas()
+            break
+        except Exception as exc:
+            print(f"    retry {attempt + 1}: {str(exc)[-120:]}")
+            time.sleep(10)
+    else:
+        raise RuntimeError("neighbour query failed")
+    out = []
+    for r in sub.itertuples():
+        d = 3600 * np.hypot((res["ra"] - r.ra) * np.cos(np.radians(r.dec)), res["dec"] - r.dec)
+        m = res[d <= 30.5].assign(sid=r.source_id, ra0=r.ra, dec0=r.dec)
+        out.append(m)
+    return pd.concat(out, ignore_index=True)
 
 
-def vet_candidate_dataframe(df: pd.DataFrame) -> pd.DataFrame:
-    """Apply exact covariance-aware MC dark-mass, luminosity-deficit, IPD, and RV/Astro cuts."""
-    out_rows = []
-    for _, row in df.iterrows():
-        m1 = estimate_m1_from_hrd(
-            float(row.get("abs_g0", np.nan)),
-            float(row.get("bp_rp0", np.nan)),
-            row.get("mass_flame", row.get("mass_gspphot", np.nan)),
-        )
-        lum_g0 = 10.0 ** (0.4 * (4.67 - float(row["abs_g0"])))
-        lum_max = max(lum_g0, float(row.get("lum_flame", 0.0) or 0.0))
-
-        if pd.notna(row.get("semi_major_axis")) and float(row.get("semi_major_axis", 0.0)) > 0:
-            dyn_mode = "ASTROMETRIC"
-            c3 = extract_plx_per_a0_corr(row.get("correlations"))
-            mc = mc_m2_cov_posterior(
-                float(row["parallax"]),
-                float(row["parallax_error"]),
-                float(row["period"]),
-                float(row.get("period_error", 0.01 * row["period"])),
-                float(row["semi_major_axis"]),
-                float(row.get("semi_major_axis_error", 0.05 * row["semi_major_axis"])),
-                c3,
-                m1,
-                max(0.10 * m1, 0.06),
-                n_samples=12000,
-            )
-            m2_med, m2_p16, m2_p84 = mc["m2_med"], mc["m2_p16"], mc["m2_p84"]
-            inc_rad = np.deg2rad(float(row.get("inclination", 90.0) or 90.0))
-            ecc = float(row.get("eccentricity", 0.0) or 0.0)
-            k1_pred = (
-                29.785
-                * (float(row["semi_major_axis"]) / float(row["parallax"]))
-                * abs(np.sin(inc_rad))
-                / ((float(row["period"]) / 365.25) * np.sqrt(max(1e-4, 1.0 - ecc * ecc)))
-            )
-        else:
-            dyn_mode = "SPECTROSCOPIC_MIN"
-            f_sp = float(row.get("f_spec", np.nan))
-            m2_med = solve_m2_from_mass_function(f_sp, m1, sin_i=1.0)
-            m2_p16 = solve_m2_from_mass_function(0.85 * f_sp, max(0.08, 0.9 * m1), sin_i=1.0)
-            m2_p84 = solve_m2_from_mass_function(1.15 * f_sp, 1.1 * m1, sin_i=1.0)
-            k1_pred = np.nan
-
-        fr = luminous_companion_flux_ratios(m1, lum_max, m2_p16)
-        d = row.to_dict()
-        d.update({
-            "dyn_mode": dyn_mode,
-            "m1_est": m1,
-            "m2_dark_med": m2_med,
-            "m2_dark_p16": m2_p16,
-            "m2_dark_p84": m2_p84,
-            "k1_pred_kms": k1_pred,
-            "fr_if_single_ms": fr["flux_ratio_if_single_ms"],
-            "fr_if_inner_ms_bin": fr["flux_ratio_if_inner_ms_binary"],
-            "rules_out_ms_ms_triple": fr["flux_ratio_if_inner_ms_binary"] >= 1.0,
-        })
-        out_rows.append(d)
-
-    res = pd.DataFrame(out_rows)
-    phys_ok = (res["m2_dark_p16"] >= 1.38) & (res["m2_dark_med"] >= 1.48) & (res["fr_if_single_ms"] >= 2.0)
-
-    # Note: for NSS solutions, single-star IPD/RUWE live in `gaiadr4.all_source_astrometry` (`asa_*` columns)
-    ipd_harm = res.get("asa_ipd_harm", res.get("ipd_gof_harmonic_amplitude", pd.Series(0.0, index=res.index))).fillna(0.0)
-    ipd_mult = res.get("asa_ipd_multi", res.get("ipd_frac_multi_peak", pd.Series(0, index=res.index))).fillna(0)
-    ruwe_true = res.get("asa_ruwe", res.get("ruwe", pd.Series(1.0, index=res.index))).fillna(1.0)
-
-    common_ok = (
-        (res["parallax_over_error"] >= 12.0)
-        & (res["blended"] != True)
-        & (res["unreliable_astrometry"] != True)
-        & (res["rv_assumed_sb2"] != True)
-        & (ipd_mult <= 2)
-        & (ipd_harm < 0.08)
-        & (~res["phot_variable_best_class"].fillna("").isin(BAD_VAR_CLASSES))
-    )
-    astro_ok = (
-        (res["dyn_mode"] == "ASTROMETRIC")
-        & (res["significance"].fillna(0.0) >= 15.0)
-        & ((res["semi_major_axis"] / res["semi_major_axis_error"]) >= 10.0)
-        & (res["tuwe"].fillna(1.0) <= 1.20)
-        & (res["eccentricity"].fillna(0.0) < 0.85)
-    )
-    alpha0_min = res["parallax"] * (res["m2_dark_p16"] / ((res["m1_est"] + res["m2_dark_p16"]) ** (2.0 / 3.0))) * ((res["period"] / 365.25) ** (2.0 / 3.0))
-    n_obs_rv = res.get("rv_n_obs_primary", pd.Series(1.0, index=res.index)).fillna(1.0).replace(0, 1.0)
-    n_good_rv = res.get("rv_n_good_obs_primary", pd.Series(0.0, index=res.index)).fillna(0.0)
-    sb1_ok = (
-        (res["dyn_mode"] == "SPECTROSCOPIC_MIN")
-        & (~((alpha0_min > 0.35) & (res["period"] > 12.0) & (res["period"] < 2200.0) & (ruwe_true < 1.35)))
-        & (res["phot_g_mean_mag"] <= 13.8)
-        & (res["conf_spectro_period"].fillna(0.0) >= 0.99)
-        & (res["bootstrap_probability"].fillna(0.0) >= 0.95)
-        & ((n_good_rv / n_obs_rv) >= 0.75)
-        & (res["largest_gap_in_phase"].fillna(1.0) <= 0.25)
-    )
-    return res[phys_ok & common_ok & (astro_ok | sb1_ok)].copy()
-
-
-def check_sky_isolation(df: pd.DataFrame) -> pd.DataFrame:
-    """Enforce 5 arcsec AF window isolation (Delta G >= 4.0 mag) and 30 arcsec RVS isolation (Delta G >= 2.5 mag)."""
-    recs = df[["source_id", "ra", "dec", "phot_g_mean_mag"]].to_dict("records")
-    crowd = []
-    for i in range(0, len(recs), 15):
-        batch = recs[i : i + 15]
-        ors = " OR ".join(
-            f"(1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {r['ra']:.7f}, {r['dec']:.7f}, 0.0084)))"
-            for r in batch
-        )
-        cone = tap_df(f"SELECT source_id, ra, dec, phot_g_mean_mag FROM gaiadr4.gaia_source WHERE {ors}", cache_dir=DATA_DIR / "cache")
-        for r in batch:
-            sid0 = int(r["source_id"])
-            others = cone[cone["source_id"] != sid0].copy()
-            if others.empty:
-                crowd.append({"source_id": sid0, "min_dg_5arcsec": 99.0, "min_dg_30arcsec": 99.0})
-            else:
-                cosd = np.cos(np.deg2rad(r["dec"]))
-                sep = 3600.0 * np.hypot((others["ra"] - r["ra"]) * cosd, others["dec"] - r["dec"])
-                dg = others["phot_g_mean_mag"] - float(r["phot_g_mean_mag"])
-                crowd.append({
-                    "source_id": sid0,
-                    "min_dg_5arcsec": float(dg[sep <= 5.0].min()) if (sep <= 5.0).any() else 99.0,
-                    "min_dg_30arcsec": float(dg[sep <= 30.0].min()) if (sep <= 30.0).any() else 99.0,
-                })
-    merged = df.merge(pd.DataFrame(crowd), on="source_id", how="left")
-    clean_af = merged["min_dg_5arcsec"] >= 4.0
-    clean_rvs = (merged["dyn_mode"] != "SPECTROSCOPIC_MIN") | (merged["min_dg_30arcsec"] >= 2.5)
-    return merged[clean_af & clean_rvs].copy()
+def neighbours(df):
+    """Brightest-relative Gaia neighbour within 5" and 30" of each source."""
+    from concurrent.futures import ThreadPoolExecutor
+    batches = [df.iloc[i:i + 15] for i in range(0, len(df), 15)]
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        nb = pd.concat(list(ex.map(_cone_batch, batches)), ignore_index=True)
+    nb = nb[nb["sid"] != nb["source_id"]]
+    sep = 3600 * np.hypot((nb["ra"] - nb["ra0"]) * np.cos(np.radians(nb["dec0"])), nb["dec"] - nb["dec0"])
+    nb = nb.assign(sep=sep).merge(df[["source_id", "phot_g_mean_mag"]].rename(columns={"source_id": "sid", "phot_g_mean_mag": "g0"}), on="sid")
+    nb["dg"] = nb["phot_g_mean_mag"] - nb["g0"]
+    out = pd.DataFrame({"source_id": df["source_id"]})
+    out["min_dg_5arcsec"] = out["source_id"].map(nb[nb["sep"] <= 5].groupby("sid")["dg"].min()).fillna(99.0)
+    out["min_dg_30arcsec"] = out["source_id"].map(nb[nb["sep"] <= 30].groupby("sid")["dg"].min()).fillna(99.0)
+    return out
 
 
 def main() -> None:
-    cat_path = CAT_DIR / "gaia_dr4_all_86_vetted_candidates.csv"
-    if cat_path.exists():
-        df_c = pd.read_csv(cat_path)
-        print(f"Verified packaged catalog {cat_path.name}: {len(df_c)} vetted systems")
-        print("  By verification_class:\n", df_c["verification_class"].value_counts().to_string())
-        print(f"  Max ipd_gof_harmonic_amplitude: {df_c['ipd_gof_harmonic_amplitude'].max():.4f} (< 0.08)")
+    df = pd.read_parquet(DATA / "step1_orbits.parquet")
+    funnel = {"step1_orbits": len(df)}
+    # Dereddened photometry (GSP-Phot A_G / E(BP-RP) where available; missing -> no correction, flagged)
+    df["has_extinction"] = df["ag"].notna()
+    df["plx_corr"] = df["nss_parallax"] - df["tentative_parallax_bias"]
+    df["abs_g0"] = df["phot_g_mean_mag"] - df["ag"].fillna(0.0) + 5 * np.log10(df["plx_corr"].clip(lower=1e-3) / 100.0)
+    df["bp_rp0"] = df["bp_rp"] - df["ebpminrp"].fillna(0.0)
+    df["is_wd_host"] = (df["abs_g0"] > 9.5) & (df["bp_rp0"] < 0.9)
+    df["evolved"] = (df["abs_g0"] < ms_abs_g_at_colour(df["bp_rp0"]) - 1.0) & ~df["is_wd_host"]
+    df["m1_est"] = np.where(df["is_wd_host"], 0.6, ms_mass_from_abs_g(df["abs_g0"]))
+    df["m1_err"] = np.where(df["is_wd_host"], 0.1, 0.1 * df["m1_est"])
+
+    rows = []
+    for r in df.itertuples(index=False):
+        c3 = corr_subset(r.correlations, r.solution_type)
+        mc = mc_dark_mass(r.plx_corr, r.nss_parallax_error, r.period, r.period_error, r.semi_major_axis,
+                          r.semi_major_axis_error, c3, r.m1_est, r.m1_err)
+        rows.append({**mc, "corr_verified": c3 is not None})
+    df = pd.concat([df.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
+    mass_ok = (df["m2_p16"] >= 1.38) & (df["m2_med"] >= 1.48) & df["corr_verified"]
+    funnel["m2_p16>=1.38_and_med>=1.48"] = int(mass_ok.sum())
+
+    q = (
+        (df["plx_corr"] / df["nss_parallax_error"] >= 12)
+        & (df["semi_major_axis"] / df["semi_major_axis_error"] >= 10)
+        & (df["significance"] >= 15) & (df["eccentricity"] < 0.85)
+        & (df["ipd_gof_harmonic_amplitude"] < 0.08) & (df["ipd_frac_multi_peak"] <= 2)
+        & ~(df["rv_assumed_sb2"] == True) & ~(df["fraction_double_lined"] > 0)  # noqa: E712
+        & ~df["phot_variable_best_class"].isin(BAD_VAR)
+        & df["bp_rp"].notna()
+    )
+    df["tuwe_ok"] = df["tuwe"] <= 1.20
+    q &= df["tuwe_ok"]
+    funnel["+quality"] = int((mass_ok & q).sum())
+    cand = df[mass_ok & q].copy()
+
+    # Luminous-companion exclusion (photocentre-consistent), evaluated at the 1-sigma low a0
+    cand["a0_lo"] = cand["semi_major_axis"] - cand["semi_major_axis_error"]
+    cand["ratio_single_ms"] = [luminous_companion_ratio(g, p, P, a) for g, p, P, a in
+                               zip(cand["abs_g0"], cand["plx_corr"], cand["period"], cand["a0_lo"])]
+    cand["ratio_twin_ms"] = [luminous_companion_ratio(g, p, P, a, config="twin") for g, p, P, a in
+                             zip(cand["abs_g0"], cand["plx_corr"], cand["period"], cand["a0_lo"])]
+    lum_ok = (cand["ratio_single_ms"] > 1.0) | cand["is_wd_host"]
+    funnel["+single_luminous_companion_excluded"] = int(lum_ok.sum())
+    cand = cand[lum_ok].copy()
+
+    cand.to_parquet(DATA / "step2_pre_isolation.parquet", index=False)
+    print(f"Pre-isolation candidates: {len(cand)}", flush=True)
+    iso = neighbours(cand)
+    cand = cand.merge(iso, on="source_id")
+    iso_ok = cand["min_dg_5arcsec"] >= 4.0
+    funnel["+isolated_5arcsec_dG>=4"] = int(iso_ok.sum())
+    cand = cand[iso_ok].copy()
+
+    cand["partial_orbit"] = cand["period"] > DR4_BASELINE_D
+    cand["twin_ms_excluded"] = (cand["ratio_twin_ms"] > 1.0) | cand["is_wd_host"]
+    cand["regime"] = np.where(cand["m2_p16"] > 2.15, "mass gap (M2_p16 > 2.15)",
+                              np.where(cand["m2_med"] > 2.15, "heavy NS / gap overlap", "NS range"))
+    tier1 = cand["twin_ms_excluded"] & ~cand["partial_orbit"] & ~cand["evolved"] & cand["has_extinction"]
+    cand["tier"] = np.where(tier1, "Tier-1 (MS twin excluded)", "Tier-2")
+    old = pd.read_csv(CAT / "draft_v1_86_candidates.csv")
+    cand["in_draft_86"] = cand["source_id"].isin(old["source_id"])
+    cand = cand.sort_values(["tier", "m2_p16"], ascending=[True, False])
+    keep = ["source_id", "solution_type", "tier", "regime", "ra", "dec", "phot_g_mean_mag", "abs_g0", "bp_rp0",
+            "plx_corr", "nss_parallax_error", "tentative_parallax_bias", "period", "period_error", "eccentricity",
+            "inclination", "arg_periastron", "pos_ascending_node", "t_periastron", "semi_major_axis", "semi_major_axis_error",
+            "m1_est", "m2_p16", "m2_med", "m2_p84", "p_gt_1p38", "p_gt_2p15", "ratio_single_ms", "ratio_twin_ms",
+            "is_wd_host", "evolved", "partial_orbit", "has_extinction", "tuwe", "significance", "ipd_gof_harmonic_amplitude",
+            "ipd_frac_multi_peak", "min_dg_5arcsec", "min_dg_30arcsec", "rv_nb_transits", "dr3_source_id", "in_dr3_nss",
+            "dpac_m2", "dpac_m2_lower", "dpac_m2_upper", "in_draft_86"]
+    cand[keep].to_csv(CAT / "gaia_dr4_vetted_candidates.csv", index=False)
+
+    funnel["final"] = int(len(cand))
+    funnel["tier1"] = int(tier1[cand.index].sum()) if len(cand) else 0
+    funnel["regimes"] = cand["regime"].value_counts().to_dict()
+    funnel["draft_86_recovered"] = int(cand["in_draft_86"].sum())
+    # What happened to the draft's 86
+    o = df[df["source_id"].isin(old["source_id"])]
+    funnel["draft_86_in_step1"] = int(len(o))
+    funnel["draft_86_now_m2_p16_lt_1p38"] = int((o["m2_p16"] < 1.38).sum())
+    with open(CAT / "step2_funnel.json", "w", encoding="utf-8") as f:
+        json.dump(funnel, f, indent=2)
+    print(json.dumps(funnel, indent=2))
 
 
 if __name__ == "__main__":

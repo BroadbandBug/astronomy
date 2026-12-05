@@ -1,131 +1,87 @@
-"""Step 3: Astrometric-ephemeris-locked `(T0, omega mod 180 deg)` raw Gaia DR4 epoch
-radial-velocity Keplerian verification, leave-one-out jackknifing, and transit phase checks.
+"""Step 3 (remediated): ephemeris-locked fits of raw Gaia DR4 epoch RVs.
 
-Run directly from repository root to reproduce the Tier-1A raw epoch RV verification offline:
-    python src/step3_verify_raw_epochs.py
+Input RVs: data_epochs/flagship_raw_epoch_rvs.csv, downloaded from Gaia@AIP
+`gaiadr4.rvs_epoch_parameters_single` (asynchronous TAP; the AIP service returned HTTP 502 during the
+remediation, so the earlier raw download is re-used as-is; it contains 100 RVs for 8 sources).
+
+Changes relative to the first draft:
+  * Delta BIC and K1 uncertainty are rescaled by sqrt(chi2_nu) whenever chi2_nu > 1.
+  * Pairs of RVs separated by < 1 d that differ by > 5 sigma are reported (unphysical for P >> 1 d).
+  * RVs flagged rv_outlier_probability > 0.5 are reported, and both fits (with/without) are printed.
+  * K1_locked is compared with the astrometric prediction (z-score), and Delta BIC < 10 is "not confirmed".
+  * Gaia transit_id -> TCB conversion fixed (orbit_physics.transit_id_to_tcb); WDJ1039 transit file regenerated.
+Output: catalogs/epoch_rv_verification.csv, data_epochs/wdj1039_nss_transits.csv
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from archive_clients import aip_async_df
-from orbit_physics import kepler_solve_eccentric_anomaly
+from orbit_physics import kepler_E, transit_id_to_tcb
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-CAT_DIR = REPO_ROOT / "catalogs"
-EPOCH_DIR = REPO_ROOT / "data_epochs"
+ROOT = Path(__file__).resolve().parent.parent
+CAT, EPOCH = ROOT / "catalogs", ROOT / "data_epochs"
 
 
-def fit_ephemeris_locked_epoch_rvs(
-    t_rv: np.ndarray,
-    v_rv: np.ndarray,
-    e_rv: np.ndarray,
-    period_days: float,
-    ecc: float,
-    t_periastron_j2017p5: float,
-    arg_periastron_deg: float,
-) -> dict:
-    """Fit 2-parameter (gamma, signed_K1) Keplerian RV model locked to the astrometric
-    ephemeris `(P, e, T0, omega mod 180 deg)` with leave-one-out jackknife on |K1|.
-    """
-    n_ep = len(t_rv)
-    if n_ep < 5:
-        return {
-            "n_epoch_rvs": n_ep,
-            "gamma_kms": np.nan,
-            "k1_signed_kms": np.nan,
-            "k1_abs_kms": np.nan,
-            "k1_jackknife_min_kms": np.nan,
-            "rv_redchi2_const": np.nan,
-            "rv_redchi2_kepler": np.nan,
-            "rv_delta_bic": np.nan,
-        }
-
-    e_clean = np.maximum(e_rv, 0.35)
-    w_inv = 1.0 / (e_clean ** 2)
-    gamma_null = float(np.sum(w_inv * v_rv) / np.sum(w_inv))
-    chi2_null = float(np.sum(((v_rv - gamma_null) / e_clean) ** 2))
-
-    # obs_time_rv is days since J2010.0; NSS t_periastron is days relative to J2017.5 (= J2010.0 + 2739.375 d)
-    M_ep = np.mod(2.0 * np.pi * (((t_rv - 2739.375) - t_periastron_j2017p5) / period_days), 2.0 * np.pi)
-    E_ep = kepler_solve_eccentric_anomaly(M_ep, ecc)
-    nu_ep = np.arctan2(np.sqrt(max(0.0, 1.0 - ecc * ecc)) * np.sin(E_ep), np.cos(E_ep) - ecc)
-    w_rad = np.deg2rad(arg_periastron_deg)
-    shape = np.cos(nu_ep + w_rad) + ecc * np.cos(w_rad)
-
-    X = np.column_stack([np.ones_like(t_rv), shape])
-    beta_hat, _, _, _ = np.linalg.lstsq(X / e_clean[:, None], v_rv / e_clean, rcond=None)
-    chi2_fit = float(np.sum(((v_rv - X @ beta_hat) / e_clean) ** 2))
-
-    jk_min = np.nan
-    if n_ep >= 7:
-        jk_vals = []
-        for drop_idx in range(n_ep):
-            m_keep = np.arange(n_ep) != drop_idx
-            b_jk, _, _, _ = np.linalg.lstsq(
-                X[m_keep] / e_clean[m_keep, None], v_rv[m_keep] / e_clean[m_keep], rcond=None
-            )
-            jk_vals.append(abs(float(b_jk[1])))
-        jk_min = float(np.min(jk_vals))
-
-    return {
-        "n_epoch_rvs": int(n_ep),
-        "gamma_kms": float(beta_hat[0]),
-        "k1_signed_kms": float(beta_hat[1]),
-        "k1_abs_kms": abs(float(beta_hat[1])),
-        "k1_jackknife_min_kms": jk_min,
-        "rv_redchi2_const": float(chi2_null / max(1, n_ep - 1)),
-        "rv_redchi2_kepler": float(chi2_fit / max(1, n_ep - 2)),
-        "rv_delta_bic": float((chi2_null - chi2_fit) - np.log(n_ep)),
-    }
+def locked_fit(t, v, e, P, ecc, T0, omega):
+    """(gamma, K1) linear fit with (P, e, T0, omega) fixed to the astrometric solution.
+    obs_time_rv is days since J2010.0; NSS t_periastron is relative to J2017.5 (= J2010.0 + 2739.375 d)."""
+    e = np.maximum(e, 0.35)
+    M = np.mod(2 * np.pi * ((t - 2739.375) - T0) / P, 2 * np.pi)
+    E = kepler_E(M, ecc)
+    nu = np.arctan2(np.sqrt(1 - ecc ** 2) * np.sin(E), np.cos(E) - ecc)
+    w = np.deg2rad(omega)
+    X = np.column_stack([np.ones_like(t), np.cos(nu + w) + ecc * np.cos(w)])
+    beta, *_ = np.linalg.lstsq(X / e[:, None], v / e, rcond=None)
+    cov = np.linalg.inv((X / e[:, None]).T @ (X / e[:, None]))
+    chi2 = float(np.sum(((v - X @ beta) / e) ** 2))
+    g0 = np.sum(v / e ** 2) / np.sum(1 / e ** 2)
+    chi2_0 = float(np.sum(((v - g0) / e) ** 2))
+    n = len(v)
+    chi2_nu = chi2 / max(1, n - 2)
+    s = max(1.0, chi2_nu)
+    return {"n": n, "gamma": float(beta[0]), "k1": float(beta[1]), "k1_err_scaled": float(np.sqrt(cov[1, 1] * s)),
+            "chi2_nu": chi2_nu, "dbic_raw": (chi2_0 - chi2) - np.log(n),
+            "dbic_scaled": (chi2_0 - chi2) / s - np.log(n)}
 
 
-def fetch_epoch_rvs_and_transits(source_ids: list[int]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Download raw single-lined epoch RVs and NSS transit flags from Gaia@AIP."""
-    id_str = ",".join(str(int(s)) for s in source_ids)
-    df_rv = aip_async_df(
-        f"SELECT source_id, transit_id, obs_time_rv, radial_velocity, radial_velocity_error, "
-        f"rv_validity_flag, rv_assumed_sb2, emission_lines, rv_outlier_probability "
-        f"FROM gaiadr4.rvs_epoch_parameters_single WHERE source_id IN ({id_str}) ORDER BY source_id, obs_time_rv"
-    )
-    df_dbl = aip_async_df(
-        f"SELECT source_id, transit_id FROM gaiadr4.rvs_epoch_parameters_double WHERE source_id IN ({id_str})"
-    )
-    if not df_dbl.empty:
-        bad_dbl = set(df_dbl["source_id"].astype("int64").unique())
-        df_rv = df_rv[~df_rv["source_id"].isin(bad_dbl)].copy()
+def main():
+    cat = pd.read_csv(CAT / "gaia_dr4_vetted_candidates.csv")
+    rv = pd.read_csv(EPOCH / "flagship_raw_epoch_rvs.csv")
+    rows = []
+    for sid, g in rv.groupby("source_id"):
+        c = cat[cat["source_id"] == sid]
+        status = "in remediated catalog" if len(c) else "NOT in remediated catalog"
+        g = g.sort_values("obs_time_rv")
+        t, v, e = g["obs_time_rv"].values, g["radial_velocity"].values, g["radial_velocity_error"].values
+        dt, dv = np.diff(t), np.abs(np.diff(v))
+        jumps = int(np.sum((dt < 1.0) & (dv > 5 * np.hypot(e[1:], e[:-1]))))
+        max_jump = float(dv[dt < 1.0].max()) if np.any(dt < 1.0) else np.nan
+        rec = {"source_id": sid, "catalog_status": status, "n_rv": len(g), "n_jumps_lt1d_gt5sig": jumps,
+               "max_rv_jump_lt1d_kms": max_jump, "n_outlier_prob_gt0p5": int((g["rv_outlier_probability"] > 0.5).sum())}
+        if len(c) and len(g) >= 5:
+            c = c.iloc[0]
+            a_au = c["semi_major_axis"] / c["plx_corr"]
+            k1_pred = 29.785 * a_au * abs(np.sin(np.radians(c["inclination"]))) / ((c["period"] / 365.25) * np.sqrt(1 - c["eccentricity"] ** 2))
+            for lab, m in [("all", np.ones(len(g), bool)), ("clean", g["rv_outlier_probability"].values <= 0.5)]:
+                if m.sum() >= 5:
+                    f = locked_fit(t[m], v[m], e[m], c["period"], c["eccentricity"], c["t_periastron"], c["arg_periastron"])
+                    rec.update({f"{lab}_{k}": val for k, val in f.items()})
+            rec["k1_pred"] = float(k1_pred)
+            if "clean_k1" in rec:
+                rec["z_k1_vs_pred"] = (abs(rec["clean_k1"]) - k1_pred) / rec["clean_k1_err_scaled"]
+                rec["confirmed"] = bool(rec["clean_dbic_scaled"] > 10 and abs(rec["z_k1_vs_pred"]) < 3 and rec["clean_k1"] * 1 != 0)
+        rows.append(rec)
+    out = pd.DataFrame(rows)
+    out.to_csv(CAT / "epoch_rv_verification.csv", index=False)
+    pd.set_option("display.width", 250)
+    print(out.to_string(index=False, float_format=lambda x: f"{x:.2f}"))
 
-    df_tr = aip_async_df(
-        f"SELECT source_id, solution_type, transit_id, al_used, rv_used "
-        f"FROM gaiadr4.nss_epoch_flags WHERE source_id IN ({id_str}) ORDER BY source_id, transit_id"
-    )
-    df_tr["t_gaia_days"] = df_tr["transit_id"].astype(float) / (2.0 ** 32 * 4.0) * (1.0 / 3.968253968e-7)
-    return df_rv, df_tr
-
-
-def main() -> None:
-    cat = pd.read_csv(CAT_DIR / "gaia_dr4_all_86_vetted_candidates.csv")
-    rvs = pd.read_csv(EPOCH_DIR / "flagship_raw_epoch_rvs.csv")
-    t1a = cat[cat["verification_class"].str.startswith("Tier-1A")].copy()
-    print(f"=== Offline Ephemeris-Locked Raw Epoch RV Verification ({len(t1a)} Tier-1A Orbits) ===")
-    for _, r in t1a.iterrows():
-        sid = int(r["source_id"])
-        sub = rvs[rvs["source_id"] == sid]
-        res = fit_ephemeris_locked_epoch_rvs(
-            sub["obs_time_rv"].values,
-            sub["radial_velocity"].values,
-            sub["radial_velocity_error"].fillna(1.5).values,
-            float(r["period"]),
-            float(r["eccentricity"]),
-            float(r["t_periastron"]),
-            float(r["arg_periastron"]),
-        )
-        print(
-            f"  Gaia DR4 {sid} (P={r['period']:.2f} d, e={r['eccentricity']:.2f}): N_RV={res['n_epoch_rvs']}, "
-            f"K1_pred={r['k1_pred_kms']:.1f} km/s vs K1_locked={res['k1_signed_kms']:+.1f} km/s "
-            f"(JK min {res['k1_jackknife_min_kms']:.1f}), redchi2={res['rv_redchi2_kepler']:.2f}, dBIC={res['rv_delta_bic']:+.1f}"
-        )
+    tr = pd.read_csv(EPOCH / "wdj1039_nss_transits.csv")
+    old = tr["t_gaia_days"].copy()
+    tr["t_gaia_days"] = transit_id_to_tcb(tr["transit_id"].values)
+    tr.to_csv(EPOCH / "wdj1039_nss_transits.csv", index=False)
+    print(f"\nWDJ1039 transit times regenerated from transit_id (max |change| vs stored file = {np.max(np.abs(tr['t_gaia_days'] - old)) * 86400:.0f} s)")
 
 
 if __name__ == "__main__":

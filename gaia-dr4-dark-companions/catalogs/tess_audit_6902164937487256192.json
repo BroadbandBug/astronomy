@@ -1,0 +1,57 @@
+{
+  "source_id": 6902164937487256192,
+  "period_d": 72.07,
+  "gaia_neighbours_63arcsec": 28,
+  "neighbour_flux_over_target_G": 0.1935507357120514,
+  "brightest_neighbours": [
+    {
+      "source_id": 6902164903127513856,
+      "raw_g_mean_mag": 16.770000457763672,
+      "sep": 51.834454119007304
+    },
+    {
+      "source_id": 6902165727761238784,
+      "raw_g_mean_mag": 17.209999084472656,
+      "sep": 40.52901923502772
+    },
+    {
+      "source_id": 6902164933191618944,
+      "raw_g_mean_mag": 17.6299991607666,
+      "sep": 26.224788492281494
+    },
+    {
+      "source_id": 6902164967551364608,
+      "raw_g_mean_mag": 18.18000030517578,
+      "sep": 56.36000334194421
+    },
+    {
+      "source_id": 6902164933191618816,
+      "raw_g_mean_mag": 18.770000457763672,
+      "sep": 39.40595300852484
+    }
+  ],
+  "sectors": [
+    {
+      "sector": 54,
+      "author": "QLP",
+      "n": 2605,
+      "span_d": 26.21577131622098,
+      "CROWDSAP": null,
+      "FLFRCSAP": null,
+      "rms_ppt": 9581.5537109375,
+      "phase_binned_p2p_ppt": 10734.978515625,
+      "corr_flux_centroid_col": null
+    },
+    {
+      "sector": 92,
+      "author": "QLP",
+      "n": 11241,
+      "span_d": 26.669108489213613,
+      "CROWDSAP": null,
+      "FLFRCSAP": null,
+      "rms_ppt": 100.78572845458984,
+      "phase_binned_p2p_ppt": 32.927276611328125,
+      "corr_flux_centroid_col": null
+    }
+  ]
+}

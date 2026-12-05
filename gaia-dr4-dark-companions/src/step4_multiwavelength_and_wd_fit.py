@@ -1,6 +1,7 @@
 """Step 4: Official Montreal pure-hydrogen (`Table_DA`; Bedard et al. 2020) 10-band synthetic-photometry
 and Althaus et al. (2013) He-WD / inner-DWD mass modeling for WDJ103912.88+173913.08 (`3985781052856829440`),
-with exact 12x12 Gaia DR4 NSS covariance propagation.
+with Gaia DR4 NSS covariance propagation using the verified (parallax, P, a0) = (2, 10, 5) layout,
+the parallax zero-point correction, and a host mass coupled to each parallax draw.
 
 Run directly from repository root (100% offline):
     python src/step4_multiwavelength_and_wd_fit.py
@@ -12,15 +13,15 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator, interp1d
 from scipy.optimize import least_squares
 
-from orbit_physics import extract_plx_per_a0_corr, mc_m2_cov_posterior, solve_m2_from_mass_function
+from orbit_physics import corr_subset, mc_dark_mass, solve_m2_from_mass_function
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CAT_DIR = REPO_ROOT / "catalogs"
 EPOCH_DIR = REPO_ROOT / "data_epochs"
 
 
-def tauris_savonje_1999_he_wd_mass(p_orb_days: float) -> tuple[float, float]:
-    """Post-RGB Roche-lobe overflow M_WD(P_orb) prediction (Tauris & Savonje 1999, A&A, 350, 928, Eq. 20-21)."""
+def tauris_savonije_1999_he_wd_mass(p_orb_days: float) -> tuple[float, float]:
+    """Post-RGB Roche-lobe overflow M_WD(P_orb) prediction (Tauris & Savonije 1999, A&A, 350, 928, Eq. 20-21)."""
     m_pop1 = ((p_orb_days / 1.2e5) ** (1.0 / 4.50)) + 0.120
     m_pop2 = ((p_orb_days / 1.0e5) ** (1.0 / 5.00)) + 0.100
     return float(m_pop1), float(m_pop2)
@@ -115,7 +116,7 @@ def fit_wdj1039_montreal_da() -> dict:
     m1_he_err = max(0.045, 0.5 * (m1_he_hi - m1_he_lo))
 
     per_w = float(orb_meta["period"])
-    m_ts1, m_ts2 = tauris_savonje_1999_he_wd_mass(per_w)
+    m_ts1, m_ts2 = tauris_savonije_1999_he_wd_mass(per_w)
 
     # Inner equal-luminosity DA+DA binary comparison (R_each = R1 / sqrt(2))
     lg_dense = np.linspace(7.0, 9.0, 400)
@@ -124,22 +125,25 @@ def fit_wdj1039_montreal_da() -> dict:
     idx_dwd = int(np.argmin(np.abs(r_dense - r1_rsun / np.sqrt(2.0))))
     m1_tot_dwd = float(2.0 * m_dense[idx_dwd])
 
-    c3_wd = extract_plx_per_a0_corr(orb_meta["correlations"])
-    mc_he = mc_m2_cov_posterior(
-        plx_raw, plx_err, per_w, float(orb_meta["period_error"]),
-        float(orb_meta["semi_major_axis"]), float(orb_meta["semi_major_axis_error"]),
-        c3_wd, m1_he, m1_he_err, n_samples=30000, seed=777,
-    )
-    mc_zp = mc_m2_cov_posterior(
-        plx_zp_corr, plx_err, per_w, float(orb_meta["period_error"]),
-        float(orb_meta["semi_major_axis"]), float(orb_meta["semi_major_axis_error"]),
-        c3_wd, m1_he, m1_he_err, n_samples=30000, seed=780,
-    )
-    mc_dwd = mc_m2_cov_posterior(
-        plx_raw, plx_err, per_w, float(orb_meta["period_error"]),
-        float(orb_meta["semi_major_axis"]), float(orb_meta["semi_major_axis_error"]),
-        c3_wd, m1_tot_dwd, 0.12, n_samples=30000, seed=779,
-    )
+    c3_wd = corr_subset(orb_meta["correlations"], "Orbital")
+    per_err, a0, a0_err = float(orb_meta["period_error"]), float(orb_meta["semi_major_axis"]), float(orb_meta["semi_major_axis_error"])
+
+    # Coupled He-WD mass: the SED fixes the angular radius, so R1 scales as 1 / parallax in every draw.
+    rng = np.random.default_rng(777)
+    sig = np.array([plx_err, per_err, a0_err])
+    draws = rng.multivariate_normal([plx_zp_corr, per_w, a0], np.outer(sig, sig) * c3_wd, size=30000)
+    pd_, Pd, ad = draws.T
+    r_draw = r1_rsun * (lsq.x[2] / pd_) * (1 + rng.normal(0, r1_err / r1_rsun, len(pd_)))
+    m1_draw = inv_r_to_m_he(r_draw)
+    f = (ad / pd_) ** 3 / (Pd / 365.25) ** 2
+    m2_draw = np.array([solve_m2_from_mass_function(fi, mi) for fi, mi in zip(f, m1_draw)])
+    q = np.percentile(m2_draw, [16, 50, 84])
+    mc_he_coupled = {"m2_p16": float(q[0]), "m2_med": float(q[1]), "m2_p84": float(q[2]),
+                     "p_gt_1p38": float(np.mean(m2_draw >= 1.38)), "m1_med": float(np.median(m1_draw)),
+                     "f_astro_med": float(np.median(f))}
+    mc_he = mc_dark_mass(plx_raw, plx_err, per_w, per_err, a0, a0_err, c3_wd, m1_he, m1_he_err, seed=777)
+    mc_zp = mc_dark_mass(plx_zp_corr, plx_err, per_w, per_err, a0, a0_err, c3_wd, m1_he, m1_he_err, seed=780)
+    mc_dwd = mc_dark_mass(plx_zp_corr, plx_err, per_w, per_err, a0, a0_err, c3_wd, m1_tot_dwd, 0.12, seed=779)
 
     return {
         "teff_k": round(teff_fit, 1),
@@ -151,13 +155,14 @@ def fit_wdj1039_montreal_da() -> dict:
         "m1_wd_msun": round(m1_he, 3),
         "m1_wd_lo": round(m1_he_lo, 3),
         "m1_wd_hi": round(m1_he_hi, 3),
-        "m_tauris_savonje_pop1": round(m_ts1, 3),
-        "m_tauris_savonje_pop2": round(m_ts2, 3),
+        "m_tauris_savonije_pop1": round(m_ts1, 3),
+        "m_tauris_savonije_pop2": round(m_ts2, 3),
         "inner_dwd_tot_msun": round(m1_tot_dwd, 3),
         "mc_m2_he_wd": mc_he,
         "mc_m2_he_wd_zp_corrected": mc_zp,
+        "mc_m2_he_wd_zp_corrected_coupled_m1_plx": mc_he_coupled,
         "mc_m2_inner_dwd": mc_dwd,
-        "m2_at_elm_0p25": round(solve_m2_from_mass_function(mc_he["f_med"], 0.25), 3),
+        "m2_at_elm_0p25": round(solve_m2_from_mass_function(mc_he["f_astro_med"], 0.25), 3),
     }
 
 
