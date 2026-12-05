@@ -5,7 +5,8 @@ Input RVs: data_epochs/flagship_raw_epoch_rvs.csv, downloaded from Gaia@AIP
 
 Diagnostics:
   * Delta BIC and K1 uncertainty are rescaled by sqrt(chi2_nu) whenever chi2_nu > 1.
-  * Pairs of RVs separated by < 1 d that differ by > 5 sigma are reported (unphysical for P >> 1 d).
+  * Pairs of RVs separated by < 1 d that differ by > 5 sigma (and > 3 sigma) are reported; any > 3 sigma
+    < 1 d jump disqualifies confirmation as probable inner-binary / triple motion.
   * RVs flagged rv_outlier_probability > 0.5 are reported, and both fits (with/without) are printed.
   * K1_locked is compared with the astrometric prediction (z-score), and Delta BIC < 10 is "not confirmed".
   * Gaia transit_id -> TCB conversion via orbit_physics.transit_id_to_tcb updates WDJ1039 transit times.
@@ -55,8 +56,10 @@ def main():
         t, v, e = g["obs_time_rv"].values, g["radial_velocity"].values, g["radial_velocity_error"].values
         dt, dv = np.diff(t), np.abs(np.diff(v))
         jumps = int(np.sum((dt < 1.0) & (dv > 5 * np.hypot(e[1:], e[:-1]))))
+        jumps3 = int(np.sum((dt < 1.0) & (dv > 3.0 * np.hypot(e[1:], e[:-1]))))
         max_jump = float(dv[dt < 1.0].max()) if np.any(dt < 1.0) else np.nan
         rec = {"source_id": sid, "catalog_status": status, "n_rv": len(g), "n_jumps_lt1d_gt5sig": jumps,
+               "n_jumps_lt1d_gt3sig": jumps3,
                "max_rv_jump_lt1d_kms": max_jump, "n_outlier_prob_gt0p5": int((g["rv_outlier_probability"] > 0.5).sum())}
         if len(c) and len(g) >= 5:
             c = c.iloc[0]
@@ -69,7 +72,12 @@ def main():
             rec["k1_pred"] = float(k1_pred)
             if "clean_k1" in rec:
                 rec["z_k1_vs_pred"] = (abs(rec["clean_k1"]) - k1_pred) / rec["clean_k1_err_scaled"]
-                rec["confirmed"] = bool(rec["clean_dbic_scaled"] > 10 and abs(rec["z_k1_vs_pred"]) < 3 and rec["clean_k1"] * 1 != 0)
+                rec["confirmed"] = bool(
+                    rec["clean_dbic_scaled"] > 10
+                    and abs(rec["z_k1_vs_pred"]) < 3
+                    and rec["clean_k1"] != 0
+                    and jumps3 == 0
+                )
         rows.append(rec)
     out = pd.DataFrame(rows)
     out.to_csv(CAT / "epoch_rv_verification.csv", index=False)

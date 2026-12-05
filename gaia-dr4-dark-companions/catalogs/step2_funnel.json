@@ -5,10 +5,11 @@
   "+single_luminous_companion_excluded": 1401,
   "+isolated_5arcsec_dG>=4": 1170,
   "final": 1170,
-  "tier1": 108,
+  "tier1": 103,
   "regimes": {
     "NS range": 817,
     "mass gap (M2_p16 > 2.15)": 198,
     "heavy NS / gap overlap": 155
-  }
+  },
+  "tier1_subluminous_sdb_excluded": 5
 }

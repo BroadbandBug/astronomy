@@ -1,4 +1,4 @@
-# Sub-6 M☉ Dark-Companion Candidates in *Gaia* DR4 Astrometric Orbits
+# Dark-Companion Candidates in *Gaia* DR4 Astrometric Orbits
 
 > **Status:** Exploratory, unreviewed analysis — not submitted or peer-reviewed.
 
@@ -9,12 +9,12 @@
 ## Results
 
 - **Search:** 9,227 *Gaia* DR4 `Orbital` and `AstroSpectroSB1` orbits with astrometric mass function ≥ 0.45 M☉ were searched using empirically verified correlation-matrix ordering, parallax zero-point corrections, continuous Pecaut & Mamajek host masses, and a self-consistent photocentre test for luminous single and twin companions.
-- **Vetted catalog:** **1,170** systems pass the mass, astrometric quality, single-luminous-companion, and 5″ sky-isolation cuts (including **1,029 evolved hosts**, whose masses carry larger systematic uncertainty, and 55 partial orbits with P > 2,010 d).
-- **Tier 1 (108 systems):** Main-sequence or white-dwarf host, dereddened photometry, full orbit coverage, and inner main-sequence twin excluded. As blind validation, Tier 1 recovers **12 DPAC DR4 black holes** and **5 El-Badry et al. (2024) neutron-star binaries**, leaving **91 uncatalogued candidates** (median M₂,₅₀% = 1.68 M☉; one system, `5221921779370136192`, has M₂,₁₆% = 2.23 M☉).
-- **Notable targets:**
-  - **`6129796948571405824`** (Tier 1, P = 1,958 d, e = 0.77, M₂,₁₆% = 1.49 M☉): 33 *Gaia* epoch RVs locked to the astrometric ephemeris give |K₁| = 16.5 ± 3.6 km/s vs. 19.3 km/s predicted (ΔBIC = 18 after χ²_ν = 2.4 scaling).
-  - **`WDJ1039+1739`** (`3985781052856829440`, Tier 1 white-dwarf host, P = 719 d): 10-band Montreal DA SED fit + parallax-coupled He-core WD mass yields M₂ = 1.58 (+0.20/−0.17) M☉ (P(>1.38 M☉) = 0.89), or 2.39 M☉ for an inner double white dwarf.
-- **Caveats:** Inner compact binaries (WD+WD, NS+WD) are not excluded by astrometry alone, and only a small subset of candidates have *Gaia* epoch RVs. Spectroscopic RV follow-up is required to confirm any individual system.
+- **Vetted catalog:** **1,170** systems pass the mass, astrometric quality, single-luminous-companion, and 5″ sky-isolation cuts (including **1,029 evolved hosts**, 55 partial orbits with P > 2,010 d, and 5 subluminous hot-subdwarf/stripped-star candidates >1.4 mag below the main sequence whose 1D M_G masses overestimate M₁).
+- **Tier 1 (103 systems):** Main-sequence or white-dwarf host inside the CMD band, dereddened photometry, full orbit coverage, and inner main-sequence twin excluded. As blind validation, Tier 1 recovers **12 DPAC DR4 black holes** and **5 El-Badry et al. (2024) neutron-star binaries**, leaving **86 uncatalogued candidates** (median M₂,₅₀% = 1.67 M☉, max M₂,₁₆% = 2.04 M☉; none securely in the >2.15 M☉ mass gap).
+- **Notable targets & epoch-RV vetting:**
+  - **`6129796948571405824`** (Tier 1, P = 1,958 d, e = 0.77, M₂,₁₆% = 1.49 M☉): 33 *Gaia* epoch RVs show an ephemeris-locked modulation matching the astrometric orbit (|K₁| = 16.5 ± 3.6 km/s vs. 19.3 km/s predicted, ΔBIC = 18 after χ²_ν = 2.4 scaling), **but** consecutive transits 1.8 hr apart jump by 53.7 km/s (3.8σ), flagging a probable unresolved short-period inner binary (hierarchical triple) rather than confirming a single compact remnant.
+  - **`WDJ1039+1739`** (`3985781052856829440`, Tier 1 white-dwarf host, P = 719 d): 10-band Montreal DA SED fit + parallax-coupled He-core WD mass yields M₂ = 1.58 (+0.20/−0.17) M☉ (P(>1.38 M☉) = 0.89), or 2.39 M☉ for an inner double white dwarf (concurrent independent study: `SDSS J103912.92+173913.4`, Zenodo `10.5281/zenodo.24807017`).
+- **Caveats:** Inner compact binaries (WD+WD, NS+WD) and hierarchical triples are not excluded by astrometry alone, and only a small subset of candidates have *Gaia* epoch RVs. Spectroscopic RV follow-up is required to confirm any individual system.
 
 ![Figure 1](./figures/rnaas_figure1.png)
 

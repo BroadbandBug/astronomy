@@ -75,9 +75,14 @@ def main() -> None:
     _, p_wise_all = mannwhitneyu(df_vet["wise_w1w2"].dropna(), ctrl_all["wise_w1w2"].dropna(), alternative="two-sided")
     _, p_wise_t2 = mannwhitneyu(t2["wise_w1w2"].dropna(), ctrl_all["wise_w1w2"].dropna(), alternative="two-sided")
     _, p_fe_ctrl = mannwhitneyu(t2["fit_FeII_PaB"].dropna(), ctrl_fit["fit_FeII_PaB"].dropna(), alternative="two-sided")
+    t2_pb8 = t2[t2["pb_snr"] >= 8.0]
+    _, p_fe_ctrl_pb8 = mannwhitneyu(t2_pb8["fit_FeII_PaB"].dropna(), ctrl_fit["fit_FeII_PaB"].dropna(), alternative="two-sided")
     _, p_fe_bl = mannwhitneyu(t2["fit_FeII_PaB"].dropna(), bl["fit_FeII_PaB"].dropna(), alternative="two-sided")
     _, p_fe_qso = mannwhitneyu(t2["fit_FeII_PaB"].dropna(), qso["fit_FeII_PaB"].dropna(), alternative="two-sided")
     _, p_he_s3 = mannwhitneyu(t2["fit_HeI_SIII"].dropna(), ctrl_fit["fit_HeI_SIII"].dropna(), alternative="two-sided")
+    _, p_fe_s3 = mannwhitneyu(t2["fit_FeII_SIII"].dropna(), ctrl_fit["fit_FeII_SIII"].dropna(), alternative="two-sided")
+    new6 = df_vet[~df_vet["in_prior_agn_catalog"]]
+    new6_multi = new6[(new6["xray_all"] != "none") | (new6["radio_all"] != "none") | (new6["wise_w1w2"] >= 0.80)]
     rad_all = df_vet["radio_all"] != "none"
     rad_t2 = t2["radio_all"] != "none"
     _, p_rad_all = mannwhitneyu(df_vet.loc[rad_all, "fit_FeII_PaB"].dropna(), df_vet.loc[~rad_all, "fit_FeII_PaB"].dropna(), alternative="two-sided")
@@ -87,10 +92,10 @@ def main() -> None:
     print(f"Matched narrow-line baseline (PaB S/N>=4.3): N={len(df_base)} (P99={df_base['hei_pab_unbiased'].quantile(0.99):.2f})")
     print(f"High-S/N baseline (PaB S/N>=8.0): N={len(base_pb8)} (Deep={(base_pb8['survey']=='DEEP').sum()}, Wide={(base_pb8['survey']=='WIDE').sum()}); P95/P99/P99.5={base_pb8['hei_pab_unbiased'].quantile(0.95):.2f}/{base_pb8['hei_pab_unbiased'].quantile(0.99):.2f}/{base_pb8['hei_pab_unbiased'].quantile(0.995):.2f}")
     print(f"Clean RGS-vetted AGNs: N={len(df_vet)} (T2={len(t2)}, BL={len(bl)}, Deblended<3.5={len(rem)}; isolated 5\"={int((df_vet['brighter_neighbor_5arcsec']==0).sum())})")
-    print(f"Prior AGN catalog overlap: {int(df_vet['in_prior_agn_catalog'].sum())}/{len(df_vet)} ({100*df_vet['in_prior_agn_catalog'].mean():.1f}%); newly identified={int((~df_vet['in_prior_agn_catalog']).sum())} (T2={int((~t2['in_prior_agn_catalog']).sum())}); no prior z={int((~df_vet['has_prior_z_simbad_ned']).sum())}/{len(df_vet)}")
+    print(f"Prior AGN catalog overlap: {int(df_vet['in_prior_agn_catalog'].sum())}/{len(df_vet)} ({100*df_vet['in_prior_agn_catalog'].mean():.1f}%); newly identified={len(new6)} (T2={int((~t2['in_prior_agn_catalog']).sum())}; multiwave corroborated={len(new6_multi)}/{len(new6)}); no prior z={int((~df_vet['has_prior_z_simbad_ned']).sum())}/{len(df_vet)}")
     print(f"WISE W1-W2: vetted med={df_vet['wise_w1w2'].median():.2f} (T2={t2['wise_w1w2'].median():.2f}) vs random controls med={ctrl_all['wise_w1w2'].median():.2f} (p={p_wise_all:.2e}; T2 p={p_wise_t2:.2e})")
-    print(f"Deblended [Fe II]/PaB: T2 med={t2['fit_FeII_PaB'].median():.2f} vs Ctrl={ctrl_fit['fit_FeII_PaB'].median():.2f} (p={p_fe_ctrl:.4f}), BL={bl['fit_FeII_PaB'].median():.2f} (p={p_fe_bl:.4f}), QSO={qso['fit_FeII_PaB'].median():.2f} (p={p_fe_qso:.4f})")
-    print(f"PaB-independent He I*/[S III]: T2 med={t2['fit_HeI_SIII'].median():.2f} vs Ctrl={ctrl_fit['fit_HeI_SIII'].median():.2f} (p={p_he_s3:.4f})")
+    print(f"Deblended [Fe II]/PaB: T2 med={t2['fit_FeII_PaB'].median():.2f} vs Ctrl={ctrl_fit['fit_FeII_PaB'].median():.2f} (p={p_fe_ctrl:.4f}; matched cat PaB S/N>=8 N={len(t2_pb8)} med={t2_pb8['fit_FeII_PaB'].median():.2f} p={p_fe_ctrl_pb8:.5f}), BL={bl['fit_FeII_PaB'].median():.2f} (p={p_fe_bl:.4f}), QSO={qso['fit_FeII_PaB'].median():.2f} (p={p_fe_qso:.4f})")
+    print(f"PaB-independent ratios: He I*/[S III] T2 med={t2['fit_HeI_SIII'].median():.2f} vs Ctrl={ctrl_fit['fit_HeI_SIII'].median():.2f} (p={p_he_s3:.4f}); [Fe II]/[S III] T2 med={t2['fit_FeII_SIII'].median():.2f} vs Ctrl={ctrl_fit['fit_FeII_SIII'].median():.2f} (p={p_fe_s3:.4f})")
     print(f"eRASS1-DE X-ray: BL {tab_er[0][0]}/{sum(tab_er[0])} vs T2 {tab_er[1][0]}/{sum(tab_er[1])} (p={p_er_t2_bl:.5f}); All by FWHM>=1800: {tab_er_all[0][0]}/{sum(tab_er_all[0])} vs {tab_er_all[1][0]}/{sum(tab_er_all[1])} (p={p_er_all:.4f})")
     print(f"Radio vs [Fe II]/PaB: All 33 ({int(rad_all.sum())}/33) p={p_rad_all:.4f}; T2 alone ({int(rad_t2.sum())}/14) p={p_rad_t2:.4f}")
 

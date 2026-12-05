@@ -4,7 +4,10 @@ Selection and vetting steps:
   * Correlated (parallax, period, a0) Monte Carlo draws using verified correlation indices (orbit_physics.CORR_INDEX).
   * Parallax corrected with the DR4 `tentative_parallax_bias` before the mass solution.
   * Host mass from a continuous Pecaut & Mamajek G-band main-sequence relation; hosts more than 1 mag
-    above the main sequence at their colour are flagged EVOLVED (mass unreliable, excluded from Tier 1).
+    above the main sequence at their colour are flagged EVOLVED (mass unreliable, excluded from Tier 1),
+    and non-WD hosts more than 1.4 mag fainter than the main sequence at their colour (below the metal-poor
+    halo locus, catching hot subdwarfs / stripped stars where 1D M_G overestimates M1) are flagged
+    SUBLUMINOUS and excluded from Tier 1.
   * Luminous-companion test solved self-consistently for photocentre dilution (AMRF-style): a single
     luminous MS companion and an inner MS+MS twin pair are each tested against the observed a0.
   * Quality flags are never filled: missing values fail.
@@ -81,6 +84,7 @@ def main() -> None:
     df["bp_rp0"] = df["bp_rp"] - df["ebpminrp"].fillna(0.0)
     df["is_wd_host"] = (df["abs_g0"] > 9.5) & (df["bp_rp0"] < 0.9)
     df["evolved"] = (df["abs_g0"] < ms_abs_g_at_colour(df["bp_rp0"]) - 1.0) & ~df["is_wd_host"]
+    df["subluminous"] = (df["abs_g0"] > ms_abs_g_at_colour(df["bp_rp0"]) + 1.4) & ~df["is_wd_host"]
     df["m1_est"] = np.where(df["is_wd_host"], 0.6, ms_mass_from_abs_g(df["abs_g0"]))
     df["m1_err"] = np.where(df["is_wd_host"], 0.1, 0.1 * df["m1_est"])
 
@@ -130,20 +134,23 @@ def main() -> None:
     cand["twin_ms_excluded"] = (cand["ratio_twin_ms"] > 1.0) | cand["is_wd_host"]
     cand["regime"] = np.where(cand["m2_p16"] > 2.15, "mass gap (M2_p16 > 2.15)",
                               np.where(cand["m2_med"] > 2.15, "heavy NS / gap overlap", "NS range"))
-    tier1 = cand["twin_ms_excluded"] & ~cand["partial_orbit"] & ~cand["evolved"] & cand["has_extinction"]
+    tier1 = cand["twin_ms_excluded"] & ~cand["partial_orbit"] & ~cand["evolved"] & ~cand["subluminous"] & cand["has_extinction"]
     cand["tier"] = np.where(tier1, "Tier-1 (MS twin excluded)", "Tier-2")
     cand = cand.sort_values(["tier", "m2_p16"], ascending=[True, False])
     keep = ["source_id", "solution_type", "tier", "regime", "ra", "dec", "phot_g_mean_mag", "abs_g0", "bp_rp0",
             "plx_corr", "nss_parallax_error", "tentative_parallax_bias", "period", "period_error", "eccentricity",
             "inclination", "arg_periastron", "pos_ascending_node", "t_periastron", "semi_major_axis", "semi_major_axis_error",
             "m1_est", "m2_p16", "m2_med", "m2_p84", "p_gt_1p38", "p_gt_2p15", "ratio_single_ms", "ratio_twin_ms",
-            "is_wd_host", "evolved", "partial_orbit", "has_extinction", "tuwe", "significance", "ipd_gof_harmonic_amplitude",
+            "is_wd_host", "evolved", "subluminous", "partial_orbit", "has_extinction", "tuwe", "significance", "ipd_gof_harmonic_amplitude",
             "ipd_frac_multi_peak", "min_dg_5arcsec", "min_dg_30arcsec", "rv_nb_transits", "dr3_source_id", "in_dr3_nss",
             "dpac_m2", "dpac_m2_lower", "dpac_m2_upper"]
     cand[keep].to_csv(CAT / "gaia_dr4_vetted_candidates.csv", index=False)
 
     funnel["final"] = int(len(cand))
     funnel["tier1"] = int(tier1[cand.index].sum()) if len(cand) else 0
+    funnel["tier1_subluminous_sdb_excluded"] = int(
+        (cand["twin_ms_excluded"] & ~cand["partial_orbit"] & ~cand["evolved"] & cand["subluminous"] & cand["has_extinction"]).sum()
+    )
     funnel["regimes"] = cand["regime"].value_counts().to_dict()
     with open(CAT / "step2_funnel.json", "w", encoding="utf-8") as f:
         json.dump(funnel, f, indent=2)

@@ -69,5 +69,12 @@
   "n_radio_detected_all": 10,
   "n_radio_detected_t2": 5,
   "p_mw_radio_vs_feii_pab_all": 0.02687858120474372,
-  "p_mw_radio_vs_feii_pab_t2": 0.6993006993006993
+  "p_mw_radio_vs_feii_pab_t2": 0.6993006993006993,
+  "n_newly_identified_agn_multiwave_corroborated": 5,
+  "n_type2_pb_snr_ge8": 9,
+  "fit_feii_pab_type2_pb8_median": 0.675682100469671,
+  "p_mw_feii_pab_t2_pb8_vs_ctrl": 0.0004528854208716709,
+  "fit_feii_siii_type2_median": 0.10483751607732075,
+  "fit_feii_siii_ctrl_median": 0.16433528424456226,
+  "p_mw_feii_siii_t2_vs_ctrl": 0.01284259072338793
 }

@@ -79,6 +79,7 @@ def main():
     order = np.argsort(pm_col)
     b.plot(pm_col[order], pm_mg[order], c=INK, lw=1.1, label="Pecaut & Mamajek MS")
     b.plot(pm_col[order], pm_mg[order] - 1.0, c=MUTED, lw=0.9, ls="--", label="Evolved cut (MS − 1 mag)")
+    b.plot(pm_col[order], pm_mg[order] + 1.4, c=MUTED, lw=0.9, ls=":", label="Subluminous cut (MS + 1.4 mag)")
 
     wd_row = cat[cat["source_id"] == 3985781052856829440].iloc[0]
     b.scatter([wd_row["bp_rp0"]], [wd_row["abs_g0"]], s=34, c=ORANGE, edgecolors=INK, lw=0.6, zorder=6)
@@ -140,7 +141,7 @@ def main():
     nu = np.arctan2(np.sqrt(1 - r["eccentricity"] ** 2) * np.sin(E), np.cos(E) - r["eccentricity"])
     w = np.radians(r["arg_periastron"])
     d.plot(phf, ver["clean_gamma"] + ver["clean_k1"] * (np.cos(nu + w) + r["eccentricity"] * np.cos(w)), c=INK, lw=1.4,
-           label=f"locked fit, $\\Delta$BIC$_{{\\rm scaled}}$={ver['clean_dbic_scaled']:.0f}")
+           label=f"locked fit ($\\Delta$BIC$_{{\\rm scaled}}$={ver['clean_dbic_scaled']:.0f}; 54 km/s 1.8h jump)")
     d.set(xlabel="orbital phase from T$_0$", ylabel="RV (km s$^{-1}$)", title="(D) 6129796948571405824 epoch RVs")
     d.legend(fontsize=6.5, frameon=False)
 

@@ -490,10 +490,46 @@ def compute_all_stats(
     ov_hi = ov[(ov["lz_orb_snr"] >= 3.0) & (ov["lz_snr"] >= 3.0)]
     mc_psi = forward_mc_psi_calibration(pl_all_df, rng)
 
+    # Exact 3D spherical meridian parallel-transport check across all 787 bound pairs
+    ra1, dec1 = np.deg2rad(bw["ra"].values), np.deg2rad(bw["dec"].values)
+    ra2, dec2 = np.deg2rad(bw["comp_ra"].values), np.deg2rad(bw["comp_dec"].values)
+    e1 = np.column_stack([-np.sin(ra1), np.cos(ra1), np.zeros_like(ra1)])
+    n1 = np.column_stack([-np.sin(dec1) * np.cos(ra1), -np.sin(dec1) * np.sin(ra1), np.cos(dec1)])
+    e2 = np.column_stack([-np.sin(ra2), np.cos(ra2), np.zeros_like(ra2)])
+    n2 = np.column_stack([-np.sin(dec2) * np.cos(ra2), -np.sin(dec2) * np.sin(ra2), np.cos(dec2)])
+    r2 = np.column_stack([np.cos(dec2) * np.cos(ra2), np.cos(dec2) * np.sin(ra2), np.sin(dec2)])
+    rad2as = 3600.0 * 180.0 / np.pi
+    dra_sph = np.sum(r2 * e1, axis=1) * rad2as
+    ddec_sph = np.sum(r2 * n1, axis=1) * rad2as
+    h_pmra = np.where(bw["orb_pmra"].notna(), bw["orb_pmra"], bw["g_pmra"])
+    h_pmdec = np.where(bw["orb_pmdec"].notna(), bw["orb_pmdec"], bw["g_pmdec"])
+    v2_3d = bw["comp_pmra"].values[:, None] * e2 + bw["comp_pmdec"].values[:, None] * n2
+    lz_sph = ddec_sph * (np.sum(v2_3d * e1, axis=1) - h_pmra) - dra_sph * (np.sum(v2_3d * n1, axis=1) - h_pmdec)
+    h_pmrae = np.where(bw["orb_pmra_err"].notna(), bw["orb_pmra_err"], bw["g_pmra_err"])
+    h_pmdece = np.where(bw["orb_pmdec_err"].notna(), bw["orb_pmdec_err"], bw["g_pmdec_err"])
+    epm_ra = np.hypot(h_pmrae, bw["comp_pmra_err"])
+    epm_dec = np.hypot(h_pmdece, bw["comp_pmdec_err"])
+    lz_sph_snr = np.abs(lz_sph) / np.maximum(np.hypot(ddec_sph * epm_ra, dra_sph * epm_dec), 1e-9)
+    same_sph = (lz_sph * bw["cos_i_in"].values) > 0
+    bw_sph = bw.copy()
+    bw_sph["same_sph"] = same_sph
+    bw_sph["lz_sph_snr"] = lz_sph_snr
+    pl_sph_summary = summarize_subset(bw_sph[m_lt23], snr_col="lz_sph_snr", same_col="same_sph")
+
+    # Deduplicated outer pairs in nss_resolved_pair (drops 70 quadruple second entries)
+    rp_pair_keys = [tuple(sorted([a, b])) for a, b in zip(rp["source_id"], rp["comp_id"])]
+    rp_dedup = rp.loc[~pd.Series(rp_pair_keys, index=rp.index).duplicated()].copy()
+    rp_dedup_summary = summarize_subset(rp_dedup, snr_col="lz_snr", same_col="same_sense", pa_err_max=20.0)
+
+    # Wide angular separation (>=10") and completed inner-orbit (P <= 2010 d) robustness
+    pl_rho_ge10 = summarize_subset(bw[m_lt23 & (bw["sep_arcsec"] >= 10.0)])
+    pl_p_le2010 = summarize_subset(bw[m_lt23 & (bw["period"] <= 2010.0)])
+
     stats = {
         "catalog_counts": {
             "rpo_sign_calibration": int(len(rpo)),
             "nss_resolved_pair_bound_triples": int(len(rp)),
+            "nss_resolved_pair_unique_outer_pairs": int(len(rp_dedup)),
             "allsky_substellar_wide_binaries": int(len(bw)),
             "unbound_field_control_pairs": int(len(ub)),
         },
@@ -539,6 +575,12 @@ def compute_all_stats(
             "planets_lt23_frac_orb_pm_identical_to_gaia_source": float(
                 np.mean(pl_all_df["orb_pmra"].values == pl_all_df["g_pmra"].values)
             ),
+            "spherical_transport_total_flips": int(np.sum(same_sph != bw["same_orb"].values)),
+            "spherical_transport_planet_flips": int(np.sum(same_sph[m_lt23] != bw.loc[m_lt23, "same_orb"].values)),
+            "spherical_transport_planets_lt23": pl_sph_summary,
+            "rp_dedup_unique_outer_pairs": rp_dedup_summary,
+            "planets_lt23_sep_ge10arcsec": pl_rho_ge10,
+            "planets_lt23_period_le2010d": pl_p_le2010,
             "bw_rp_overlap_n_total": int(len(ov)),
             "bw_rp_overlap_max_sep_diff_arcsec": float(
                 np.max(np.abs(ov["sep_arcsec_bw"].values - ov["sep_arcsec_rp"].values))
@@ -694,8 +736,8 @@ def make_figure(
     ax_a.set_xlim(-0.55, 4.55)
     ax_a.set_ylim(37.0, 95.5)
     ax_a.set_xlabel("Inner Companion Mass Regime ($M_{\\mathrm{Jup}}$)")
-    ax_a.set_ylabel("3D Prograde Co-Revolution $f_+$ (%)")
-    ax_a.set_title("(a) 3D Chirality Across the Planet / Brown-Dwarf Boundary", fontweight="bold", loc="left")
+    ax_a.set_ylabel("Prograde Sky Co-Revolution $f_+$ (%)")
+    ax_a.set_title("(a) Sky-Revolution Chirality Across the Planet / Brown-Dwarf Boundary", fontweight="bold", loc="left")
     ax_a.legend(loc="lower right", frameon=True, framealpha=0.95, edgecolor="#cccccc", fontsize=7.2)
 
     # =========================================================================
@@ -985,7 +1027,7 @@ def make_figure(
     ax_d.set_yticklabels([r[0] for r in rows], fontsize=7.8)
     ax_d.set_xlim(38.0, 106.0)
     ax_d.set_ylim(-0.7, len(rows) - 0.3)
-    ax_d.set_xlabel("Sign Agreement / 3D Prograde Co-Revolution $f_+$ (%)")
+    ax_d.set_xlabel("Sign Agreement / Prograde Co-Revolution $f_+$ (%)")
     ax_d.set_title("(d) Ground-Truth Sign Calibration & Null Controls", fontweight="bold", loc="left")
 
     fig.savefig(FIG_DIR / "rnaas_figure1.pdf", dpi=300)
@@ -1066,6 +1108,14 @@ def main() -> None:
     print(f"Unbound field control (all): {ub_a['k_prograde']}/{ub_a['n_chirality']} ({100*ub_a['f_plus']:.2f}%, p={ub_a['p_binom']:.3f}, z={nc['unbound_field_all_z_from_50pct']:+.2f})")
     print(f"Unbound field control (<23): {ub_p['k_prograde']}/{ub_p['n_chirality']} ({100*ub_p['f_plus']:.2f}%, p={ub_p['p_binom']:.3f})")
     print(f"BW x RP high-SNR overlap: {dg['bw_rp_high_snr_overlap_k']}/{dg['bw_rp_high_snr_overlap_n']} ({100*dg['bw_rp_high_snr_overlap_frac']:.2f}%), max |dsep|={dg['bw_rp_overlap_max_sep_diff_arcsec']:.4f}\"")
+    sph = dg["spherical_transport_planets_lt23"]
+    rp_dd = dg["rp_dedup_unique_outer_pairs"]
+    rho10 = dg["planets_lt23_sep_ge10arcsec"]
+    ple = dg["planets_lt23_period_le2010d"]
+    print(f"Spherical transport (<23): flips={dg['spherical_transport_planet_flips']}/{sph['n_total']} (all {dg['spherical_transport_total_flips']}/{len(bw)}), unfilt={100*sph['f_plus_unfiltered']:.1f}%, cut={sph['k_prograde']}/{sph['n_chirality']} ({100*sph['f_plus']:.1f}%)")
+    print(f"RP unique outer pairs ({rp_dd['n_total']}): cut={rp_dd['k_prograde']}/{rp_dd['n_chirality']} ({100*rp_dd['f_plus']:.1f}%)")
+    print(f"Planets <23, P <= 2010 d: unfilt={ple['k_prograde_unfiltered']}/{ple['n_total']} ({100*ple['f_plus_unfiltered']:.1f}%), cut={ple['k_prograde']}/{ple['n_chirality']} ({100*ple['f_plus']:.1f}%)")
+    print(f"Planets <23, rho >= 10\": unfilt={rho10['k_prograde_unfiltered']}/{rho10['n_total']} ({100*rho10['f_plus_unfiltered']:.1f}%), cut={rho10['k_prograde']}/{rho10['n_chirality']} ({100*rho10['f_plus']:.1f}%)")
 
     make_figure(stats, bw)
 
