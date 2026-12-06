@@ -9,7 +9,7 @@ url: "https://github.com/BroadbandBug/astronomy"
 license: MIT
 abstract: >-
   Exploratory, unreviewed analyses, vetted catalogs, Research Note drafts, and
-  reproducible pipelines built on public ESA Gaia DR4, DESI DR1, ESA Euclid DR1, NASA
+  reproducible pipelines built on public ESA Gaia DR4, SDSS-IV APOGEE DR17, DESI DR1, ESA Euclid DR1, NASA
   Kepler, WISE, X-ray, and radio survey data. Original code is released under
   the MIT License and original derived catalogs, manuscripts, figures, and
   explainer videos are released under CC-BY-4.0 (see LICENSE-DATA). Nothing in
@@ -34,3 +34,8 @@ keywords:
   - long-secondary-periods
   - asymptotic-giant-branch
   - stellar-oscillations
+  - apogee-dr17
+  - red-giants
+  - red-clump
+  - blue-stragglers
+  - tidal-circularization
