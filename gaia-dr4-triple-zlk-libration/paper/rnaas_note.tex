@@ -1,0 +1,73 @@
+\documentclass[rnaas]{aastex631}
+\usepackage{amsmath,amssymb}
+
+\begin{document}
+
+\title{Direct 3D Detection of von Zeipel--Lidov--Kozai Apsidal Libration and Critical-Inclination Eccentricity Excitation in \textit{Gaia} DR4 Hierarchical Triple Stars}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+We present an exploratory, unreviewed 3D dynamical analysis of all 1,065 astrometric two-orbit multiples ($98\%$ stellar triples; $710$ \texttt{strict\_sample}) in \textit{Gaia} DR4 (\texttt{nss\_multiple\_orbits}). Orbits show strong sky-plane chirality alignment ($83.8\%$, $p=3.5\times10^{-117}$). Across the von Zeipel--Lidov--Kozai (ZLK) threshold $\Phi_{\rm crit}=39.23^\circ$, inner eccentricity jumps from $0.227$ to $0.357$ ($p=8.7\times10^{-8}$; 5D-matched $p=1.7\times10^{-4}$). Transforming periastra into the mutual plane via a node-invariant estimator $\langle\cos 2\omega_{\rm mut,in}\rangle_{\rm inv}$ exposes twin ZLK peaks at $90^\circ$/$270^\circ$: $-0.133\pm0.034$ overall ($-6.9\sigma$ vs.\ shuffled nulls), amplifying to $-0.223\pm0.044$ ($\Delta\mathrm{BIC}_{K1}\ge50$, $-9.4\sigma$), $-0.318\pm0.068$ ($\ge100$, $-10.0\sigma$), and $-0.379\pm0.073$ ($\sigma_{\omega,{\rm in}}<10^\circ$, $p=6.4\times10^{-6}$). Outer-orbit, sky-frame, coplanar, and GR-damped controls are null. De-diluting $180^\circ$ node wrapping ($D=0.616$) against quadrupole ODEs implies $63\%$--$73\%$ of well-measured inclined triples occupy ZLK libration islands.
+\end{abstract}
+
+\keywords{Multiple stars (1081) --- Trinary stars (1714) --- Celestial mechanics (211) --- Astrometric binary stars (79) --- Secular resonances (1440)}
+
+\section{Introduction and Sample Selection}
+In hierarchical triples with mutual inclination $\Phi$ between inner and outer angular momenta, quadrupole perturbations excite coupled eccentricity--inclination oscillations inside the von Zeipel--Lidov--Kozai (ZLK) window $\Phi_{\rm crit}\le\Phi\le180^\circ-\Phi_{\rm crit}$, where $\Phi_{\rm crit}=\arccos\sqrt{3/5}=39.23^\circ$ \citep{vonZeipel1910,Lidov1962,Kozai1962,Naoz2016}. A separatrix at $\sin^2\Phi\sin^2\omega_{\rm mut}=2/5$ encloses two apsidal libration islands centered on mutual-plane argument of periastron $\omega_{\rm mut,in}=90^\circ$ and $270^\circ$, where $e_{\rm in}$ peaks. Tidal friction during ZLK cycles shrinks close binaries \citep{Fabrycky2007}, while general relativistic (GR) precession suppresses ZLK when $\epsilon_{\rm GR}\gtrsim0.1$ \citep{Liu2015}.
+
+Direct 3D tests in stellar triples previously relied on tens of visual systems \citep{Tokovinin2017}. \textit{Gaia} DR4 (\texttt{gaiadr4.nss\_multiple\_orbits}) provides 1,065 simultaneous two-orbit astrometric solutions (\texttt{OrbitalAlternativeMultiple}) with full $(i,\Omega,\omega)$ for both orbits; while \citet{Segransan2026} noted broad alignment and tentative $45^\circ$/$135^\circ$ mutual-inclination peaks (and \citealt{Lammers2026} studied 34 giant-planet pairs), direct 3D mutual-plane apsidal libration remains untested. Cross-matching \texttt{k2\_a0}, \texttt{gaia\_source}, \texttt{ap\_xp}, \texttt{ap\_rvs}, and \texttt{gaia\_exoplanet\_candidates} shows only $21$ ($2.0\%$) overlap exoplanet candidates; $1{,}044$ ($98.0\%$) are stellar triples ($710$ \texttt{strict\_sample}, $697$ non-exoplanet) with median $P_{\rm in}=38.6$\,d, $P_{\rm out}=1{,}670$\,d, $m_{\rm in}=0.29\,M_\odot$, and $m_{\rm out}=0.24\,M_\odot$.
+
+\section{3D Mutual-Plane Formalism}
+Ordering orbits by period ($P_{\rm in}<P_{\rm out}$), we verify against \texttt{a\_thiele\_innes}--\texttt{g\_thiele\_innes} across all 1,065 systems that \textit{Gaia} DR4 uses the standard right-handed sky frame ($+X$ North, $+Y$ East, $+Z$ away from observer) to $1.1\times10^{-13}$\,mas: $\hat{\mathbf{L}}=(\sin i\sin\Omega,-\sin i\cos\Omega,\cos i)$ and $\hat{\mathbf{P}}=(\cos\Omega\cos\omega-\sin\Omega\sin\omega\cos i,\sin\Omega\cos\omega+\cos\Omega\sin\omega\cos i,\sin\omega\sin i)$. The mutual ascending node $\hat{\mathbf{n}}_{\rm mut}=(\hat{\mathbf{L}}_{\rm out}\times\hat{\mathbf{L}}_{\rm in})/|\hat{\mathbf{L}}_{\rm out}\times\hat{\mathbf{L}}_{\rm in}|$ and $\hat{\mathbf{q}}_{\rm in}=\hat{\mathbf{L}}_{\rm in}\times\hat{\mathbf{n}}_{\rm mut}$ yield $\Phi=\arccos(\hat{\mathbf{L}}_{\rm in}\cdot\hat{\mathbf{L}}_{\rm out})$ and $\omega_{\rm mut,in}=\mathrm{atan2}(\hat{\mathbf{P}}_{\rm in}\cdot\hat{\mathbf{q}}_{\rm in},\hat{\mathbf{P}}_{\rm in}\cdot\hat{\mathbf{n}}_{\rm mut})$, and analogously $\omega_{\rm mut,out}$.
+
+Pure astrometry carries a $180^\circ$ reflection degeneracy $(\Omega,\omega)\leftrightarrow(\Omega+180^\circ,\omega+180^\circ)$ (catalog $\Omega\in[0^\circ,180^\circ)$), yielding two branches: unflipped $(\Phi_0,\omega_{{\rm mut},0})$ and inner-flipped $(\Phi_1,\omega_{{\rm mut},1})$. Three observables are strictly ambiguity-immune: (i) sky-plane chirality $\mathrm{sgn}(\cos i_{\rm in}\cos i_{\rm out})$, (ii) the unambiguous ZLK subset with \textit{both} $\Phi_0,\Phi_1\in[39.23^\circ,140.77^\circ]$ ($N=222$) versus non-ZLK controls with both outside ($N=266$), and (iii) the branch-averaged libration statistic
+\begin{equation}
+\langle\cos 2\omega_{\rm mut}\rangle_{\rm inv} \equiv \left\langle \tfrac{1}{2}\left[\cos(2\omega_{{\rm mut},0})+\cos(2\omega_{{\rm mut},1})\right]\right\rangle,
+\end{equation}
+which is $0$ for uniform apsides and $<0$ when periastra cluster at $90^\circ$ and $270^\circ$.
+
+\section{Coplanarity and Critical-Inclination Eccentricity Step}
+Compact DR4 triples are strongly prograde: $892/1{,}065$ ($83.8\%$, $p=3.5\times10^{-117}$) share sky-plane rotation sense, with median $\Phi_{\min}\equiv\min(\Phi_0,\Phi_1)=22.4^\circ$. Alignment tightens at smaller $a_{\rm out}$ ($88.4\%$ at $<1.8$\,AU vs.\ $80.3\%$ at $\ge4.0$\,AU; $\rho=+0.146$, $p=1.8\times10^{-6}$) and higher metallicity ($\rho=-0.115$, $p=1.8\times10^{-4}$), matching disk fragmentation \citep{Moe2019}.
+
+Across $\Phi_{\rm crit}=39.23^\circ$, $e_{\rm in}$ jumps sharply (Figure~\ref{fig:main}b). Unambiguous ZLK triples ($N=222$) have median $e_{\rm in}=0.357$ versus $0.227$ for non-ZLK controls ($N=266$, Mann--Whitney $p=8.7\times10^{-8}$; \texttt{strict\_sample} $0.347$ vs.\ $0.217$, $p=3.1\times10^{-8}$; full-sample $\rho(|\cos\Phi_0|,e_{\rm in})=-0.251$, $p=9.1\times10^{-17}$). Two checks rule out precision confounding: HC3-robust OLS of $e_{\rm in}$ on $\mathbb{I}(\Phi_0\in\mathrm{ZLK})$, $e_{\rm out}$, $\log_{10}P_{\rm in}$, $\log_{10}P_{\rm out}$, $\log_{10}\mathrm{significance}$, $\sigma_{\Phi_0}$, and $\sigma_{e,{\rm in}}$ gives $\beta_{\rm ZLK}=+0.0688\pm0.0141$ ($t=+4.89$, $p=1.2\times10^{-6}$); and 5D nearest-neighbor matching to coplanar controls ($\Phi_0<35^\circ$) in $(\log_{10}\mathrm{significance},\sigma_{\Phi_0},\sigma_{e,{\rm in}},e_{\rm out},\log_{10}P_{\rm in})$ ($N=309$ pairs) preserves median $0.332$ vs.\ $0.246$ ($\Delta e_{\rm in}=+0.054$, Wilcoxon $p=1.7\times10^{-4}$). Moreover, inside unambiguous ZLK triples, systems with both branches inside the quadrupole separatrix ($\sin^2\Phi\sin^2\omega_{\rm mut,in}>2/5$, $N=58$) show median $e_{\rm in}=0.410$ versus $0.309$ for both outside ($N=58$, $p=5.4\times10^{-3}$).
+
+\begin{figure}[ht!]
+\epsscale{0.99}
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{Direct 3D ZLK apsidal libration in \textit{Gaia} DR4 hierarchical triples. (a) Mutual-plane $\omega_{\rm mut}$ for unambiguous ZLK inner orbits at $\Delta\mathrm{BIC}_{K1}\ge50$ ($N=132$, blue) showing twin $90^\circ$/$270^\circ$ peaks ($2.33:1$), versus flat outer-orbit (red) and coplanar inner (dotted) controls. (b) Inner eccentricity $e_{\rm in}$ vs.\ $\Phi_{\min}$ showing the step at $\Phi_{\rm crit}=39.23^\circ$ for all ($N=1{,}065$) and strict ($N=710$) triples with quadrupole $e_{\max}(\Phi_0)$. (c) Node-invariant $\langle\cos 2\omega_{\rm mut}\rangle_{\rm inv}$ across $\Phi_{\rm crit}$ at $\Delta\mathrm{BIC}_{K1}\ge50$: inner orbits drop above $39.23^\circ$, while outer orbits stay null. (d) Quality amplification of $\langle\cos 2\omega_{\rm mut,in}\rangle_{\rm inv}$ versus negative controls (shaded) and diluted quadrupole ZLK ODE benchmarks (circulating $+0.065$, random phase $-0.128$, pure librating $-0.540$).}
+\label{fig:main}
+\end{figure}
+
+\section{3D Apsidal Libration and Negative Controls}
+Across all $N=222$ unambiguous ZLK triples, $\langle\cos 2\omega_{\rm mut,in}\rangle_{\rm inv}=-0.1325\pm0.0341$ ($p=1.4\times10^{-4}$). Permuting outer orbits $(i_{\rm out},\Omega_{\rm out})$ across systems 1,000 times while keeping each inner orbit fixed yields a shuffled null of $+0.0054\pm0.0200$, placing the detection at $Z=-6.90\sigma$ ($0/1{,}000$).
+
+Tightening astrometric quality monotonically \textit{amplifies} the signal as $\sigma_{\omega,{\rm in}}$ shrinks (Figure~\ref{fig:main}d): \texttt{strict\_sample} ($N=135$) gives $-0.1610\pm0.0446$ ($Z=-6.10\sigma$; non-exoplanet $-0.1573$, $-6.02\sigma$); $\Delta\mathrm{BIC}_{K1}\ge50$ ($N=132$) reaches $-0.2226\pm0.0438$ ($p=1.2\times10^{-6}$, $Z=-9.44\sigma$), displaying symmetric twin peaks at $90^\circ$ and $270^\circ$ ($70$ vs.\ $30$ systems in $60^\circ$--$120^\circ/240^\circ$--$300^\circ$ vs.\ $330^\circ$--$30^\circ/150^\circ$--$210^\circ$, $2.33:1$; Figure~\ref{fig:main}a); $\Delta\mathrm{BIC}_{K1}\ge100$ ($N=64$) reaches $-0.3185\pm0.0676$ ($p=1.4\times10^{-5}$, $Z=-9.95\sigma$; \texttt{strict\_sample} $-0.3241$, $-8.95\sigma$); $\sigma_{\omega,{\rm in}}<10^\circ$ ($N=41$) reaches $-0.3791\pm0.0730$ ($p=6.4\times10^{-6}$); and $\Delta\mathrm{BIC}_{K1}\ge200$ ($N=18$) reaches $-0.4603\pm0.1031$ ($p=3.4\times10^{-4}$). At $\Delta\mathrm{BIC}_{K1}\ge50$, $\langle\cos 2\omega_{\rm mut,in}\rangle_{\rm inv}$ stays null below $\Phi_{\rm crit}$ ($-0.011$, $+0.014$, $-0.076$; all $p\ge0.16$) and drops sharply above $39.23^\circ$ ($-0.207$, $p=4.3\times10^{-4}$; Figure~\ref{fig:main}c).
+
+Five controls exclude systematics: (1) outer-orbit $\omega_{\rm mut,out}$ in the \textit{same} ZLK triples is null ($-0.0128$, $p=0.73$ all; $-0.0072$, $p=0.88$ strict; $-0.0043$, $p=0.93$ strict stellar; $-0.0533$, $p=0.27$ at $\Delta\mathrm{BIC}_{K1}\ge50$); (2) sky-frame $\langle\cos 2\omega_{\rm in}\rangle$ is null ($+0.0089$, $p=0.85$ all; $-0.0053$, $p=0.93$ at $\ge50$); (3) coplanar non-ZLK controls are null ($+0.0136$, $p=0.66$ all; $+0.0420$, $p=0.58$ at $\ge100$); (4) across $P_{\rm out}/P_{\rm in}$ ($P_{\rm in}>15$\,d, $\epsilon_{\rm GR}<0.05$), libration is strongest at wide, Fourier-orthogonal ratios $20$--$45$ ($-0.230$, $p=6.7\times10^{-3}$), $45$--$100$ ($-0.199$, $p=8.8\times10^{-3}$), and $100$--$1{,}000$ ($-0.238$, $p=0.024$) rather than $5$--$20$ ($-0.086$, $p=0.35$); and (5) splitting by the GR-to-ZLK ratio $\epsilon_{\rm GR}$ \citep{Liu2015} recovers strong ZLK eccentricity excitation ($\Delta e_{\rm in}=+0.158$, $p=5.1\times10^{-9}$) and libration ($-0.181$, $p=1.1\times10^{-5}$) at $\epsilon_{\rm GR}<0.02$ (median $P_{\rm in}=51.2$\,d), vanishing at $\epsilon_{\rm GR}\in[0.1,0.5]$ ($+0.075\pm0.117$, $p=0.53$, median $P_{\rm in}=8.8$\,d).
+
+\section{Trapped Libration Fraction and Implications}
+Forward Monte Carlo simulations ($25{,}000$ isotropic ZLK triples wrapped to $\Omega\in[0^\circ,180^\circ)$) give a constant dilution factor $D=\langle\cos 2\omega\rangle_{\rm inv}/\langle\cos 2\omega\rangle_{\rm true}=0.6164\pm0.0035$ ($-0.0003$ for uniform $\omega$). Integrating exact quadrupole ZLK ODEs \citep{Kozai1962,Naoz2016} over $200$ trajectories per regime shows purely \textit{circulating} orbits ($e_0\in[0.05,0.25]$, $\omega_0=0$) produce the \textit{opposite} sign, $\langle\cos 2\omega\rangle_{\rm true}=+0.106$ ($+0.065$ diluted), random-phase initializations give $-0.208$ ($-0.128$ diluted), and pure \textit{librators} give $-0.876$ ($-0.540$ diluted).
+
+De-diluting well-measured tiers yields $\langle\cos 2\omega_{\rm mut,in}\rangle_{\rm true}=-0.361\pm0.071$ ($\Delta\mathrm{BIC}_{K1}\ge50$), $-0.517\pm0.110$ ($\ge100$), and $-0.615\pm0.118$ ($\sigma_{\omega,{\rm in}}<10^\circ$), implying a trapped librating fraction $f_{\rm lib}=63.4\%\pm11.2\%$ ($\Delta\mathrm{BIC}_{K1}\ge100$) to $73.4\%\pm12.1\%$ ($\sigma_{\omega,{\rm in}}<10^\circ$). Because circulating high-$\Phi$ orbits reach $e_{\max}\to1$ and tidally shrink or merge, whereas fixed-point librators remain at moderate $e_{\rm in}\approx0.35$--$0.55$, dynamical survival plus dissipative capture naturally overpopulates the libration islands. Caveats include astrometric selection favoring moderate $e_{\rm in}$ and unresolved node branches; our accompanying table of 20 golden \texttt{strict\_sample} ($\Delta\mathrm{BIC}_{K1}\ge100$) librators---led by \textit{Gaia} DR4~4566717337182183936 ($\omega_{{\rm mut},0/1}=271^\circ/262^\circ$) and 4588757975473548800 ($256^\circ/94^\circ$)---offers prime targets for radial-velocity node resolution.
+
+\section{Data Availability}
+\textit{Note:} Exploratory, unreviewed analysis. Code, offline tables, and the 20 golden ZLK librators are at \url{https://github.com/BroadbandBug/astronomy}, using public ESA \textit{Gaia} DR4 data.
+
+\begin{thebibliography}{}
+\bibitem[Fabrycky \& Tremaine(2007)]{Fabrycky2007} Fabrycky, D., \& Tremaine, S.\ 2007, \apj, 669, 1298
+\bibitem[Gaia Collaboration et al.(2026)]{Segransan2026} Gaia Collaboration, S\'egransan, D., Delisle, J.-B., et al.\ 2026, arXiv:2612.06171
+\bibitem[Kozai(1962)]{Kozai1962} Kozai, Y.\ 1962, \aj, 67, 591
+\bibitem[Lammers et al.(2026)]{Lammers2026} Lammers, C., Espinoza-Retamal, J.~I., \& Winn, J.~N.\ 2026, arXiv:2612.06296
+\bibitem[Lidov(1962)]{Lidov1962} Lidov, M.~L.\ 1962, \planss, 9, 719
+\bibitem[Liu et al.(2015)]{Liu2015} Liu, B., Mu{\~n}oz, D.~J., \& Lai, D.\ 2015, \mnras, 447, 747
+\bibitem[Moe et al.(2019)]{Moe2019} Moe, M., Kratter, K.~M., \& Badenes, C.\ 2019, \apj, 875, 61
+\bibitem[Naoz(2016)]{Naoz2016} Naoz, S.\ 2016, \araa, 54, 441
+\bibitem[Tokovinin(2017)]{Tokovinin2017} Tokovinin, A.\ 2017, \apj, 844, 103
+\bibitem[von Zeipel(1910)]{vonZeipel1910} von Zeipel, H.\ 1910, AN, 183, 345
+\end{thebibliography}
+
+\end{document}
