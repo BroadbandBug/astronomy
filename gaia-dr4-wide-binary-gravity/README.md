@@ -9,7 +9,11 @@
 
 ## Overview
 
-Wide stellar binaries at separations $s \gtrsim 5\,\mathrm{kAU}$ probe internal Newtonian accelerations $g_N = G M_{\mathrm{tot}}/s^2$ below Milgrom's acceleration scale $a_0 \simeq 1.2 \times 10^{-10}\,\mathrm{m\,s^{-2}}$ in the dark-matter-free solar neighborhood. Modified Newtonian Dynamics (MOND) including the Milky Way external field effect ($g_{\mathrm{ext}} \approx 1.8\,a_0$, solving $x_e\nu(x_e) = 1.8$) predicts an asymptotic effective-gravity boost $\gamma \equiv G_{\mathrm{eff}}/G_N \to 1.365$ (MLS/RAR $\nu$) or $1.419$ (simple $\nu$). *Gaia* DR3 studies divided sharply over whether such a boost exists or whether unresolved $P_{\mathrm{in}} \sim 3\text{--}30\,\mathrm{yr}$ inner hierarchical triples manufacture the excess velocity tail.
+### Newton vs. MOND: Why Wide Binaries?
+
+Standard gravity (Newton / General Relativity) explains flat galaxy rotation curves by invoking unseen **dark matter** halos, whereas **Modified Newtonian Dynamics (MOND; Milgrom 1983)** replaces dark matter by strengthening gravity whenever acceleration falls below $a_0 \simeq 1.2 \times 10^{-10}\,\mathrm{m\,s^{-2}}$. On galactic scales both models can match the same flat curves, but inside a solar-neighborhood wide binary ($s \gtrsim 5\,\mathrm{kAU}$, where $g_N = G M_{\mathrm{tot}}/s^2 < a_0$), the enclosed dark-matter mass is negligible ($< 10^{-6}\,M_\odot$). Standard MOND formulations including the Milky Way external field effect ($g_{\mathrm{ext}} \approx 1.8\,a_0$, solving $x_e\nu(x_e) = 1.8$) therefore predict an unambiguous asymptotic gravity boost $\gamma \equiv G_{\mathrm{eff}}/G_N \to 1.365$ (MLS/RAR $\nu$) or $1.419$ (simple $\nu$, and $\approx 1.28$ for conservative AQUAL) plus a directional Galactic-Center quadrupole, whereas Newton/GR predicts $\gamma = 1.00$ and isotropic orbits.
+
+*Gaia* DR3 studies divided sharply over whether such a boost exists or whether unresolved $P_{\mathrm{in}} \sim 3\text{--}30\,\mathrm{yr}$ inner hierarchical triples manufacture the excess velocity tail — as **Pittordis, Sutherland & Shepherd (2025, [arXiv:2504.07569](https://arxiv.org/abs/2504.07569))** demonstrated in their *Gaia* DR3 wide-binary test of GR vs. MOND, separating true binary orbits from hidden triples with realistic triple modeling is decisive.
 
 *Gaia* DR4 doubles the astrometric baseline to 66 months, shrinks matched wide-binary velocity errors by $3.03\times$ across 3,655 matched $2\text{--}30\,\mathrm{kAU}$ pairs (median $\sigma_{\tilde{v}}$ dropping from 0.0427 to 0.0141; 0.0123 in DR4 Gold), and expands non-single-star (NSS) acceleration, orbit, resolved-pair, and RVS radial-velocity variability catalogs by more than an order of magnitude. We combine our primary $d \le 200\,\mathrm{pc}$ audit (52,769 isolated El-Badry, Rix & Heintz 2021 pairs; 6,746 DR4 Gold) with **five independent validation suites**:
 
@@ -77,15 +81,15 @@ All $E_3$ exclusions propagate BOTH per-shell free residual triple fractions $f_
 
 ## Explainer Video
 
-[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+[![Watch the 1:37 silent explainer video](./video/poster.png)](./video/explainer.mp4)
 
-*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project gravity`.*
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:37)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project gravity`.*
 
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — RNAAS-formatted exploratory note ($\le 150$-word abstract, $\le 1500$-word total, 1 figure float)
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 6-panel summary figure
-- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:26) and README preview frame
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:37) and README preview frame
 - [`data/rpo_mass_calibration.csv`](./data/rpo_mass_calibration.csv) — 239 `gaiadr4.resolved_pair_orbit` main-sequence visual binaries for independent Keplerian $M(M_G)$ calibration
 - [`data/dr3_low_accel_forensic_audit.csv`](./data/dr3_low_accel_forensic_audit.csv) — 14,021 primary ($d \le 200\,\mathrm{pc}$) DR3-clean pairs (3,963 in $2\text{--}30\,\mathrm{kAU}$) with DR4 unmasking channels and epoch shifts
 - [`data/dr4_gold_wide_binaries.csv`](./data/dr4_gold_wide_binaries.csv) — 6,746 primary ($d \le 200\,\mathrm{pc}$) *Gaia* DR4 Gold wide binaries (including ICRS coordinates, Galactic latitude, and `ap_rvs` $[\mathrm{Fe/H}]$)

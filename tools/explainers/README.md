@@ -31,5 +31,5 @@ python tools/explainers/render_explainers.py --project gravity --keyframes-only 
 ## Outputs
 
 Each project writes to `<project>/video/`:
-- `explainer.mp4` — 86 s, 1920 × 1080, 30 fps, H.264 (`+faststart`, stripped metadata)
+- `explainer.mp4` — 86–97 s, 1920 × 1080, 30 fps, H.264 (`+faststart`, stripped metadata)
 - `poster.png` — 1920 × 1080 clickable README preview frame

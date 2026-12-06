@@ -19,7 +19,7 @@ Reproducible astronomical catalogs, statistical pipelines, and Research Note dra
 
 ## Explainer Videos
 
-Click any preview frame to view or download its 86-second 1080p silent H.264 explainer video, rendered directly from the repository catalogs via [`tools/explainers/`](./tools/explainers/):
+Click any preview frame to view or download its 1080p silent H.264 explainer video, rendered directly from the repository catalogs via [`tools/explainers/`](./tools/explainers/):
 
 | Wide-Binary Gravity (*Gaia* DR4) | Starspot Spin–Orbit Tomography (*Gaia* DR4 × *Kepler*) |
 | :---: | :---: |

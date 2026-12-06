@@ -39,9 +39,9 @@ PROJECTS = {
     "gravity": {
         "dir": REPO_ROOT / "gaia-dr4-wide-binary-gravity",
         "html": ENGINE_DIR / "scene_gravity.html",
-        "duration": 86.0,
+        "duration": 97.0,
         "poster_time": 4.2,
-        "keyframes": [4.5, 20.0, 37.5, 54.5, 69.5, 81.5],
+        "keyframes": [4.5, 19.0, 31.0, 48.5, 65.5, 80.5, 92.5],
     },
     "spin_orbit": {
         "dir": REPO_ROOT / "gaia-dr4-spin-orbit-tomography",
