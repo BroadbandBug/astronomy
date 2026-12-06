@@ -1,0 +1,32 @@
+MIT License
+
+Copyright (c) 2026 BroadbandBug
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+Data & Survey Attribution Notice:
+Derived catalogs, figures, and manuscript files in this directory are released
+under CC-BY-4.0 (see ../LICENSE-DATA). This study makes use of:
+- DESI Data Release 1 (DR1; DESI Collaboration 2026; Guy et al. 2023),
+  publicly served at https://data.desi.lbl.gov/public/dr1/.
+- The DESI DR1 White Dwarf Catalogue (Swan et al. 2026, MNRAS, arXiv:2609.04314,
+  Zenodo record 23453342).
+- European Space Agency (ESA) mission Gaia Data Release 4 (DR4) and the
+  El-Badry, Rix & Heintz (2021) wide-binary catalogue (J/MNRAS/506/2269).

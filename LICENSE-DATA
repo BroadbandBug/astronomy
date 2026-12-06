@@ -42,3 +42,8 @@ remain subject to their respective archive policies and citation requirements:
    (https://www.astro.umontreal.ca/~bergeron/CoolingModels/; Bédard et al. 2020,
    ApJ, 901, 93), included unmodified solely for offline reproducibility with
    full attribution to its original authors.
+8. Dark Energy Spectroscopic Instrument (DESI) Data Release 1 & White Dwarf Catalogue:
+   DESI Collaboration et al. (2026, AJ, 171, 285) and Guy et al. (2023, AJ, 165, 144),
+   publicly served at https://data.desi.lbl.gov/public/dr1/;
+   DESI DR1 White Dwarf Catalogue v1.0, Swan et al. (2026, MNRAS, stag1701,
+   arXiv:2609.04314; Zenodo record 23453342).
