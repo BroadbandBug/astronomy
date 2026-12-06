@@ -4,7 +4,13 @@
 
 **Author:** BroadbandBug · **Data:** ESA *Euclid* DR1 (NISP 1D RGS spectra, `spe_line_features`, `spe_classification`, `mer_catalogue`, `mer_morphology`) × *Gaia* DR3/DR4 × AllWISE / CatWISE2020 × Assef et al. (2018) WISE AGN × eRASS1 / 2RXS × ASKAP RACS / NVSS / SUMSS / GLEAM × SIMBAD / NED / Milliquas / Quaia
 
-**Key outputs:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [33 Vetted AGNs (CSV)](./data/euclid_dr1_vetted_agn.csv) · [Full 101-Target Extraction & Control Table (CSV)](./data/euclid_dr1_vetted_101_multiwave.csv) · [15,257-Galaxy Matched Baseline (CSV)](./data/euclid_dr1_baseline_sample.csv)
+**Key outputs:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Explainer Video (MP4)](./video/explainer.mp4) · [33 Vetted AGNs (CSV)](./data/euclid_dr1_vetted_agn.csv) · [Full 101-Target Extraction & Control Table (CSV)](./data/euclid_dr1_vetted_101_multiwave.csv) · [15,257-Galaxy Matched Baseline (CSV)](./data/euclid_dr1_baseline_sample.csv)
+
+## Explainer Video
+
+[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4)*
 
 ## Results
 
@@ -39,6 +45,7 @@ euclid-dr1-nir-obscured-agn/
 │   ├── euclid_dr1_vetted_agn.csv              # 33 clean RGS-vetted AGNs with deblended fits & classes
 │   └── euclid_dr1_featured_spectra.csv        # Spike-cleaned rest-frame NISP 1D spectra + control stack
 ├── figures/rnaas_figure1.{pdf,png}
+├── video/{explainer.mp4,poster.png}
 ├── paper/rnaas_note.{tex,pdf}
 └── scripts/
     ├── 01_euclid_dr1_complete_census.py       # Truncation-free Deep + Wide TAP census

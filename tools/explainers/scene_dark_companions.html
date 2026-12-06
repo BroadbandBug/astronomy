@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic, easeInOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawRichLine, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawBlackHole, drawArrow, drawStatCard, drawChartFrame,
+    drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 86.0;
+  const ACCENT = COLORS.violet;
+  const CHAPTERS = [
+    { t0: 0,  t1: 11, short: "01 Dark Stars", label: "Watching Stars Dance Around Nothing" },
+    { t0: 11, t1: 26, short: "02 Vetting",    label: "The Photocentre Trap & Vetting Gauntlet" },
+    { t0: 26, t1: 44, short: "03 Candidates", label: "Blind Recoveries & 86 New Candidates" },
+    { t0: 44, t1: 59, short: "04 WDJ1039",    label: "Host CMD & White Dwarf WDJ1039+1739" },
+    { t0: 59, t1: 75, short: "05 Epoch RVs",  label: "Catching an Impostor Triple in Epoch RVs" },
+    { t0: 75, t1: 86, short: "06 Verdict",    label: "Verdict & Caveats" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  // ---------- ACT 1 (0 - 11s): Title & Star Dancing Around a Dark Remnant ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right side animated elliptical orbit around an invisible compact remnant
+    const cx = 1465, cy = 485;
+    const a1 = 220, b1 = 140; // visible star larger orbit
+    const a2 = 96,  b2 = 61;  // dark compact object smaller orbit (more massive!)
+    const ang = -0.35 - lt * 0.55;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.22);
+
+    // Visible star orbit (bright cyan-gold trail)
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.36); ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(-48, 0, a1, b1, 0, 0, Math.PI * 2); ctx.stroke();
+
+    // Dark companion orbit (subtle violet dashed)
+    ctx.strokeStyle = hexToRgba(COLORS.violet, 0.42); ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.ellipse(21, 0, a2, b2, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center of mass cross
+    ctx.strokeStyle = "rgba(148,163,184,0.65)"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -9); ctx.lineTo(0, 9); ctx.stroke();
+
+    // Positions opposite across CoM
+    const sx = -48 + a1 * Math.cos(ang), sy = b1 * Math.sin(ang);
+    const dx = 21 - a2 * Math.cos(ang), dy = -b2 * Math.sin(ang);
+
+    // Subtle gravity tether
+    ctx.strokeStyle = "rgba(167, 139, 250, 0.30)"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(dx, dy); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Gaia astrometric transit measurement pings along visible star path
+    for (let k = 0; k < 10; k++) {
+      const ka = (k / 10) * Math.PI * 2;
+      const kx = -48 + a1 * Math.cos(ka), ky = b1 * Math.sin(ka);
+      ctx.fillStyle = hexToRgba(COLORS.gold, 0.65);
+      ctx.beginPath(); ctx.arc(kx, ky, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
+
+    drawBlackHole(ctx, dx, dy, 17, COLORS.violet, lt);
+    drawGlowStar(ctx, sx, sy, 13.5, "#FFFBEB", "#38BDF8", 0.72);
+    ctx.restore();
+
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "center";
+    ctx.fillText("Visible Star Wobbles Across the Sky (α₀)", 1455, 695);
+    ctx.font = `600 15.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.violet;
+    ctx.fillText("Invisible Dark Companion (M₂ ≥ 1.38 M☉)", 1455, 728);
+
+    // Left hero title
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.25));
+    ctx.save(); ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 · ASTROMETRIC COMPACT OBJECTS", {
+      bg: hexToRgba(COLORS.violet, 0.14), border: hexToRgba(COLORS.violet, 0.5), color: COLORS.violet,
+      font: `700 16px ${FONT_MONO}`, h: 36,
+    });
+    ctx.font = `800 60px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Hunting Invisible", 80, 236);
+    ctx.fillText("Black Holes &", 80, 306);
+    ctx.fillStyle = COLORS.violet;
+    ctx.fillText("Neutron Stars", 80, 376);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.95, 2.1));
+    ctx.save(); ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "A systematic search through 9,227 high-mass-function Gaia DR4 astrometric orbits yields 103 vetted Tier-1 dark-companion systems — blindly recovering 12 black holes and 5 neutron stars, plus 86 uncatalogued candidates.",
+      80, 472, 885,
+      { size: 23.5, color: COLORS.inkSoft, lineHeight: 1.45 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= p3;
+    drawGlassCard(ctx, 80, 658, 955, 192, { accent: COLORS.cyan, accentSide: "left", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("How Do You Spot a Dead Star That Emits Zero Light?", 114, 684);
+    drawWrappedText(
+      ctx,
+      "Most dormant neutron stars and stellar black holes don't accrete matter or shine in X-rays — making them completely invisible to telescopes.",
+      114, 724, 892,
+      { size: 19.5, color: COLORS.inkSoft, lineHeight: 1.4 }
+    );
+    drawWrappedText(
+      ctx,
+      "Gaia DR4 tracks the tiny elliptical sky wobble (α₀) of the visible companion, weighing the unseen partner directly via Kepler's Third Law!",
+      114, 788, 892,
+      { size: 19.5, color: COLORS.cyan, weight: "600", lineHeight: 1.4 }
+    );
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:26", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (11 - 26s): The Photocentre Trap & 6-Step Vetting Gauntlet ----------
+  function drawAct2(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 11.0;
+
+    drawSceneHeading(
+      ctx,
+      "The Photocentre Trap & Six-Stage Vetting Gauntlet",
+      "Ruling out ordinary luminous stars and twin pairs before claiming a dark companion",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT: Photocentre Dilution Physics Card (x=80..985, y=232..855)
+    const pLeft = easeOutCubic(subP(lt, 0.6, 2.0));
+    ctx.save(); ctx.globalAlpha *= pLeft;
+    drawGlassCard(ctx, 80, 232, 905, 625, { accent: COLORS.cyan, accentSide: "top", r: 18 });
+    ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Bright Companions Can't Fake a Huge Sky Wobble", 114, 260);
+    ctx.font = `500 17px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Self-consistent photocentre test (Shahaf+2019):  a₀ = a_rel · |q/(1+q) − β|", 114, 294);
+
+    // Panel A: Ordinary Luminous Binary (center of light sits near CoM -> tiny wobble!)
+    drawGlassCard(ctx, 114, 340, 837, 224, { r: 14, fill: "rgba(15, 25, 46, 0.84)", accent: COLORS.rose, accentSide: "left", shadow: false });
+    ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose;
+    ctx.fillText("Impostor: Luminous Companion (or Equal-Mass Inner Twin)", 140, 358);
+    const lxA = 365, lyA = 468;
+    const ang = lt * 1.45;
+    // Two glowing stars opposite each other
+    const s1x = lxA + 130 * Math.cos(ang), s1y = lyA + 44 * Math.sin(ang);
+    const s2x = lxA - 105 * Math.cos(ang), s2y = lyA - 36 * Math.sin(ang);
+    // Combined photocentre (tiny orbit!)
+    const pcx = lerp(s1x, s2x, 0.44), pcy = lerp(s1y, s2y, 0.44);
+    ctx.strokeStyle = "rgba(148,163,184,0.28)"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.ellipse(lxA, lyA, 130, 44, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = COLORS.rose; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.ellipse(lxA, lyA, 28, 10, 0, 0, Math.PI * 2); ctx.stroke();
+    drawGlowStar(ctx, s1x, s1y, 10, "#FFFBEB", "#38BDF8", 0.45);
+    drawGlowStar(ctx, s2x, s2y, 8.5, "#FFF7ED", "#F59E0B", 0.4);
+    ctx.fillStyle = COLORS.rose; ctx.beginPath(); ctx.arc(pcx, pcy, 5, 0, Math.PI * 2); ctx.fill();
+    drawWrappedText(
+      ctx,
+      "Both stars emit light, so Gaia's combined center of light (red loop) cancels out and barely wobbles — capping max α₀!",
+      532, 412, 395, { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+
+    // Panel B: True Dark Compact Remnant (photocentre = Star 1 -> FULL wobble!)
+    drawGlassCard(ctx, 114, 590, 837, 238, { r: 14, fill: "rgba(15, 25, 46, 0.84)", accent: COLORS.violet, accentSide: "left", shadow: false });
+    ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.violet;
+    ctx.fillText("Dark Compact Companion (Black Hole / Neutron Star)", 140, 608);
+    const lxB = 365, lyB = 724;
+    const d1x = lxB + 130 * Math.cos(ang), d1y = lyB + 48 * Math.sin(ang);
+    const d2x = lxB - 72 * Math.cos(ang),  d2y = lyB - 26 * Math.sin(ang);
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3.0;
+    ctx.beginPath(); ctx.ellipse(lxB, lyB, 130, 48, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = hexToRgba(COLORS.violet, 0.35); ctx.lineWidth = 1.6; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.ellipse(lxB, lyB, 72, 26, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    drawBlackHole(ctx, d2x, d2y, 12, COLORS.violet, lt);
+    drawGlowStar(ctx, d1x, d1y, 10.5, "#FFFBEB", "#38BDF8", 0.55);
+    drawWrappedText(
+      ctx,
+      "With zero light from the dark remnant (β = 0), Gaia's photocentre traces Star 1's FULL orbit — exceeding the maximum α₀ any single or twin main-sequence star can produce!",
+      532, 656, 395, { size: 17.5, color: COLORS.ink, lineHeight: 1.42 }
+    );
+    ctx.restore();
+
+    // RIGHT: 6-Stage Vetting Funnel from step2_funnel.json (x=1020..1840, y=232..855)
+    drawGlassCard(ctx, 1020, 232, 820, 625, { accent: COLORS.violet, accentSide: "top", r: 18 });
+    ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("End-to-End Gaia DR4 Vetting Funnel", 1054, 260);
+    ctx.font = `500 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Verified column-major correlation order + parallax zero-point bias", 1054, 292);
+
+    const f = data.funnel;
+    const stages = [
+      { n: f.step1_orbits.toLocaleString(), txt: "High-f(M) ≥ 0.45 M☉ Orbital & AstroSpectroSB1 orbits", frac: 1.00, col: COLORS.inkSoft },
+      { n: f["m2_p16>=1.38_and_med>=1.48"].toLocaleString(), txt: "12,000 correlated draws: M₂,₁₆% ≥ 1.38 & M₂,₅₀% ≥ 1.48 M☉", frac: 0.90, col: COLORS.blue },
+      { n: f["+quality"].toLocaleString(), txt: "Astrometric quality (sig ≥ 15, tuwe ≤ 1.2, IPD, RVS clean)", frac: 0.78, col: COLORS.cyan },
+      { n: f["+single_luminous_companion_excluded"].toLocaleString(), txt: "Single luminous companion ruled out (photocentre test)", frac: 0.72, col: COLORS.teal },
+      { n: f["+isolated_5arcsec_dG>=4"].toLocaleString(), txt: "5″ sky isolation (no neighbor < 4 mag fainter) → Tier 1 + 2", frac: 0.74, col: COLORS.gold },
+      { n: String(f.tier1), txt: "Tier-1 MS/WD hosts: full orbit, twin & subluminous sdB cut", frac: 0.68, col: COLORS.violet },
+    ];
+    stages.forEach((st, idx) => {
+      const sp = easeOutCubic(subP(lt, 1.8 + idx * 0.95, 2.9 + idx * 0.95));
+      if (sp <= 0) return;
+      const sy = 338 + idx * 82;
+      ctx.save(); ctx.globalAlpha *= sp;
+      const maxW = 752;
+      const bw = maxW * st.frac;
+      const bx = 1054 + (maxW - bw) / 2;
+      drawGlassCard(ctx, bx, sy, bw, 66, { r: 10, fill: "rgba(15, 25, 46, 0.90)", accent: st.col, accentSide: "left", shadow: false });
+      ctx.font = `800 24px ${FONT_MONO}`; ctx.fillStyle = st.col; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(st.n, bx + 18, sy + 33);
+      const nw = ctx.measureText(st.n).width;
+      drawWrappedText(ctx, st.txt, bx + 30 + nw, sy + 14, bw - nw - 44, { size: 15, color: COLORS.ink, lineHeight: 1.3 });
+      ctx.restore();
+    });
+
+    // Bottom highlight strip
+    const pBot = easeOutCubic(subP(lt, 8.0, 9.4));
+    ctx.save(); ctx.globalAlpha *= pBot;
+    drawGlassCard(ctx, 80, 882, 1760, 88, { fill: "rgba(12, 22, 40, 0.88)", accent: COLORS.gold, accentSide: "left", r: 14 });
+    drawRichLine(ctx, [
+      { b: "Why Tier 2 has 1,067 systems: ", color: COLORS.gold },
+      "1,029 evolved giants (uncertain masses) + 38 inner-twin, partial-orbit (>2,010 d), or subluminous hot-subdwarf hosts (5 > 1.4 mag below MS).",
+    ], 116, 934, { size: 20, color: COLORS.inkSoft });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (26 - 44s): Period vs M2 Landscape + Blind Validation (REAL DATA) ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 26.0;
+    const pm = data.pm_data;
+
+    drawSceneHeading(
+      ctx,
+      "Blind Validation: 12 Black Holes, 5 Neutron Stars & 86 New Candidates",
+      "Real orbital period vs. dark-companion mass across all 1,170 vetted Gaia DR4 systems",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 175, y: 295, w: 1055, h: 525 };
+    const xLogMin = Math.log10(1.8), xLogMax = Math.log10(7000);
+    const yLogMin = Math.log10(1.0), yLogMax = Math.log10(45.0);
+    const xMap = (p) => rect.x + ((Math.log10(Math.max(1.8, p)) - xLogMin) / (xLogMax - xLogMin)) * rect.w;
+    const yMap = (m) => rect.y + rect.h - ((Math.log10(Math.max(1.0, m)) - yLogMin) / (yLogMax - yLogMin)) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [10, 100, 1000].map((v) => ({ v, label: `${v} d` })),
+      yTicks: [1, 2, 5, 10, 20, 40].map((v) => ({ v, label: `${v}` })),
+      xMap,
+      yMap,
+      title: "Period–Mass Landscape of Dark-Companion Candidates",
+      xLabelParts: ["Orbital Period  ", { i: "P" }, { sub: "orb" }, " (days)"],
+      yLabelParts: ["Dark Companion Mass  ", { i: "M" }, { sub: "2" }, " (M☉)"],
+      cardPad: { l: 95, r: 28, t: 54, b: 80 },
+    });
+
+    // Mass-regime bands (1.38 Chandrasekhar & 2.15 NS ceiling)
+    const y138 = yMap(1.38), y215 = yMap(2.15);
+    ctx.save();
+    ctx.fillStyle = "rgba(56, 189, 248, 0.06)";
+    ctx.fillRect(rect.x, y215, rect.w, y138 - y215);
+    ctx.strokeStyle = "rgba(148,163,184,0.48)"; ctx.setLineDash([7, 6]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rect.x, y138); ctx.lineTo(rect.x + rect.w, y138); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(rect.x, y215); ctx.lineTo(rect.x + rect.w, y215); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 14.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "left";
+    ctx.fillText("1.38 M☉ (Chandrasekhar limit)", rect.x + 14, y138 - 8);
+    ctx.fillText("2.15 M☉ (NS / mass-gap boundary)", rect.x + 14, y215 - 8);
+
+    // 1. Tier-2 gray cloud (t=0.8..2.6s)
+    const pT2 = easeOutCubic(subP(lt, 0.8, 2.6));
+    if (pT2 > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pT2 * 0.42;
+      ctx.fillStyle = "#94A3B8";
+      pm.t2.forEach(([p, m]) => {
+        ctx.beginPath(); ctx.arc(xMap(p), yMap(m), 3.1, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // 2. DPAC 26 BH benchmark open squares (t=2.4..4.2s)
+    const pBhBench = easeOutCubic(subP(lt, 2.4, 4.2));
+    if (pBhBench > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pBhBench;
+      ctx.strokeStyle = COLORS.inkSoft; ctx.lineWidth = 2;
+      pm.bh_bench.forEach(([p, m, lo, hi]) => {
+        const px = xMap(p), py = yMap(m);
+        ctx.strokeStyle = "rgba(203,213,225,0.45)"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(px, yMap(lo)); ctx.lineTo(px, yMap(hi)); ctx.stroke();
+        ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 2;
+        ctx.strokeRect(px - 6, py - 6, 12, 12);
+      });
+      ctx.restore();
+    }
+
+    // 3. Blindly recovered 12 DPAC Black Holes (glowing gold diamonds, t=4.2..6.2s)
+    const pBhRec = easeOutCubic(subP(lt, 4.2, 6.0));
+    if (pBhRec > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pBhRec;
+      pm.t1_bh.forEach(([p, m, lo, hi]) => {
+        const px = xMap(p), py = yMap(m);
+        ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, yMap(lo)); ctx.lineTo(px, yMap(hi)); ctx.stroke();
+        ctx.fillStyle = COLORS.amber;
+        ctx.beginPath(); ctx.moveTo(px, py - 9); ctx.lineTo(px + 9, py); ctx.lineTo(px, py + 9); ctx.lineTo(px - 9, py); ctx.closePath();
+        ctx.fill(); ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 4. Blindly recovered 5 El-Badry+24 Neutron Stars (emerald triangles, t=5.6..7.2s)
+    const pNs = easeOutCubic(subP(lt, 5.6, 7.2));
+    if (pNs > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pNs;
+      pm.t1_eb.forEach(([p, m, lo, hi]) => {
+        const px = xMap(p), py = yMap(m);
+        ctx.strokeStyle = COLORS.emerald; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px, yMap(lo)); ctx.lineTo(px, yMap(hi)); ctx.stroke();
+        ctx.fillStyle = COLORS.emerald;
+        ctx.beginPath(); ctx.moveTo(px, py - 9.5); ctx.lineTo(px + 8.5, py + 7); ctx.lineTo(px - 8.5, py + 7); ctx.closePath();
+        ctx.fill(); ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 5. 86 uncatalogued Tier-1 candidates (bright cyan dots, t=7.0..9.2s)
+    const pNew = easeOutCubic(subP(lt, 7.0, 9.2));
+    if (pNew > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pNew;
+      pm.t1_new.forEach(([p, m, lo, hi]) => {
+        const px = xMap(p), py = yMap(m);
+        ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.55); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px, yMap(lo)); ctx.lineTo(px, yMap(hi)); ctx.stroke();
+        ctx.fillStyle = COLORS.cyan;
+        ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.2; ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // Legend top-left inside plot
+    drawGlassCard(ctx, rect.x + 16, rect.y + 16, 392, 152, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const leg = [
+      { sym: "d", col: COLORS.amber, txt: "Tier-1 DPAC BH recoveries (12)" },
+      { sym: "sq", col: COLORS.ink, txt: "DPAC DR4 BH benchmark (26)" },
+      { sym: "tri", col: COLORS.emerald, txt: "Tier-1 El-Badry+24 NS recoveries (5)" },
+      { sym: "o", col: COLORS.cyan, txt: "Tier-1 uncatalogued candidates (86)" },
+      { sym: "sm", col: "#94A3B8", txt: "Tier-2 evolved / other (1,067)" },
+    ];
+    leg.forEach((l, i) => {
+      const ly = rect.y + 36 + i * 27;
+      const lx = rect.x + 38;
+      ctx.fillStyle = l.col; ctx.strokeStyle = l.col; ctx.lineWidth = 2;
+      if (l.sym === "d") { ctx.beginPath(); ctx.moveTo(lx, ly - 6.5); ctx.lineTo(lx + 6.5, ly); ctx.lineTo(lx, ly + 6.5); ctx.lineTo(lx - 6.5, ly); ctx.closePath(); ctx.fill(); }
+      else if (l.sym === "sq") { ctx.strokeRect(lx - 5.5, ly - 5.5, 11, 11); }
+      else if (l.sym === "tri") { ctx.beginPath(); ctx.moveTo(lx, ly - 6.5); ctx.lineTo(lx + 6.5, ly + 5); ctx.lineTo(lx - 6.5, ly + 5); ctx.closePath(); ctx.fill(); }
+      else if (l.sym === "o") { ctx.beginPath(); ctx.arc(lx, ly, 5.5, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(lx, ly, 4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(l.txt, lx + 18, ly);
+    });
+    ctx.restore();
+
+    // Right side validation KPI cards
+    drawStatCard(ctx, 1275, 240, 565, 180, {
+      value: "12 BHs  +  5 NSs",
+      label: "Blindly recovered in Tier 1",
+      sub: "Zero literature tuning — validates the entire pipeline!",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 4.4, 6.0)),
+    });
+    drawStatCard(ctx, 1275, 444, 565, 180, {
+      value: "86 New Candidates",
+      label: "Uncatalogued Tier-1 dark-companion systems",
+      sub: "Median M₂ = 1.67 M☉ · max M₂,₁₆% = 2.04 M☉ (none > 2.15 M☉)",
+      color: COLORS.cyan,
+      p: easeOutCubic(subP(lt, 7.2, 8.8)),
+    });
+
+    const pBox = easeOutCubic(subP(lt, 8.6, 10.2));
+    ctx.save(); ctx.globalAlpha *= pBox;
+    drawGlassCard(ctx, 1275, 648, 565, 250, { accent: COLORS.violet, accentSide: "left", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.violet; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Right in the Neutron-Star Mass Regime", 1308, 676);
+    drawWrappedText(
+      ctx,
+      "All 86 uncatalogued Tier-1 candidates cluster between 1.38 and 2.15 M☉ — matching the known neutron-star range (and heavy double-WD / compact-triple territory).",
+      1308, 714, 505, { size: 18, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Next: we zoom in on two flagship Tier-1 case studies that showcase both exciting finds and honest vetting.",
+      1308, 814, 505, { size: 18, color: COLORS.ink, weight: "600", lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (44 - 59s): Host CMD & WDJ1039+1739 Sky Orbit (REAL DATA) ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 44.0;
+    const cmd = data.cmd;
+    const wd = data.wd_orbit;
+
+    drawSceneHeading(
+      ctx,
+      "Host Selection & Flagship White Dwarf WDJ1039+1739",
+      "Clean CMD cuts isolate main-sequence & white-dwarf hosts — including a 719-day white dwarf orbit",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT CHART: Dereddened Host CMD (x=165..955)
+    const rectL = { x: 165, y: 295, w: 785, h: 525 };
+    const xMapL = (c) => rectL.x + ((c + 0.55) / (2.35 + 0.55)) * rectL.w;
+    const yMapL = (mg) => rectL.y + ((mg + 2.5) / (14.4 + 2.5)) * rectL.h; // brighter at top!
+
+    drawChartFrame(ctx, rectL, {
+      xTicks: [-0.5, 0.0, 0.5, 1.0, 1.5, 2.0].map((v) => ({ v, label: v.toFixed(1) })),
+      yTicks: [-2, 0, 2, 4, 6, 8, 10, 12, 14].map((v) => ({ v, label: String(v) })),
+      xMap: xMapL,
+      yMap: yMapL,
+      title: "Dereddened Host Color–Magnitude Diagram (CMD)",
+      xLabelParts: ["Dereddened Color  (", { i: "G" }, { sub: "BP" }, " − ", { i: "G" }, { sub: "RP" }, ")", { sub: "0" }, " (mag)"],
+      yLabelParts: ["Absolute Magnitude  ", { i: "M" }, { sub: "G,0" }, " (mag)"],
+      cardPad: { l: 85, r: 22, t: 54, b: 80 },
+    });
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rectL.x, rectL.y, rectL.w, rectL.h); ctx.clip();
+
+    // Evolved Tier-2 cloud & other Tier-2
+    const pCmd = easeOutCubic(subP(lt, 0.7, 3.0));
+    ctx.globalAlpha *= pCmd;
+    ctx.fillStyle = "rgba(148, 163, 184, 0.36)";
+    cmd.evolved.forEach(([c, mg]) => { ctx.beginPath(); ctx.arc(xMapL(c), yMapL(mg), 3.3, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = "rgba(203, 213, 225, 0.58)";
+    cmd.t2_other.forEach(([c, mg]) => { ctx.beginPath(); ctx.arc(xMapL(c), yMapL(mg), 4.0, 0, Math.PI * 2); ctx.fill(); });
+
+    // Pecaut & Mamajek MS curve + Evolved (-1 mag) & Subluminous (+1.4 mag) cuts
+    const drawPmLine = (dy, col, dash, lw) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      cmd.pm_curve.forEach(([c, mg], i) => {
+        const px = xMapL(c), py = yMapL(mg + dy);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+    drawPmLine(0, COLORS.inkSoft, null, 2.2);
+    drawPmLine(-1.0, COLORS.gold, [7, 5], 1.8);
+    drawPmLine(1.4, COLORS.rose, [3, 5], 1.8);
+
+    // Tier-1 MS/WD hosts
+    ctx.fillStyle = COLORS.cyan;
+    cmd.t1.forEach(([c, mg]) => { ctx.beginPath(); ctx.arc(xMapL(c), yMapL(mg), 5.2, 0, Math.PI * 2); ctx.fill(); });
+
+    // Spotlight on WDJ1039+1739 & 6129796948571405824
+    const wx = xMapL(cmd.wd[0]), wy = yMapL(cmd.wd[1]);
+    const pulse = 11 + 4 * Math.sin(lt * 4.5);
+    ctx.strokeStyle = hexToRgba(COLORS.amber, 0.65); ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(wx, wy, pulse, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = COLORS.amber; ctx.beginPath(); ctx.arc(wx, wy, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+
+    const rx = xMapL(cmd.rv_host[0]), ry = yMapL(cmd.rv_host[1]);
+    ctx.fillStyle = COLORS.emerald; ctx.beginPath(); ctx.arc(rx, ry, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // Clean labels inside CMD
+    ctx.font = `700 15px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "right";
+    ctx.fillText("WDJ1039+1739", wx - 16, wy + 5);
+    ctx.font = `600 13.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("(White Dwarf)", wx - 16, wy + 23);
+
+    // Clean leader line + label for 6129796948571405824 in open CMD space
+    const rxLbl = xMapL(1.25), ryLbl = yMapL(3.7);
+    ctx.strokeStyle = hexToRgba(COLORS.emerald, 0.75); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(rx + 8, ry); ctx.lineTo(rxLbl - 6, ryLbl); ctx.stroke();
+    ctx.font = `700 14.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.emerald; ctx.textAlign = "left";
+    ctx.fillText("6129796948571405824", rxLbl, ryLbl + 5);
+
+    ctx.font = `600 14px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "right";
+    ctx.fillText("Evolved cut (MS − 1 mag)", rectL.x + rectL.w - 14, yMapL(6.0));
+    ctx.fillStyle = COLORS.rose;
+    ctx.fillText("Subluminous sdB cut (MS + 1.4)", rectL.x + rectL.w - 14, yMapL(12.2));
+    ctx.restore();
+
+    // RIGHT PANEL: Real WDJ1039+1739 Photocentre Sky Orbit (x=1010..1840)
+    const rectR = { x: 1085, y: 295, w: 725, h: 350 };
+    // Preserve equal aspect ratio on sky (x in [-13.5, 13.5] mas, y in [-6.5, 6.5] mas)
+    const xMapR = (dx) => rectR.x + ((dx + 13.5) / 27.0) * rectR.w;
+    const yMapR = (dy) => rectR.y + rectR.h - ((dy + 6.5) / 13.0) * rectR.h;
+
+    drawChartFrame(ctx, rectR, {
+      xTicks: [-10, -5, 0, 5, 10].map((v) => ({ v, label: String(v) })),
+      yTicks: [-4, -2, 0, 2, 4].map((v) => ({ v, label: String(v) })),
+      xMap: xMapR,
+      yMap: yMapR,
+      title: "WDJ1039+1739 Real Sky Photocentre Orbit (P = 719 d)",
+      xLabelParts: ["Δα* (mas)"],
+      yLabelParts: ["Δδ (mas)"],
+      cardPad: { l: 82, r: 28, t: 54, b: 64 },
+    });
+
+    ctx.save();
+    // 1. 48 covariance orbit draws (translucent sky-blue uncertainty ribbon)
+    const pCov = easeOutCubic(subP(lt, 2.0, 4.2));
+    if (pCov > 0.01) {
+      ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.20 * pCov); ctx.lineWidth = 1.1;
+      wd.cov.forEach((orb) => {
+        ctx.beginPath();
+        orb.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(xMapR(x), yMapR(y)); else ctx.lineTo(xMapR(x), yMapR(y));
+        });
+        ctx.stroke();
+      });
+    }
+
+    // 2. Best-fit ellipse
+    const pBest = easeOutCubic(subP(lt, 3.0, 5.2));
+    if (pBest > 0.01) {
+      const nPts = Math.floor(wd.best.length * pBest);
+      ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      for (let i = 0; i < nPts; i++) {
+        const [x, y] = wd.best[i];
+        if (i === 0) ctx.moveTo(xMapR(x), yMapR(y)); else ctx.lineTo(xMapR(x), yMapR(y));
+      }
+      ctx.stroke();
+    }
+
+    // 3. 73 Gaia transits populating around the orbit
+    const pTr = easeOutCubic(subP(lt, 4.4, 7.6));
+    if (pTr > 0.01) {
+      const nTr = Math.floor(wd.transits.length * pTr);
+      for (let i = 0; i < nTr; i++) {
+        const [x, y] = wd.transits[i];
+        ctx.fillStyle = COLORS.amber;
+        ctx.beginPath(); ctx.arc(xMapR(x), yMapR(y), 4.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Moving glowing white dwarf tracing the exact orbit
+    const phaseLive = (((lt * 0.24) % 1) + 1) % 1;
+    const idxLive = Math.floor(phaseLive * (wd.best.length - 1));
+    const [lx, ly] = wd.best[idxLive];
+    drawGlowStar(ctx, xMapR(lx), yMapR(ly), 6.5, "#FFFFFF", COLORS.cyan, 0.6);
+
+    ctx.font = `600 14.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "right";
+    ctx.fillText("73 Gaia transits · a₀ = 10.56 mas", rectR.x + rectR.w - 14, rectR.y + rectR.h - 16);
+    ctx.restore();
+
+    // Bottom-right WDJ1039 physics card (x=1003..1840, y=724..904)
+    const pWdCard = easeOutCubic(subP(lt, 5.2, 6.8));
+    ctx.save(); ctx.globalAlpha *= pWdCard;
+    drawGlassCard(ctx, 1003, 724, 837, 174, { accent: COLORS.amber, accentSide: "left", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Case Study 1: WDJ1039+1739 (Gaia DR4 3985781052856829440)", 1036, 748);
+    drawRichLine(ctx, [
+      "10-band Montreal DA fit (", { b: "T", color: COLORS.cyan }, { sub: "eff", color: COLORS.cyan },
+      { b: " = 6,293 ± 60 K", color: COLORS.cyan }, ") → ",
+      { b: "M", color: COLORS.amber }, { sub: "2", color: COLORS.amber }, { b: " = 1.58 (+0.20/−0.17) M☉", color: COLORS.amber }, ".",
+    ], 1036, 804, { size: 17.5, color: COLORS.ink });
+    drawWrappedText(
+      ctx,
+      "89% probability > 1.38 M☉ — rising to 2.39 M☉ if the visible white dwarf is an unresolved inner double white dwarf (concurrent Zenodo 10.5281/zenodo.24807017).",
+      1036, 832, 775, { size: 17, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (59 - 75s): Honest Vetting — Catching an Impostor Triple in Epoch RVs (REAL DATA) ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 59.0;
+    const rvc = data.rv_case;
+
+    drawSceneHeading(
+      ctx,
+      "Honest Vetting: Catching an Impostor Triple in Epoch RVs",
+      "Case Study 2 (6129796948571405824) shows why astrometry alone never proves a single compact remnant",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 175, y: 295, w: 1055, h: 525 };
+    const xMap = (ph) => rect.x + ph * rect.w;
+    const yMap = (rv) => rect.y + rect.h - ((rv + 12) / (82 + 12)) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [0, 0.2, 0.4, 0.6, 0.8, 1.0].map((v) => ({ v, label: v.toFixed(1) })),
+      yTicks: [0, 20, 40, 60, 80].map((v) => ({ v, label: String(v) })),
+      xMap,
+      yMap,
+      title: "33 Gaia DR4 Epoch Radial Velocities of 6129796948571405824 (P = 1,958 d, e = 0.77)",
+      xLabelParts: ["Orbital Phase from Periastron  ", { i: "T" }, { sub: "0" }],
+      yLabelParts: ["Radial Velocity  (km s", { sup: "−1" }, ")"],
+      cardPad: { l: 95, r: 28, t: 54, b: 80 },
+    });
+
+    ctx.save();
+    // 1. Ephemeris-locked Keplerian RV curve (t=0.8..3.4s)
+    const pCurv = easeOutCubic(subP(lt, 0.8, 3.4));
+    if (pCurv > 0.01) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w * pCurv, rect.h); ctx.clip();
+      ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      rvc.curve.forEach(([ph, rv], i) => {
+        if (i === 0) ctx.moveTo(xMap(ph), yMap(rv)); else ctx.lineTo(xMap(ph), yMap(rv));
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. 33 real Gaia epoch RV points + error bars (t=2.8..5.6s)
+    const pPts = easeOutCubic(subP(lt, 2.8, 5.4));
+    const [j0, j1] = rvc.jump_pair;
+    if (pPts > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pPts;
+      rvc.points.forEach(([ph, rv, err], idx) => {
+        const px = xMap(ph), py = yMap(rv);
+        const isJump = idx === j0 || idx === j1;
+        ctx.strokeStyle = isJump ? COLORS.rose : hexToRgba(COLORS.blue, 0.72);
+        ctx.lineWidth = isJump ? 2.4 : 1.7;
+        ctx.beginPath(); ctx.moveTo(px, yMap(rv - err)); ctx.lineTo(px, yMap(rv + err)); ctx.stroke();
+        ctx.fillStyle = isJump ? COLORS.rose : COLORS.blue;
+        ctx.beginPath(); ctx.arc(px, py, isJump ? 7.5 : 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.4; ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // 3. Dramatic Spotlight on the 53.7 km/s jump in 1.8 hours! (t=5.8..8.2s)
+    const pJump = easeOutCubic(subP(lt, 5.8, 7.6));
+    if (pJump > 0.01) {
+      const p0 = rvc.points[j0], p1 = rvc.points[j1];
+      const x0 = xMap(p0[0]), y0 = yMap(p0[1]);
+      const x1 = xMap(p1[0]), y1 = yMap(p1[1]);
+      const midX = (x0 + x1) / 2, midY = (y0 + y1) / 2;
+
+      ctx.save(); ctx.globalAlpha *= pJump;
+      // Glowing red vertical bracket/arrow between the two transits 1.8 hr apart
+      drawArrow(ctx, x0 + 18, y0, x1 + 18, y1, COLORS.rose, 3.4, 12);
+      const pulse = 13 + 4 * Math.sin(lt * 5.0);
+      ctx.strokeStyle = COLORS.rose; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(x0, y0, pulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x1, y1, pulse, 0, Math.PI * 2); ctx.stroke();
+
+      // Callout box inside upper-center clear region
+      drawGlassCard(ctx, midX + 36, Math.min(y0, y1) - 18, 355, 84, { r: 10, fill: "rgba(25, 10, 20, 0.94)", accent: COLORS.rose, accentSide: "left", shadow: false });
+      ctx.font = `800 19px ${FONT_MONO}`; ctx.fillStyle = COLORS.rose; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(`ΔRV = ${rvc.jump_drv_kms} km/s in ${rvc.jump_dt_hr} hr!`, midX + 56, Math.min(y0, y1) - 4);
+      ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText("3.8σ jump → fast inner binary (triple)!", midX + 56, Math.min(y0, y1) + 28);
+      ctx.restore();
+    }
+
+    // Legend top-left
+    drawGlassCard(ctx, rect.x + 16, rect.y + 16, 465, 76, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(rect.x + 34, rect.y + 39); ctx.lineTo(rect.x + 68, rect.y + 39); ctx.stroke();
+    ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("Locked Keplerian fit (|K₁| = 16.5 vs 19.3 pred.; ΔBIC = 18)", rect.x + 80, rect.y + 39);
+    ctx.fillStyle = COLORS.blue; ctx.beginPath(); ctx.arc(rect.x + 51, rect.y + 68, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("33 raw Gaia epoch RVs (red = 1.8 hr jump pair)", rect.x + 80, rect.y + 68);
+    ctx.restore();
+
+    // Right column: Scientific Lesson & Follow-Up Priority
+    drawStatCard(ctx, 1275, 240, 565, 180, {
+      value: "53.7 km/s · 1.8 h",
+      label: "Sudden RV jump exposes inner binary",
+      sub: "Matches 1,958 d orbit at ΔBIC = 18 — yet hides a fast triple!",
+      color: COLORS.rose,
+      p: easeOutCubic(subP(lt, 5.8, 7.2)),
+    });
+
+    const pLess = easeOutCubic(subP(lt, 7.2, 8.8));
+    ctx.save(); ctx.globalAlpha *= pLess;
+    drawGlassCard(ctx, 1275, 446, 565, 452, { accent: COLORS.violet, accentSide: "top", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Follow-Up Spectroscopy Is Essential", 1308, 474);
+
+    const pts = [
+      { t: "1. Compact Inner Pairs Slip Past Photocentre Cuts", b: "An unresolved pair of two faint white dwarfs (or a tight triple) can have total mass ~1.6 M☉ while emitting almost no extra light.", col: COLORS.amber },
+      { t: "2. Sparse Gaia Epoch RVs", b: "Only a small fraction of the 86 new Tier-1 candidates currently have multi-epoch Gaia RVS curves (5556237944880786816's 11 RVs are also inconclusive).", col: COLORS.cyan },
+      { t: "3. Actionable Target List", b: "All 86 uncatalogued Tier-1 systems are released with full ephemerides as prioritized ground-based RV targets.", col: COLORS.emerald },
+    ];
+    pts.forEach((pt, idx) => {
+      const py = 524 + idx * 120;
+      ctx.font = `700 17.5px ${FONT_SANS}`; ctx.fillStyle = pt.col;
+      ctx.fillText(pt.t, 1308, py);
+      drawWrappedText(ctx, pt.b, 1308, py + 26, 505, { size: 16.5, color: COLORS.inkSoft, lineHeight: 1.38 });
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (75 - 86s): Verdict & Caveats ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 75.0;
+
+    drawSceneHeading(
+      ctx,
+      "Takeaway: 103 Vetted Dark-Companion Systems in Gaia DR4",
+      "Blindly recovers 12 black holes & 5 neutron stars, releasing 86 new targets for spectroscopic follow-up",
+      COLORS.violet,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    drawStatCard(ctx, 80, 250, 560, 190, {
+      value: "9,227 → 103",
+      label: "Tier-1 MS & white-dwarf hosts",
+      sub: "Verified covariance order, CMD, twin, & 5″ isolation cuts",
+      color: COLORS.violet,
+      p: easeOutCubic(subP(lt, 0.6, 1.8)),
+    });
+    drawStatCard(ctx, 680, 250, 560, 190, {
+      value: "12 BHs + 5 NSs",
+      label: "Blind literature benchmark recoveries",
+      sub: "12 DPAC DR4 black holes + 5 El-Badry+24 neutron stars",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 1.1, 2.3)),
+    });
+    drawStatCard(ctx, 1280, 250, 560, 190, {
+      value: "86 New Targets",
+      label: "Uncatalogued Tier-1 candidates",
+      sub: "Median M₂ = 1.67 M☉ (max M₂,₁₆% = 2.04 M☉) · incl. WDJ1039",
+      color: COLORS.cyan,
+      p: easeOutCubic(subP(lt, 1.6, 2.8)),
+    });
+
+    const pCav = easeOutCubic(subP(lt, 2.4, 3.8));
+    ctx.save(); ctx.globalAlpha *= pCav;
+    drawGlassCard(ctx, 80, 482, 1760, 250, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Important Caveats & Scope", 118, 512);
+    const caveats = [
+      "•  Astrometric photocentre tests cannot exclude unresolved compact inner pairs (double WDs) or triples (like 6129796948571405824's 53.7 km/s 1.8-hr jump).",
+      "•  All 86 uncatalogued Tier-1 systems therefore remain candidates requiring ground-based spectroscopic radial-velocity confirmation.",
+      "•  Exploratory, unreviewed analysis built on public ESA Gaia DR4 catalogs and Montreal White Dwarf cooling models — not submitted or peer-reviewed.",
+    ];
+    caveats.forEach((c, idx) => {
+      drawWrappedText(ctx, c, 118, 556 + idx * 54, 1680, { size: 20, color: COLORS.inkSoft, lineHeight: 1.35 });
+    });
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 3.4, 4.8));
+    ctx.save(); ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.violet, accentSide: "top", r: 16 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
+    ctx.fillText("Full Paper, 1,170-Candidate Catalog, Epoch RVs & Code", 118, 806);
+    ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.violet;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-dark-companions/", 118, 850);
+    ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4", 1804, 852);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 404);
+
+    const a1 = sceneAlpha(t, 0, 11.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 10.9, 26.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 25.9, 44.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 43.9, 59.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 58.9, 75.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 74.9, 86.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0 && data) drawAct2(t, a2, data);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 · DARK COMPANIONS",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

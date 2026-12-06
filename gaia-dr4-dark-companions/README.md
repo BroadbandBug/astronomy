@@ -4,7 +4,13 @@
 
 **Author:** BroadbandBug · **Data:** ESA *Gaia* DR4 (`nss_two_body_orbit`, `all_source_astrometry`, `all_source_photometry`, `gaia_source`, `all_source_rvs`, `nss_masses`, `dr3_neighbourhood`, `bh_two_body_orbit`)
 
-**Key outputs:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Candidate Catalog (CSV)](./catalogs/gaia_dr4_vetted_candidates.csv) · [Epoch RV Verification (CSV)](./catalogs/epoch_rv_verification.csv)
+**Key outputs:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Explainer Video (MP4)](./video/explainer.mp4) · [Candidate Catalog (CSV)](./catalogs/gaia_dr4_vetted_candidates.csv) · [Epoch RV Verification (CSV)](./catalogs/epoch_rv_verification.csv)
+
+## Explainer Video
+
+[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4)*
 
 ## Results
 
@@ -40,7 +46,7 @@ python src/step5_reproduce_rnaas_figure.py
 python ../tools/rnaas_check_and_compile.py paper
 ```
 
-To rebuild the catalog from scratch via ESA *Gaia* DR4 TAP, run `step1_mine_gaiadr4.py`, `step2_vet_and_filter.py`, and `step2b_literature_flags.py` first.
+To rebuild the catalog from scratch via ESA *Gaia* DR4 TAP, run `step1_mine_gaiadr4.py`, `step2_vet_and_filter.py`, and `step2b_literature_flags.py` first. To regenerate [`video/explainer.mp4`](./video/explainer.mp4) and [`video/poster.png`](./video/poster.png), run `python ../tools/explainers/render_explainers.py --project dark_companions`.
 
 ## License & Attribution
 

@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic, easeInOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawRichLine, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawBlackHole,
+    drawArrow, drawStatCard, drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 86.0;
+  const ACCENT = COLORS.amber;
+  const CHAPTERS = [
+    { t0: 0,  t1: 11, short: "01 Hidden AGNs", label: "Supermassive Black Holes in Disguise" },
+    { t0: 11, t1: 26, short: "02 Dusty Torus", label: "Peering Through Cosmic Dust in Near-IR" },
+    { t0: 26, t1: 44, short: "03 Real Spectra", label: "Euclid NISP 1D Spectra & Deblending" },
+    { t0: 44, t1: 60, short: "04 Diagnostic",  label: "The Near-IR AGN Diagnostic Plane" },
+    { t0: 60, t1: 75, short: "05 X-Ray Split", label: "Mid-IR Dust & eRASS1 X-Ray Obscuration" },
+    { t0: 75, t1: 86, short: "06 Verdict",     label: "Verdict & Caveats" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  // Helper: Draw a stylized cross-section AGN with black hole, glowing accretion core, jets, and dusty torus
+  function drawObscuredAGN(ctx, cx, cy, scale, t) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Ionization cones (bi-conical Narrow Line Region)
+    const coneG1 = ctx.createLinearGradient(0, -18, 0, -230);
+    coneG1.addColorStop(0, "rgba(56, 189, 248, 0.42)");
+    coneG1.addColorStop(0.65, "rgba(251, 146, 60, 0.14)");
+    coneG1.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = coneG1;
+    ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(-140, -225); ctx.lineTo(140, -225); ctx.lineTo(18, -14); ctx.closePath(); ctx.fill();
+
+    const coneG2 = ctx.createLinearGradient(0, 18, 0, 230);
+    coneG2.addColorStop(0, "rgba(56, 189, 248, 0.42)");
+    coneG2.addColorStop(0.65, "rgba(251, 146, 60, 0.14)");
+    coneG2.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = coneG2;
+    ctx.beginPath(); ctx.moveTo(-18, 14); ctx.lineTo(-140, 225); ctx.lineTo(140, 225); ctx.lineTo(18, 14); ctx.closePath(); ctx.fill();
+
+    // Subtle polar radio jets
+    const jetG = ctx.createLinearGradient(0, -240, 0, 240);
+    jetG.addColorStop(0, "rgba(56, 189, 248, 0)");
+    jetG.addColorStop(0.4, "rgba(56, 189, 248, 0.5)");
+    jetG.addColorStop(0.5, "rgba(255, 255, 255, 0.85)");
+    jetG.addColorStop(0.6, "rgba(56, 189, 248, 0.5)");
+    jetG.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.strokeStyle = jetG; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, -235); ctx.lineTo(0, 235); ctx.stroke();
+
+    // Back half of dusty torus
+    const backG = ctx.createRadialGradient(0, 0, 22, 0, 0, 185);
+    backG.addColorStop(0, "rgba(251, 146, 60, 0.72)");
+    backG.addColorStop(0.45, "rgba(154, 52, 18, 0.78)");
+    backG.addColorStop(1, "rgba(67, 20, 7, 0.18)");
+    ctx.fillStyle = backG;
+    ctx.beginPath(); ctx.ellipse(0, 0, 185, 62, 0, Math.PI, Math.PI * 2); ctx.fill();
+
+    // Central SMBH + glowing BLR
+    drawBlackHole(ctx, 0, 0, 19, "#FB923C", t);
+
+    // Front thick dusty torus lobes (warm dark amber clouds)
+    const drawLobe = (lx, ly, rx, ry) => {
+      const lg = ctx.createRadialGradient(lx - rx * 0.2, ly - ry * 0.2, 6, lx, ly, rx);
+      lg.addColorStop(0, "rgba(217, 119, 6, 0.88)");
+      lg.addColorStop(0.55, "rgba(124, 45, 18, 0.94)");
+      lg.addColorStop(1, "rgba(45, 15, 8, 0.92)");
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.ellipse(lx, ly, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(251, 146, 60, 0.35)"; ctx.lineWidth = 1.6; ctx.stroke();
+    };
+    drawLobe(-110, 12, 78, 52);
+    drawLobe(110, 12, 78, 52);
+    // Equatorial dust bridge in front of core
+    const eqG = ctx.createLinearGradient(0, -10, 0, 68);
+    eqG.addColorStop(0, "rgba(180, 83, 9, 0.84)");
+    eqG.addColorStop(0.5, "rgba(92, 32, 14, 0.96)");
+    eqG.addColorStop(1, "rgba(45, 15, 8, 0.92)");
+    ctx.fillStyle = eqG;
+    ctx.beginPath(); ctx.ellipse(0, 26, 156, 38, 0, 0, Math.PI); ctx.fill();
+
+    // Animated escaping Near-IR wave passing through dust (right side)
+    ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let x = 25; x <= 240; x += 4) {
+      const y = 14 + Math.sin((x - t * 68) * 0.14) * 9;
+      if (x === 25) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    drawArrow(ctx, 224, 14, 258, 14, COLORS.amber, 3, 11);
+
+    // Blocked optical/X-ray ray hitting dust (left-equatorial)
+    ctx.strokeStyle = hexToRgba(COLORS.blue, 0.75); ctx.lineWidth = 2.6; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(-105, 8); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = COLORS.rose; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-116, -4); ctx.lineTo(-94, 18);
+    ctx.moveTo(-94, -4); ctx.lineTo(-116, 18);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 11s): Title & The Invisible Quasar Problem ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right side animated dusty-torus AGN graphic
+    drawObscuredAGN(ctx, 1475, 490, 1.12, lt);
+    ctx.font = `700 15.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.blue; ctx.textAlign = "right";
+    ctx.fillText("X-rays & broad optical blocked", 1420, 396);
+    ctx.fillStyle = COLORS.amber; ctx.textAlign = "left";
+    ctx.fillText("Near-IR punches through dust", 1525, 578);
+    ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center";
+    ctx.fillText("He I* λ10833  +  [Fe II] λ12570", 1475, 795);
+
+    // Left hero title
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.25));
+    ctx.save();
+    ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "EUCLID DR1 · NEAR-IR SPECTROSCOPY", {
+      bg: hexToRgba(COLORS.amber, 0.14), border: hexToRgba(COLORS.amber, 0.5), color: COLORS.amber,
+      font: `700 16px ${FONT_MONO}`, h: 36,
+    });
+    ctx.font = `800 60px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Unveiling Obscured", 80, 236);
+    ctx.fillText("Black Holes Missed", 80, 306);
+    ctx.fillStyle = COLORS.amber;
+    ctx.fillText("by Euclid DR1", 80, 376);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.95, 2.1));
+    ctx.save();
+    ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Rescuing 33 hidden active galactic nuclei rated spe_qso_prob ≤ 0.003 from a complete 24,095-galaxy Euclid DR1 census using He I* λ10833 and omitted [Fe II] λ12570 spectroscopy.",
+      80, 472, 875,
+      { size: 24, color: COLORS.inkSoft, lineHeight: 1.45 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save();
+    ctx.globalAlpha *= p3;
+    drawGlassCard(ctx, 80, 650, 1020, 198, { accent: COLORS.rose, accentSide: "left", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Two Blind Spots in Euclid's Automated Pipeline", 114, 676);
+    drawRichLine(ctx, [
+      { b: "1. Classifier miss: ", color: COLORS.rose },
+      "Dusty AGNs lack classic optical quasar shapes, getting ", { b: "spe_qso_prob ≈ 0.000", mono: true, color: COLORS.amber }, ".",
+    ], 114, 732, { size: 18.5, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      { b: "2. Missing shock line: ", color: COLORS.amber },
+      "Euclid's catalog omits ", { b: "[Fe II] λ12570", color: COLORS.amber }, ", a key tracer of AGN X-ray heating & shocks.",
+    ], 114, 774, { size: 18.5, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      "Streaming raw 1D red-grism spectra lets us deblend ", { b: "He I*+Paγ", color: COLORS.cyan }, " and ", { b: "[Fe II]+Paβ", color: COLORS.amber }, " directly!",
+    ], 114, 814, { size: 18.5, color: COLORS.ink });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:26", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (11 - 26s): Dusty Torus Physics & Complete DR1 Census ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 11.0;
+
+    drawSceneHeading(
+      ctx,
+      "Viewing Angle Separates Two Hidden AGN Populations",
+      "Near-IR lines pierce the dusty torus, revealing both X-ray-silent Type 2 and broad Type 1.8/1.9 nuclei",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT: Viewing-angle comparison card (x=80..1080, y=232..792)
+    const pGeo = easeOutCubic(subP(lt, 0.7, 2.0));
+    ctx.save();
+    ctx.globalAlpha *= pGeo;
+    drawGlassCard(ctx, 80, 232, 1005, 560, { r: 18 });
+    drawObscuredAGN(ctx, 515, 515, 0.94, lt);
+
+    // Sightline 1: Edge-on -> Type 2 (bottom-right)
+    drawArrow(ctx, 730, 528, 635, 528, COLORS.amber, 3.2, 11);
+    drawGlassCard(ctx, 742, 434, 314, 182, { r: 12, fill: "rgba(15, 25, 46, 0.92)", accent: COLORS.amber, accentSide: "left", shadow: false });
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Edge-On → Type 2 AGN", 764, 450);
+    drawWrappedText(
+      ctx,
+      "Thick dust blocks soft X-rays (0/11 eRASS1) & broad wings. Near-IR exposes narrow He I* (med 7.17× Paβ) & strong [Fe II] (med 0.69× Paβ).",
+      764, 480, 274,
+      { size: 15.5, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+
+    // Sightline 2: Tilted -> Type 1.8/1.9 (top-right)
+    drawArrow(ctx, 730, 326, 595, 420, COLORS.blue, 3.2, 11);
+    drawGlassCard(ctx, 742, 252, 314, 158, { r: 12, fill: "rgba(15, 25, 46, 0.92)", accent: COLORS.blue, accentSide: "left", shadow: false });
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.blue; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Tilted → Type 1.8 / 1.9", 764, 268);
+    drawWrappedText(
+      ctx,
+      "Grazing view past torus lets soft X-rays escape (9/11 eRASS1) and shows broad He I* wings (1,941–4,028 km/s).",
+      764, 298, 274,
+      { size: 15.5, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+
+    // Label for NLR/Torus on left
+    ctx.font = `700 16px ${FONT_MONO}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left";
+    ctx.fillText("Narrow-Line Region", 112, 306);
+    ctx.font = `500 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Dense He I* + X-ray/shock [Fe II]", 112, 330);
+
+    ctx.font = `700 16px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber;
+    ctx.fillText("Dusty Molecular Torus", 112, 650);
+    ctx.font = `500 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Glows bright in mid-IR (WISE W1−W2)", 112, 674);
+    ctx.restore();
+
+    // RIGHT: Truncation-Free DR1 Funnel (x=1120..1840, y=232..792)
+    drawGlassCard(ctx, 1120, 232, 720, 560, { accent: COLORS.amber, accentSide: "top", r: 18 });
+    ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Truncation-Free Euclid DR1 Census", 1154, 260);
+    ctx.font = `500 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Deep + Wide surveys · 0.255 ≤ z ≤ 0.450 · zero row limits", 1154, 292);
+
+    const steps = [
+      { n: "24,095", desc: "Rank-0 galaxies with [S III] S/N ≥ 10 & Paβ S/N ≥ 4.3", w: 1.00, col: COLORS.inkSoft },
+      { n: "15,257", desc: "Narrow-line non-QSO baseline (99th pct He I*/Paβ = 2.87)", w: 0.84, col: COLORS.cyan },
+      { n: "59",     desc: "Extreme outliers: catalog He I*/Paβ ≥ 5.0 & S/N ≥ 12", w: 0.56, col: COLORS.gold },
+      { n: "33",     desc: "Clean RGS-vetted galaxies (spe_qso_prob ≤ 0.003; 31 at 0.000)", w: 0.62, col: COLORS.amber },
+    ];
+    steps.forEach((st, idx) => {
+      const sp = easeOutCubic(subP(lt, 2.2 + idx * 1.1, 3.4 + idx * 1.1));
+      if (sp <= 0) return;
+      const sy = 342 + idx * 102;
+      ctx.save(); ctx.globalAlpha *= sp;
+      const bw = 652 * st.w;
+      const bx = 1154 + (652 - bw) / 2;
+      drawGlassCard(ctx, bx, sy, bw, 76, { r: 12, fill: "rgba(15, 25, 46, 0.90)", accent: st.col, accentSide: "left", shadow: false });
+      ctx.font = `800 28px ${FONT_MONO}`; ctx.fillStyle = st.col; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(st.n, bx + 20, sy + 38);
+      const numW = ctx.measureText(st.n).width;
+      drawWrappedText(ctx, st.desc, bx + 34 + numW, sy + 16, bw - numW - 50, { size: 15.5, color: COLORS.ink, lineHeight: 1.32 });
+      ctx.restore();
+    });
+
+    // Bottom split pills (14 Type 2, 14 Type 1.8/1.9, 5 Moderate)
+    const pSplit = easeOutCubic(subP(lt, 6.8, 8.2));
+    ctx.save();
+    ctx.globalAlpha *= pSplit;
+    drawGlassCard(ctx, 80, 822, 1760, 146, { fill: "rgba(12, 22, 40, 0.88)", accent: COLORS.emerald, accentSide: "left", r: 16 });
+    ctx.font = `700 20px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Simultaneous Two-Gaussian Deblending (He I*+Paγ and [Fe II]+Paβ) Separates the 33 Galaxies Into:", 116, 846);
+    drawPill(ctx, 116, 892, "14 Narrow Extreme Type 2 Hosts (He I*/Paβ = 4.4–12.3)", { bg: hexToRgba(COLORS.amber, 0.16), border: hexToRgba(COLORS.amber, 0.55), color: COLORS.amber, font: `700 16px ${FONT_SANS}`, h: 42 });
+    drawPill(ctx, 682, 892, "14 Broad Type 1.8/1.9 AGNs (FWHM 1,941–4,028 km/s)", { bg: hexToRgba(COLORS.blue, 0.16), border: hexToRgba(COLORS.blue, 0.55), color: COLORS.blue, font: `700 16px ${FONT_SANS}`, h: 42 });
+    drawPill(ctx, 1236, 892, "5 Moderate Narrow Hosts (3 in eRASS1)", { bg: "rgba(148,163,184,0.14)", border: "rgba(148,163,184,0.45)", color: COLORS.inkSoft, font: `700 16px ${FONT_SANS}`, h: 42 });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (26 - 44s): Real Spike-Cleaned Euclid NISP 1D Spectra (REAL DATA) ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 26.0;
+    const specs = data.spectra; // 5 real spectra
+
+    drawSceneHeading(
+      ctx,
+      "Inside the Real Euclid NISP 1D Spectra",
+      "Towering He I* λ10833 and omitted [Fe II] λ12570 emission vs. the 28-galaxy normal control stack",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1125, h: 545 };
+    const xMap = (wl) => rect.x + ((wl - 8980) / (13120 - 8980)) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 0.5) / 14.5) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [9000, 9500, 10000, 10500, 11000, 11500, 12000, 12500, 13000].map((v) => ({ v, label: String(v) })),
+      yTicks: [0, 3, 6, 9, 12].map((v) => ({ v, label: String(v) })),
+      xMap,
+      yMap,
+      title: "Spike-Cleaned Rest-Frame NISP Spectra (Normalized to Paβ = 1, Offset Vertically)",
+      xLabelParts: ["Rest-Frame Wavelength (Å)"],
+      yLabelParts: ["Continuum-Subtracted Flux (Paβ = 1, offset)"],
+      cardPad: { l: 85, r: 24, t: 54, b: 78 },
+    });
+
+    // Vertical emission-line guides
+    const lines = [
+      { wl: 9071.1, lbl: "[S III]", col: COLORS.inkMuted },
+      { wl: 9533.2, lbl: "[S III]", col: COLORS.inkSoft },
+      { wl: 10833.3, lbl: "He I*", col: COLORS.amber },
+      { wl: 12570.2, lbl: "[Fe II]", col: COLORS.rose },
+      { wl: 12821.6, lbl: "Paβ", col: COLORS.cyan },
+    ];
+    ctx.save();
+    lines.forEach((ln) => {
+      const px = xMap(ln.wl);
+      ctx.strokeStyle = hexToRgba(ln.col, 0.36); ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(px, rect.y); ctx.lineTo(px, rect.y + rect.h); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `700 15px ${FONT_MONO}`; ctx.fillStyle = ln.col; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(ln.lbl, px, rect.y + 8);
+    });
+
+    // Highlight shaded band around omitted [Fe II] 12570!
+    const pFeBand = easeOutCubic(subP(lt, 4.5, 6.0));
+    if (pFeBand > 0) {
+      ctx.fillStyle = hexToRgba(COLORS.rose, 0.10 * pFeBand);
+      ctx.fillRect(xMap(12470), rect.y + 28, xMap(12670) - xMap(12470), rect.h - 28);
+    }
+
+    // Draw 5 real spectra from bottom to top
+    const offsets = [0.0, 2.3, 4.8, 7.6, 10.4];
+    const specCols = {
+      ctrl: COLORS.emerald,
+      broad: COLORS.blue,
+      new_t2: COLORS.amber,
+      t2: COLORS.coral,
+      pks: COLORS.rose,
+    };
+
+    specs.forEach((sp, idx) => {
+      const drawP = easeOutCubic(subP(lt, 0.8 + idx * 1.4, 2.8 + idx * 1.4));
+      if (drawP <= 0.01) return;
+      const yOff = offsets[idx];
+      const col = specCols[sp.kind] || COLORS.ink;
+      const maxX = rect.x + rect.w * drawP;
+
+      ctx.save();
+      ctx.beginPath(); ctx.rect(rect.x, rect.y + 26, rect.w * drawP, rect.h - 26); ctx.clip();
+      ctx.strokeStyle = col; ctx.lineWidth = idx === 0 ? 2.6 : 2.2;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < sp.wl.length; i++) {
+        const px = xMap(sp.wl[i]);
+        const py = yMap(sp.fl[i] + yOff);
+        if (!started) { ctx.moveTo(px, py); started = true; }
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Clean spectrum label in the quiet 11180..12420 Å continuum gap!
+      if (drawP > 0.72) {
+        const la = clamp01((drawP - 0.72) / 0.28);
+        ctx.save(); ctx.globalAlpha *= la;
+        const lx = xMap(11760);
+        const ly = yMap(yOff + 1.05);
+        ctx.font = `700 15.5px ${FONT_SANS}`; ctx.fillStyle = col; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+        ctx.fillText(sp.label, lx, ly);
+        ctx.font = `500 13.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkSoft; ctx.textBaseline = "top";
+        ctx.fillText(sp.sublabel, lx, ly + 2);
+        ctx.restore();
+      }
+    });
+    ctx.restore();
+
+    // RIGHT COLUMN: Deblending Zoom Callout & Key Line Findings (x=1325..1840)
+    const pCard1 = easeOutCubic(subP(lt, 4.5, 6.2));
+    ctx.save();
+    ctx.globalAlpha *= pCard1;
+    drawGlassCard(ctx, 1325, 240, 515, 316, { accent: COLORS.rose, accentSide: "top", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Deblending Raw Spectra Matters", 1354, 266);
+    drawWrappedText(
+      ctx,
+      "At NISP's slitless R ~ 450 resolution, neighboring lines overlap:",
+      1354, 304, 460, { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+    drawRichLine(ctx, [
+      "•  ", { b: "He I* λ10833 + Paγ λ10941", color: COLORS.amber }, " blend in broad AGNs.",
+    ], 1354, 378, { size: 17.5, color: COLORS.ink });
+    drawRichLine(ctx, [
+      "•  ", { b: "[Fe II] λ12570 + Paβ λ12822", color: COLORS.rose }, " sit side by side.",
+    ], 1354, 412, { size: 17.5, color: COLORS.ink });
+    drawWrappedText(
+      ctx,
+      "Simultaneous two-Gaussian fits + isolated variance-spike cleaning (NDITH ≥ 2, MASK < 16) rescue true [Fe II] peaks up to 13.6σ!",
+      1354, 444, 460, { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    ctx.restore();
+
+    drawStatCard(ctx, 1325, 580, 515, 152, {
+      value: "0.69  vs.  0.38",
+      label: "Type 2 median [Fe II] / Paβ",
+      sub: "p = 6.9 × 10⁻⁴ vs. 27 controls (0.68 at Paβ S/N ≥ 8)",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 7.2, 8.8)),
+    });
+
+    drawStatCard(ctx, 1325, 756, 515, 152, {
+      value: "7.17×  Paβ",
+      label: "Type 2 median He I* / Paβ",
+      sub: "5–10× higher than normal star-forming galaxies",
+      color: COLORS.coral,
+      p: easeOutCubic(subP(lt, 8.6, 10.2)),
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (44 - 60s): Deblended Near-IR Diagnostic Plane (REAL DATA) ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 44.0;
+
+    drawSceneHeading(
+      ctx,
+      "The Near-IR Diagnostic Plane Cleanly Isolates Obscured AGNs",
+      "Real deblended [Fe II] λ12570 / Paβ vs. He I* λ10833 / Paβ across all 72 clean fits",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 175, y: 295, w: 1055, h: 525 };
+    const logMin = Math.log10(0.35), logMax = Math.log10(45.0);
+    const xMap = (v) => rect.x + ((Math.log10(Math.max(0.35, v)) - logMin) / (logMax - logMin)) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 0.32) / (2.42 + 0.32)) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [0.5, 1, 2, 5, 10, 20].map((v) => ({ v, label: String(v) })),
+      yTicks: [0, 0.5, 1.0, 1.5, 2.0].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap,
+      yMap,
+      title: "Deblended [Fe II] / Paβ vs. He I* / Paβ (Euclid DR1 NISP)",
+      xLabelParts: ["Deblended NISP  He I* λ10833 / Paβ"],
+      yLabelParts: ["Deblended  [Fe II] λ12570 / Paβ"],
+      cardPad: { l: 95, r: 28, t: 54, b: 80 },
+    });
+
+    // Shaded AGN partially ionized zone (> 0.6) vs Star-forming (< 0.6)
+    const y06 = yMap(0.60);
+    const x35 = xMap(3.50);
+    ctx.save();
+    ctx.fillStyle = "rgba(251, 146, 60, 0.09)";
+    ctx.fillRect(rect.x, rect.y, rect.w, y06 - rect.y);
+    ctx.fillStyle = "rgba(16, 185, 129, 0.06)";
+    ctx.fillRect(rect.x, y06, rect.w, rect.y + rect.h - y06);
+
+    ctx.strokeStyle = hexToRgba(COLORS.amber, 0.65); ctx.setLineDash([8, 6]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(rect.x, y06); ctx.lineTo(rect.x + rect.w, y06); ctx.stroke();
+    ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.setLineDash([4, 5]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x35, rect.y); ctx.lineTo(x35, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = `700 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left";
+    ctx.fillText("AGN partially ionized zone / shocks (> 0.6)", rect.x + 16, rect.y + 22);
+    ctx.fillStyle = COLORS.emerald;
+    ctx.fillText("Star-forming / broad-line BLR (< 0.6)", rect.x + 16, rect.y + rect.h - 14);
+
+    // Group 1: Controls + Type 1 QSOs (t=0.8..3.2s)
+    const pCtrl = easeOutCubic(subP(lt, 0.8, 3.0));
+    if (pCtrl > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pCtrl;
+      data.controls_fit.forEach((pt) => {
+        if (pt.he == null || pt.fe == null) return;
+        const px = xMap(pt.he), py = yMap(Math.max(-0.28, pt.fe));
+        ctx.fillStyle = hexToRgba(COLORS.emerald, 0.82);
+        ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+      });
+      data.qsos.forEach((pt) => {
+        if (pt.he == null || pt.fe == null) return;
+        const px = xMap(pt.he), py = yMap(pt.fe);
+        ctx.fillStyle = COLORS.violet;
+        ctx.beginPath(); ctx.moveTo(px, py - 7); ctx.lineTo(px + 6.5, py + 5.5); ctx.lineTo(px - 6.5, py + 5.5); ctx.closePath(); ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // Group 2: Broad Type 1.8/1.9 & Moderate Narrow (t=3.0..5.2s)
+    const pBroad = easeOutCubic(subP(lt, 3.0, 5.2));
+    if (pBroad > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pBroad;
+      data.vetted.forEach((pt) => {
+        if (pt.he == null || pt.fe == null) return;
+        const px = xMap(pt.he), py = yMap(pt.fe);
+        if (pt.cls === "Narrow_Deblended_Below35") {
+          ctx.fillStyle = COLORS.inkMuted; ctx.fillRect(px - 5.5, py - 5.5, 11, 11);
+          ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.5; ctx.strokeRect(px - 5.5, py - 5.5, 11, 11);
+        } else if (pt.cls === "Broad_Intermediate_Type18_19") {
+          ctx.fillStyle = COLORS.blue;
+          ctx.beginPath(); ctx.moveTo(px, py - 8.5); ctx.lineTo(px + 8.5, py); ctx.lineTo(px, py + 8.5); ctx.lineTo(px - 8.5, py); ctx.closePath();
+          ctx.fill(); ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+        }
+      });
+      ctx.restore();
+    }
+
+    // Group 3: Narrow Extreme Type 2 Hosts + Radio Rings (t=5.0..7.8s)
+    const pT2 = easeOutCubic(subP(lt, 5.0, 7.6));
+    if (pT2 > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pT2;
+      data.vetted.forEach((pt) => {
+        if (pt.he == null || pt.fe == null || pt.cls !== "Narrow_Extreme_Type2") return;
+        const px = xMap(pt.he), py = yMap(pt.fe);
+        // Subtle error cross
+        if (pt.fe_err) {
+          const e = Math.min(0.45, pt.fe_err);
+          ctx.strokeStyle = hexToRgba(COLORS.amber, 0.55); ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(px, yMap(pt.fe - e)); ctx.lineTo(px, yMap(pt.fe + e)); ctx.stroke();
+        }
+        ctx.fillStyle = COLORS.amber;
+        ctx.beginPath(); ctx.arc(px, py, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.8; ctx.stroke();
+      });
+
+      // White radio rings around all 10 radio-detected hosts
+      data.vetted.forEach((pt) => {
+        if (!pt.radio || pt.he == null || pt.fe == null) return;
+        const px = xMap(pt.he), py = yMap(pt.fe);
+        ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(px, py, 13.5, 0, Math.PI * 2); ctx.stroke();
+      });
+
+      // Callout annotations on flagship objects
+      const callouts = [
+        { id: "-621617372500022154", txt: "NEW Type 2 (8.5σ [Fe II])", dx: 18, dy: -22, align: "left", col: COLORS.amber },
+        { id: "-577141623472307175", txt: "PKS 0349−473 (Radio)", dx: 18, dy: 22, align: "left", col: COLORS.rose },
+        { id: "-579546263503877545", txt: "13.6σ [Fe II]", dx: 26, dy: 44, align: "left", col: COLORS.gold },
+      ];
+      callouts.forEach((co) => {
+        const pt = data.vetted.find((z) => z.id === co.id);
+        if (!pt) return;
+        const px = xMap(pt.he), py = yMap(pt.fe);
+        ctx.strokeStyle = "rgba(203,213,225,0.5)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(px + 10, py); ctx.lineTo(px + co.dx, py + co.dy); ctx.stroke();
+        ctx.font = `700 14px ${FONT_MONO}`; ctx.fillStyle = co.col; ctx.textAlign = co.align; ctx.textBaseline = "middle";
+        ctx.fillText(co.txt, px + co.dx + 4, py + co.dy);
+      });
+      ctx.restore();
+    }
+
+    // Legend top-left inside plot
+    drawGlassCard(ctx, rect.x + 16, rect.y + 42, 340, 178, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const leg = [
+      { sym: "o", col: COLORS.amber, txt: "Narrow Type 2 (N = 14)" },
+      { sym: "d", col: COLORS.blue, txt: "Broad Type 1.8/1.9 (N = 14)" },
+      { sym: "s", col: COLORS.inkMuted, txt: "Narrow moderate (N = 5)" },
+      { sym: "c", col: COLORS.emerald, txt: "Random controls (N = 27)" },
+      { sym: "t", col: COLORS.violet, txt: "Type 1 QSOs (N = 12)" },
+      { sym: "r", col: COLORS.ink, txt: "White ring = Radio detected (10)" },
+    ];
+    leg.forEach((l, i) => {
+      const ly = rect.y + 62 + i * 26;
+      const lx = rect.x + 38;
+      ctx.fillStyle = l.col; ctx.strokeStyle = l.col; ctx.lineWidth = 2;
+      if (l.sym === "o" || l.sym === "c") { ctx.beginPath(); ctx.arc(lx, ly, l.sym === "o" ? 6.5 : 5, 0, Math.PI * 2); ctx.fill(); }
+      else if (l.sym === "d") { ctx.beginPath(); ctx.moveTo(lx, ly - 6.5); ctx.lineTo(lx + 6.5, ly); ctx.lineTo(lx, ly + 6.5); ctx.lineTo(lx - 6.5, ly); ctx.closePath(); ctx.fill(); }
+      else if (l.sym === "s") { ctx.fillRect(lx - 5, ly - 5, 10, 10); }
+      else if (l.sym === "t") { ctx.beginPath(); ctx.moveTo(lx, ly - 6); ctx.lineTo(lx + 6, ly + 5); ctx.lineTo(lx - 6, ly + 5); ctx.closePath(); ctx.fill(); }
+      else if (l.sym === "r") { ctx.beginPath(); ctx.arc(lx, ly, 7.5, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(l.txt, lx + 18, ly);
+    });
+    ctx.restore();
+
+    // Right side summary cards
+    drawStatCard(ctx, 1275, 240, 565, 180, {
+      value: "10 / 14  ≥ 4σ",
+      label: "Strong [Fe II] in narrow Type 2 hosts",
+      sub: "Median 0.69 vs 0.38 controls (p = 6.9×10⁻⁴) & 0.06 QSOs",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 5.2, 6.8)),
+    });
+    drawStatCard(ctx, 1275, 444, 565, 180, {
+      value: "10 / 33 Radio",
+      label: "ASKAP RACS / NVSS / SUMSS detections",
+      sub: "Radio-detected median [Fe II]/Paβ = 0.76 vs 0.17 (p = 0.027)",
+      color: COLORS.rose,
+      p: easeOutCubic(subP(lt, 6.6, 8.2)),
+    });
+    const pNote = easeOutCubic(subP(lt, 8.0, 9.6));
+    ctx.save(); ctx.globalAlpha *= pNote;
+    drawGlassCard(ctx, 1275, 648, 565, 250, { accent: COLORS.blue, accentSide: "left", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.blue; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Type 1 & 1.8/1.9 Sit Lower", 1308, 676);
+    drawWrappedText(
+      ctx,
+      "In unobscured Type 1 quasars and tilted Type 1.8/1.9 AGNs, broad Paβ emission from the inner Broad-Line Region floods the denominator, driving [Fe II]/Paβ down to 0.06–0.15.",
+      1308, 714, 505, { size: 18, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "In obscured Type 2 hosts, the dusty torus hides broad Paβ — letting the AGN's shock & X-ray-heated [Fe II] shine clearly!",
+      1308, 816, 505, { size: 18, color: COLORS.ink, weight: "600", lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (60 - 75s): Mid-IR Dust & eRASS1 X-Ray Split (REAL DATA) ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 60.0;
+
+    drawSceneHeading(
+      ctx,
+      "Multiwavelength Proof: Hot Dust & the 0/11 vs. 9/11 X-Ray Split",
+      "82% independently confirmed in external catalogs; eRASS1 soft X-rays verify torus obscuration",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT CHART: WISE W1-W2 vs Deblended [Fe II]/PaB (x=170..1080)
+    const rect = { x: 170, y: 295, w: 910, h: 525 };
+    const xMap = (v) => rect.x + ((v + 0.25) / (1.85 + 0.25)) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 0.72) / (1.76 + 0.72)) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [0, 0.5, 1.0, 1.5].map((v) => ({ v, label: v.toFixed(1) })),
+      yTicks: [-0.5, 0.0, 0.5, 1.0, 1.5].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap,
+      yMap,
+      title: "Mid-IR Hot Dust Color (WISE W1 − W2) vs. [Fe II] / Paβ",
+      xLabelParts: ["Deblended  [Fe II] λ12570 / Paβ"],
+      yLabelParts: ["WISE  W1 − W2 (Vega mag)"],
+      cardPad: { l: 90, r: 24, t: 54, b: 80 },
+    });
+
+    // Stern+2012 W1-W2 = 0.80 line & [Fe II] = 0.60 vertical line
+    const y08 = yMap(0.80);
+    const x06 = xMap(0.60);
+    ctx.save();
+    ctx.strokeStyle = COLORS.gold; ctx.setLineDash([8, 6]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(rect.x, y08); ctx.lineTo(rect.x + rect.w, y08); ctx.stroke();
+    ctx.strokeStyle = hexToRgba(COLORS.rose, 0.6); ctx.setLineDash([4, 5]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x06, rect.y); ctx.lineTo(x06, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = `700 14.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "right";
+    ctx.fillText("Stern+2012 AGN cut (W1 − W2 = 0.80)", rect.x + rect.w - 14, y08 + 20);
+
+    // Plot controls + QSOs + vetted AGNs
+    const pPts = easeOutCubic(subP(lt, 0.8, 4.2));
+    if (pPts > 0.01) {
+      ctx.save(); ctx.globalAlpha *= pPts;
+      data.controls_all.forEach((pt) => {
+        if (pt.fe == null || pt.w12 == null) return;
+        ctx.fillStyle = hexToRgba(COLORS.emerald, 0.72);
+        ctx.beginPath(); ctx.arc(xMap(pt.fe), yMap(pt.w12), 5.5, 0, Math.PI * 2); ctx.fill();
+      });
+      data.qsos.forEach((pt) => {
+        if (pt.fe == null || pt.w12 == null) return;
+        const px = xMap(pt.fe), py = yMap(pt.w12);
+        ctx.fillStyle = COLORS.violet;
+        ctx.beginPath(); ctx.moveTo(px, py - 7); ctx.lineTo(px + 6.5, py + 5.5); ctx.lineTo(px - 6.5, py + 5.5); ctx.closePath(); ctx.fill();
+      });
+      data.vetted.forEach((pt) => {
+        if (pt.fe == null || pt.w12 == null) return;
+        const px = xMap(pt.fe), py = yMap(pt.w12);
+        if (pt.cls === "Narrow_Extreme_Type2") {
+          ctx.fillStyle = pt.in_erass1 ? COLORS.coral : COLORS.amber;
+          ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+        } else if (pt.cls === "Broad_Intermediate_Type18_19") {
+          ctx.fillStyle = pt.xray ? COLORS.blue : COLORS.cyan;
+          if (pt.xray) {
+            // 5-point star for X-ray detected!
+            ctx.beginPath();
+            for (let k = 0; k < 10; k++) {
+              const r = k % 2 === 0 ? 10.5 : 4.6;
+              const a = -Math.PI / 2 + (k * Math.PI) / 5;
+              if (k === 0) ctx.moveTo(px + r * Math.cos(a), py + r * Math.sin(a));
+              else ctx.lineTo(px + r * Math.cos(a), py + r * Math.sin(a));
+            }
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.4; ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 8, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 8, py); ctx.closePath(); ctx.fill();
+          }
+        }
+        if (pt.radio) {
+          ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+
+      // Highlight newly identified AGN below W1-W2=0.80
+      const newPt = data.vetted.find((z) => z.id === "-621617372500022154");
+      if (newPt) {
+        const px = xMap(newPt.fe), py = yMap(newPt.w12);
+        ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(px - 10, py + 10); ctx.lineTo(px - 60, py + 58); ctx.stroke();
+        ctx.font = `700 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "right";
+        ctx.fillText("New AGN below WISE cut!", px - 64, py + 54);
+        ctx.font = `500 13px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkSoft;
+        ctx.fillText("W1−W2 = 0.54 (host-diluted)", px - 64, py + 72);
+      }
+      ctx.restore();
+    }
+
+    // Compact legend bottom-left inside WISE chart
+    drawGlassCard(ctx, rect.x + 16, rect.y + rect.h - 134, 345, 118, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const wLeg = [
+      { col: COLORS.coral, sym: "o", txt: "Type 2, eRASS1-silent (0/11)" },
+      { col: COLORS.blue, sym: "star", txt: "Broad Type 1.8/1.9, X-ray det." },
+      { col: COLORS.emerald, sym: "o", txt: "Random controls (med 0.58)" },
+      { col: COLORS.ink, sym: "ring", txt: "White ring = Radio detected" },
+    ];
+    wLeg.forEach((wl, i) => {
+      const ly = rect.y + rect.h - 112 + i * 26;
+      const lx = rect.x + 38;
+      ctx.fillStyle = wl.col; ctx.strokeStyle = wl.col; ctx.lineWidth = 2;
+      if (wl.sym === "o") { ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill(); }
+      else if (wl.sym === "star") { ctx.beginPath(); ctx.arc(lx, ly, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#FFF"; ctx.beginPath(); ctx.arc(lx, ly, 2.2, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(lx, ly, 7, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(wl.txt, lx + 18, ly);
+    });
+    ctx.restore();
+
+    // RIGHT COLUMN: Dramatic eRASS1-DE X-Ray Split + External Catalog Validation (x=1130..1840)
+    const pXr = easeOutCubic(subP(lt, 2.6, 5.4));
+    ctx.save();
+    ctx.globalAlpha *= pXr;
+    drawGlassCard(ctx, 1130, 240, 710, 326, { accent: COLORS.blue, accentSide: "top", r: 18 });
+    ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("eRASS1-DE Soft X-Ray Detection Split", 1164, 268);
+    ctx.font = `600 16px ${FONT_MONO}`; ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("Fisher exact p = 0.00022  (inside eRASS1-DE footprint)", 1164, 300);
+
+    // Bar 1: Broad Type 1.8/1.9 (9/11 = 81.8%)
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.blue;
+    ctx.fillText("Broad Type 1.8 / 1.9 AGNs  (tilted sightline)", 1164, 348);
+    const xBarW = 636;
+    roundRectPath(ctx, 1164, 380, xBarW, 44, 9);
+    ctx.fillStyle = "rgba(148,163,184,0.14)"; ctx.fill();
+    roundRectPath(ctx, 1164, 380, xBarW * (9 / 11) * pXr, 44, 9);
+    ctx.fillStyle = COLORS.blue; ctx.fill();
+    ctx.font = `800 19px ${FONT_MONO}`; ctx.fillStyle = COLORS.ink; ctx.textBaseline = "middle";
+    ctx.fillText("9 / 11  DETECTED  (82%)", 1184, 402);
+
+    // Bar 2: Narrow Type 2 (0/11 = 0%)
+    ctx.textBaseline = "top";
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber;
+    ctx.fillText("Narrow Type 2 Hosts  (edge-on dusty torus)", 1164, 452);
+    roundRectPath(ctx, 1164, 484, xBarW, 44, 9);
+    ctx.fillStyle = "rgba(239, 68, 68, 0.12)"; ctx.fill();
+    ctx.strokeStyle = hexToRgba(COLORS.rose, 0.55); ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.font = `800 19px ${FONT_MONO}`; ctx.fillStyle = COLORS.rose; ctx.textBaseline = "middle";
+    ctx.fillText("0 / 11  DETECTED  (0%  —  X-RAY SILENT)", 1184, 506);
+    ctx.restore();
+
+    // Bottom-right External Catalog Corroboration Card
+    const pExt = easeOutCubic(subP(lt, 5.4, 7.2));
+    ctx.save();
+    ctx.globalAlpha *= pExt;
+    drawGlassCard(ctx, 1130, 592, 710, 306, { accent: COLORS.emerald, accentSide: "left", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.emerald; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Independent Multi-Survey Verification", 1166, 618);
+
+    const bullets = [
+      { k: "27 / 33 (82%)", v: "appear in external AGN catalogs (23 Assef+18 WISE, 17 Gaia DR3 QSO, 4 SIMBAD incl. PKS 0349−473, 1 NED).", col: COLORS.emerald },
+      { k: "30 / 33", v: "had NO prior SIMBAD or NED spectroscopic redshift (including PKS 0349−473!).", col: COLORS.cyan },
+      { k: "6 New AGNs", v: "have no prior AGN catalog entry — yet 5/6 already show eRASS1 X-rays, ASKAP RACS radio, or W1−W2 ≥ 0.80!", col: COLORS.amber },
+    ];
+    bullets.forEach((b, idx) => {
+      const by = 662 + idx * 74;
+      drawPill(ctx, 1166, by + 2, b.k, { bg: hexToRgba(b.col, 0.16), border: hexToRgba(b.col, 0.5), color: b.col, font: `700 14.5px ${FONT_MONO}`, h: 30, padX: 12 });
+      drawWrappedText(ctx, b.v, 1344, by, 470, { size: 16.5, color: COLORS.inkSoft, lineHeight: 1.35 });
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (75 - 86s): Verdict & Caveats ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 75.0;
+
+    drawSceneHeading(
+      ctx,
+      "Takeaway: Near-IR Deblending Unlocks Euclid's Hidden AGNs",
+      "Simultaneous He I* + Paγ and [Fe II] + Paβ fitting recovers nuclei missed by classifiers, X-rays, and WISE",
+      COLORS.amber,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    drawStatCard(ctx, 80, 250, 560, 190, {
+      value: "33 Hidden AGNs",
+      label: "All rated spe_qso_prob ≤ 0.003",
+      sub: "27/33 (82%) in external catalogs · 30/33 new redshifts",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 0.6, 1.8)),
+    });
+    drawStatCard(ctx, 680, 250, 560, 190, {
+      value: "0/11  vs.  9/11",
+      label: "eRASS1-DE X-ray obscuration split",
+      sub: "Type 2 silent (med [Fe II]/Paβ=0.69) vs Type 1.8/1.9 (p=2.2×10⁻⁴)",
+      color: COLORS.blue,
+      p: easeOutCubic(subP(lt, 1.1, 2.3)),
+    });
+    drawStatCard(ctx, 1280, 250, 560, 190, {
+      value: "6 New AGNs",
+      label: "Zero prior AGN catalog entries",
+      sub: "5/6 corroborated by X-rays, radio, or WISE · 5/6 below W1−W2=0.8",
+      color: COLORS.emerald,
+      p: easeOutCubic(subP(lt, 1.6, 2.8)),
+    });
+
+    const pCav = easeOutCubic(subP(lt, 2.4, 3.8));
+    ctx.save(); ctx.globalAlpha *= pCav;
+    drawGlassCard(ctx, 80, 482, 1760, 250, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Important Caveats & Scope", 118, 512);
+    const caveats = [
+      "•  Euclid NISP slitless spectroscopy has moderate spectral resolution (R ~ 450); higher-resolution follow-up will refine [Fe II] and broad-wing kinematics.",
+      "•  Four of the 33 vetted hosts have a brighter neighbor within 5″ (flagged in the catalog), and all-sky eRASS1 / RACS surveys are relatively shallow at N = 14 per class.",
+      "•  Exploratory, unreviewed analysis built on public ESA Euclid DR1, Gaia, WISE, eRASS1, and radio catalogs — not submitted or peer-reviewed.",
+    ];
+    caveats.forEach((c, idx) => {
+      drawWrappedText(ctx, c, 118, 556 + idx * 54, 1680, { size: 20, color: COLORS.inkSoft, lineHeight: 1.35 });
+    });
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 3.4, 4.8));
+    ctx.save(); ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.amber, accentSide: "top", r: 16 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
+    ctx.fillText("Full Paper, 33-AGN Catalog, 1D Spectra & Reproducible Code", 118, 806);
+    ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  euclid-dr1-nir-obscured-agn/", 118, 850);
+    ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Euclid DR1", 1804, 852);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 303);
+
+    const a1 = sceneAlpha(t, 0, 11.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 10.9, 26.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 25.9, 44.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 43.9, 60.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 59.9, 75.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 74.9, 86.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "EUCLID DR1 · OBSCURED AGN",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

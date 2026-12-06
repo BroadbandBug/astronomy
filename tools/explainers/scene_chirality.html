@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic, easeInOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawRichLine, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawPlanet, drawArrow, drawCurvedOrbitArrow, drawStatCard,
+    drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 86.0;
+  const ACCENT = COLORS.gold;
+  const CHAPTERS = [
+    { t0: 0,  t1: 11, short: "01 Paradox",   label: "The 700 AU Alignment Paradox" },
+    { t0: 11, t1: 27, short: "02 Chirality", label: "Breaking the ±i Mirror Degeneracy" },
+    { t0: 27, t1: 44, short: "03 Beyond 700", label: "Prograde Memory Out to 20,000 AU" },
+    { t0: 44, t1: 61, short: "04 23 M_Jup",  label: "Sharp Transition at 23 M_Jup" },
+    { t0: 61, t1: 75, short: "05 Controls",  label: "Nodal Phase-Mixing & Null Controls" },
+    { t0: 75, t1: 86, short: "06 Verdict",   label: "Verdict & Caveats" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  // ---------- ACT 1 (0 - 11s): Title & The 700 AU Paradox ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right-side animated wide-binary + orbiting cold giant planet diagram
+    const cx = 1445, cy = 485;
+    const outerRx = 315, outerRy = 205;
+    const outerAng = -0.55 - lt * 0.14; // CCW on screen = decreasing angle in canvas Y-down!
+
+    ctx.save();
+    // Outer binary orbit
+    ctx.strokeStyle = hexToRgba(COLORS.teal, 0.28);
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 8]);
+    ctx.beginPath(); ctx.ellipse(cx, cy, outerRx, outerRy, -0.15, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Outer CCW revolution curved arrow
+    drawCurvedOrbitArrow(ctx, cx, cy, outerRx + 16, outerRy + 14, -0.8, -1.65, COLORS.teal, 3.2, 13, -0.15);
+
+    // Host star A (offset slightly from center) + inner giant planet orbit
+    const ax = cx - 90, ay = cy + 20;
+    const inRx = 104, inRy = 76;
+    const inAng = -0.3 - lt * 1.15; // Same CCW sense!
+    ctx.strokeStyle = hexToRgba(COLORS.gold, 0.55);
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.ellipse(ax, ay, inRx, inRy, 0.28, 0, Math.PI * 2); ctx.stroke();
+    drawCurvedOrbitArrow(ctx, ax, ay, inRx + 14, inRy + 12, -0.35, -1.35, COLORS.gold, 2.8, 11, 0.28);
+
+    // Compute rotated positions
+    const rotPt = (x0, y0, rx, ry, a, rot) => {
+      const lx = rx * Math.cos(a), ly = ry * Math.sin(a);
+      return [x0 + lx * Math.cos(rot) - ly * Math.sin(rot), y0 + lx * Math.sin(rot) + ly * Math.cos(rot)];
+    };
+    const [px, py] = rotPt(ax, ay, inRx, inRy, inAng, 0.28);
+    const [bx, by] = rotPt(cx, cy, outerRx, outerRy, outerAng, -0.15);
+
+    drawGlowStar(ctx, ax, ay, 13.5, "#FFFBEB", "#F59E0B", 0.72);
+    drawPlanet(ctx, px, py, 9.5, "#F59E0B", "#451A03", "#FDE68A");
+    drawGlowStar(ctx, bx, by, 10.5, "#F0FDFA", "#2DD4BF", 0.58);
+
+    // Clean labels
+    ctx.font = `700 16px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.gold;
+    ctx.textAlign = "center";
+    ctx.fillText("Cold Giant Planet (< 23 M_Jup)", ax, ay + inRy + 36);
+    ctx.font = `700 16px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.teal;
+    ctx.fillText("Wide Companion Star (up to 20,000 AU)", cx + 30, cy - outerRy - 26);
+    ctx.font = `600 15.5px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Both revolve Counter-Clockwise → PROGRADE", cx, cy + outerRy + 42);
+    ctx.restore();
+
+    // Left hero title
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.25));
+    ctx.save();
+    ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 · EXOPLANET ORBITAL CHIRALITY", {
+      bg: hexToRgba(COLORS.gold, 0.14),
+      border: hexToRgba(COLORS.gold, 0.5),
+      color: COLORS.gold,
+      font: `700 16px ${FONT_MONO}`,
+      h: 36,
+    });
+
+    ctx.font = `800 62px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Do Giant Planets Spin", 80, 236);
+    ctx.fillText("With Distant", 80, 308);
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillText("Companion Stars?", 80, 380);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.95, 2.1));
+    ctx.save();
+    ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Solving the 700 AU alignment paradox across 787 Gaia DR4 wide binaries and 4,197 hierarchical triples — and discovering a sharp dynamical cliff at 23 Jupiter masses.",
+      80, 476, 865,
+      { size: 24, color: COLORS.inkSoft, lineHeight: 1.45 }
+    );
+    ctx.restore();
+
+    // Paradox card
+    const p3 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save();
+    ctx.globalAlpha *= p3;
+    drawGlassCard(ctx, 80, 646, 930, 206, { accent: COLORS.teal, accentSide: "left", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("The 700 AU Alignment Paradox", 114, 672);
+    drawWrappedText(
+      ctx,
+      "Transit surveys saw planet orbits align with wide binary companions inside 700 AU — then vanish completely at wider separations.",
+      114, 712, 868,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    drawWrappedText(
+      ctx,
+      "Did alignment really die at 700 AU, or were edge-on transits blind to orbital direction?",
+      114, 782, 868,
+      { size: 20, color: COLORS.gold, weight: "700", lineHeight: 1.4 }
+    );
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:26", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (11 - 27s): Breaking the ±i Mirror Degeneracy ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 11.0;
+
+    drawSceneHeading(
+      ctx,
+      "Breaking the Mirror: How Gaia DR4 Measures Orbital Chirality",
+      "Transits only see edge-on lines; full 3D astrometry tells clockwise from counter-clockwise",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.85))
+    );
+
+    // LEFT CARD: Transit Blind Spot (±i degeneracy)
+    const pLeft = easeOutCubic(subP(lt, 0.7, 2.0));
+    ctx.save();
+    ctx.globalAlpha *= pLeft;
+    drawGlassCard(ctx, 80, 232, 845, 578, { accent: COLORS.rose, accentSide: "top", r: 18 });
+    drawPill(ctx, 114, 260, "OLD VIEW · TRANSITS & RADIAL VELOCITIES", {
+      bg: hexToRgba(COLORS.rose, 0.14), border: hexToRgba(COLORS.rose, 0.45), color: COLORS.rose,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Blind to Spin Direction (±i Mirror Degeneracy)", 114, 304);
+
+    // Draw two edge-on orbits (prograde & retrograde look identical on sky!)
+    const lcx = 502, lcy = 485;
+    // Edge-on bright projected line
+    ctx.strokeStyle = COLORS.inkMuted; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(lcx - 240, lcy - 55); ctx.lineTo(lcx + 240, lcy + 55); ctx.stroke();
+    // Two mirror ellipses (faint dashed, opposite tilt ±i)
+    ctx.strokeStyle = hexToRgba(COLORS.teal, 0.45); ctx.lineWidth = 2; ctx.setLineDash([5, 6]);
+    ctx.beginPath(); ctx.ellipse(lcx, lcy, 225, 22, 0.225, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = hexToRgba(COLORS.rose, 0.45);
+    ctx.beginPath(); ctx.ellipse(lcx, lcy, 225, 42, 0.225, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const osc = Math.sin(lt * 1.9);
+    drawGlowStar(ctx, lcx, lcy, 14, "#FFFBEB", "#F59E0B", 0.55);
+    drawPlanet(ctx, lcx + osc * 190, lcy + osc * 43, 9, "#FB7185", "#4C0519", "#FECDD3");
+
+    // Mirror symbol / question mark
+    ctx.font = `700 17px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.teal; ctx.textAlign = "left";
+    ctx.fillText("Clockwise?  OR", lcx - 235, lcy - 92);
+    ctx.fillStyle = COLORS.rose; ctx.textAlign = "right";
+    ctx.fillText("Counter-Clockwise?", lcx + 235, lcy - 92);
+
+    drawGlassCard(ctx, 114, 598, 777, 178, { r: 12, fill: "rgba(15, 23, 42, 0.72)", shadow: false });
+    drawWrappedText(
+      ctx,
+      "Because transits require edge-on viewing (i ≈ 90°), they only measure the projected orientation angle |ΔPA| on the sky — never which way the planet revolves.",
+      138, 618, 730,
+      { size: 19, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    drawWrappedText(
+      ctx,
+      "Once orbital nodes slowly precess and scatter beyond 700 AU, transits see pure randomness and conclude alignment is gone.",
+      138, 702, 730,
+      { size: 19, color: COLORS.rose, weight: "600", lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    // RIGHT CARD: Gaia DR4 Breaks the Mirror
+    const pRight = easeOutCubic(subP(lt, 3.0, 4.6));
+    ctx.save();
+    ctx.globalAlpha *= pRight;
+    drawGlassCard(ctx, 965, 232, 875, 578, { accent: COLORS.teal, accentSide: "top", r: 18 });
+    drawPill(ctx, 1000, 260, "NEW VIEW · GAIA DR4 3D ASTROMETRIC ORBITS", {
+      bg: hexToRgba(COLORS.teal, 0.14), border: hexToRgba(COLORS.teal, 0.45), color: COLORS.teal,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Direct Sky-Plane Co-Revolution (Chirality)", 1000, 304);
+
+    // Two side-by-side mini systems: Prograde Match vs Retrograde
+    const drawMiniPair = (mx, my, prograde, label, badgeCol) => {
+      ctx.save();
+      // Outer arc
+      ctx.strokeStyle = hexToRgba(COLORS.teal, 0.38); ctx.lineWidth = 2; ctx.setLineDash([5, 6]);
+      ctx.beginPath(); ctx.ellipse(mx, my, 148, 86, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      // Outer always CCW
+      drawCurvedOrbitArrow(ctx, mx, my, 158, 96, -0.35, -1.25, COLORS.teal, 2.6, 10, 0);
+      const oa = -0.7 - lt * 0.25;
+      drawGlowStar(ctx, mx + 148 * Math.cos(oa), my + 86 * Math.sin(oa), 7.5, "#F0FDFA", "#2DD4BF", 0.45);
+
+      // Inner planet orbit
+      ctx.strokeStyle = hexToRgba(COLORS.gold, 0.65); ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(mx - 22, my + 8, 54, 42, 0.2, 0, Math.PI * 2); ctx.stroke();
+      if (prograde) {
+        drawCurvedOrbitArrow(ctx, mx - 22, my + 8, 63, 50, -0.25, -1.35, COLORS.gold, 2.5, 9, 0.2);
+      } else {
+        drawCurvedOrbitArrow(ctx, mx - 22, my + 8, 63, 50, -1.35, -0.25, COLORS.rose, 2.5, 9, 0.2);
+      }
+      const ia = prograde ? (-0.2 - lt * 1.45) : (-0.2 + lt * 1.45);
+      drawGlowStar(ctx, mx - 22, my + 8, 8.5, "#FFFBEB", "#F59E0B", 0.5);
+      drawPlanet(ctx, mx - 22 + 54 * Math.cos(ia), my + 8 + 42 * Math.sin(ia), 6, prograde ? "#F59E0B" : "#FB7185", "#331100", "#FDE68A");
+
+      drawPill(ctx, mx, my + 106, label, {
+        align: "center",
+        bg: hexToRgba(badgeCol, 0.16), border: hexToRgba(badgeCol, 0.5), color: badgeCol,
+        font: `700 14px ${FONT_MONO}`, h: 28, padX: 14,
+      });
+      ctx.restore();
+    };
+
+    drawMiniPair(1188, 466, true,  "SAME SENSE → PROGRADE", COLORS.teal);
+    drawMiniPair(1612, 466, false, "OPPOSITE → RETROGRADE", COLORS.rose);
+
+    // Formula box inside right card
+    drawGlassCard(ctx, 1000, 622, 804, 154, { r: 12, fill: "rgba(15, 23, 42, 0.72)", shadow: false });
+    drawRichLine(ctx, [
+      { b: "Outer Sky Spin: ", color: COLORS.teal },
+      "sign(", { i: "L" }, { sub: "bin,z" }, ") = sign(Δδ · Δμ", { sub: "α*" }, " − Δα* · Δμ", { sub: "δ" }, ")  vs.  ",
+      { b: "sign(cos ", color: COLORS.gold }, { i: "i", color: COLORS.gold }, { sub: "in", color: COLORS.gold }, { b: ")", color: COLORS.gold },
+    ], 1024, 666, { size: 19, color: COLORS.ink });
+    drawRichLine(ctx, [
+      "Invariant across all orbital phases & eccentricities! Over isotropic views:  ",
+      { b: "f", color: COLORS.teal }, { sub: "+", color: COLORS.teal }, { b: " = 1 − ⟨ψ⟩ / 180°", color: COLORS.teal },
+    ], 1024, 710, { size: 18.5, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      { b: "Ground-truth verified: ", color: COLORS.emerald },
+      "394 / 395 (", { b: "99.75%", color: COLORS.emerald }, ") on Keplerian visual orbits (resolved_pair_orbit).",
+    ], 1024, 750, { size: 18.5, color: COLORS.ink });
+    ctx.restore();
+
+    // Bottom sample summary banner
+    const pBot = easeOutCubic(subP(lt, 6.4, 8.0));
+    ctx.save();
+    ctx.globalAlpha *= pBot;
+    drawGlassCard(ctx, 80, 842, 1760, 126, { fill: "rgba(12, 22, 40, 0.88)", accent: COLORS.gold, accentSide: "left", r: 16 });
+    drawRichLine(ctx, [
+      { b: "All-Sky Boundary-Complete Search: ", color: COLORS.gold },
+      "240″ cones around all 5,775 strict_sample substellar/VLM hosts → ",
+      { b: "787 bound wide binaries", color: COLORS.teal }, " (s ≤ 20,000 AU)",
+    ], 116, 892, { size: 22, color: COLORS.ink });
+    drawRichLine(ctx, [
+      "Complemented by ", { b: "4,197 bound hierarchical triples", color: COLORS.indigo },
+      " (nss_resolved_pair) + ", { b: "4,607 unbound field control pairs", color: COLORS.inkMuted }, " in the exact same sky cones.",
+    ], 116, 936, { size: 20, color: COLORS.inkSoft });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (27 - 44s): Resolving the 700 AU Paradox (REAL DATA) ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 27.0;
+    const fine = data.stats.planets_lt23_fine_sep_bins;
+    const sLt = data.stats.allsky_subsets.planets_lt23_sep_lt700;
+    const sGe = data.stats.allsky_subsets.planets_lt23_sep_ge700;
+    const bins = [fine.sep_lt300, fine.sep_300_700, fine.sep_700_2000, fine.sep_2000_6000, fine.sep_6000_20000];
+
+    drawSceneHeading(
+      ctx,
+      "Paradox Solved: Prograde Co-Revolution Survives Past 700 AU",
+      "Nodes twist and randomize beyond 700 AU, yet cold giant planets (< 23 M_Jup) keep spinning prograde",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // Two vertically stacked synchronized charts on left (x=175..1235)
+    const logLo = Math.log10(80), logHi = Math.log10(26000);
+    const xMap = (s) => 175 + ((Math.log10(s) - logLo) / (logHi - logLo)) * 1045;
+    const x700 = xMap(700);
+    const xTicks = [
+      { v: 100, label: "100 AU" },
+      { v: 1000, label: "1,000 AU" },
+      { v: 10000, label: "10,000 AU" },
+    ];
+
+    // TOP PANEL: Prograde fraction f_+
+    const rectTop = { x: 175, y: 274, w: 1045, h: 256 };
+    const yTopMap = (pct) => rectTop.y + rectTop.h - ((pct - 35) / (105 - 35)) * rectTop.h;
+    drawChartFrame(ctx, rectTop, {
+      xTicks: [],
+      yTicks: [50, 70, 90].map((v) => ({ v, label: `${v}%` })),
+      xMap,
+      yMap: yTopMap,
+      title: "Top: Sky-Plane Co-Revolution f₊ Stays High Beyond 700 AU",
+      yLabelParts: ["Prograde ", { i: "f" }, { sub: "+" }, " (%)"],
+      cardPad: { l: 95, r: 28, t: 44, b: 18 },
+    });
+
+    // Isotropic 50% line
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rectTop.x, yTopMap(50)); ctx.lineTo(rectTop.x + rectTop.w, yTopMap(50)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `500 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "left";
+    ctx.fillText("Isotropic 50%", rectTop.x + 12, yTopMap(50) + 18);
+
+    // 700 AU vertical divider
+    ctx.strokeStyle = COLORS.coral; ctx.setLineDash([8, 6]); ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x700, rectTop.y); ctx.lineTo(x700, rectTop.y + rectTop.h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Band averages (<700 and >=700)
+    const pTop = easeOutCubic(subP(lt, 1.0, 4.2));
+    if (pTop > 0.01) {
+      // <700 band
+      const y1 = yTopMap(sLt.f_plus * 100);
+      ctx.fillStyle = hexToRgba(COLORS.cyan, 0.14 * pTop);
+      ctx.fillRect(rectTop.x, yTopMap(sLt.f_plus_ci68[1] * 100), x700 - rectTop.x, yTopMap(sLt.f_plus_ci68[0] * 100) - yTopMap(sLt.f_plus_ci68[1] * 100));
+      ctx.strokeStyle = hexToRgba(COLORS.cyan, pTop); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(rectTop.x, y1); ctx.lineTo(x700, y1); ctx.stroke();
+
+      // >=700 band
+      const y2 = yTopMap(sGe.f_plus * 100);
+      ctx.fillStyle = hexToRgba(COLORS.teal, 0.14 * pTop);
+      ctx.fillRect(x700, yTopMap(sGe.f_plus_ci68[1] * 100), rectTop.x + rectTop.w - x700, yTopMap(sGe.f_plus_ci68[0] * 100) - yTopMap(sGe.f_plus_ci68[1] * 100));
+      ctx.strokeStyle = hexToRgba(COLORS.teal, pTop); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(x700, y2); ctx.lineTo(rectTop.x + rectTop.w, y2); ctx.stroke();
+
+      // Points
+      bins.forEach((b, i) => {
+        const a = easeOutCubic(subP(lt, 1.4 + i * 0.45, 2.2 + i * 0.45));
+        if (a <= 0) return;
+        const px = xMap(b.median_sep_au);
+        const py = yTopMap(b.f_plus * 100);
+        const col = b.median_sep_au < 700 ? COLORS.cyan : COLORS.teal;
+        ctx.save(); ctx.globalAlpha *= a;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(px, yTopMap(b.f_plus_ci68[0] * 100)); ctx.lineTo(px, yTopMap(b.f_plus_ci68[1] * 100)); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.restore();
+      });
+
+      ctx.font = `700 17px ${FONT_MONO}`;
+      ctx.fillStyle = COLORS.cyan; ctx.textAlign = "center";
+      ctx.fillText("75.0%  (27/36)", (rectTop.x + x700) / 2, rectTop.y + 22);
+      ctx.fillStyle = COLORS.teal;
+      ctx.fillText("71.4%  (45/63 · p = 0.0009)  ·  66.7% unfilt.", (x700 + rectTop.x + rectTop.w) / 2, rectTop.y + 22);
+    }
+    ctx.restore();
+
+    // BOTTOM PANEL: Median Nodal Offset |ΔPA|
+    const rectBot = { x: 175, y: 604, w: 1045, h: 256 };
+    const yBotMap = (deg) => rectBot.y + rectBot.h - ((deg - 5) / (68 - 5)) * rectBot.h;
+    drawChartFrame(ctx, rectBot, {
+      xTicks,
+      yTicks: [15, 30, 45, 60].map((v) => ({ v, label: `${v}°` })),
+      xMap,
+      yMap: yBotMap,
+      title: "Bottom: Sky-Plane Node Offset |ΔPA| Jumps to Random (45°) at 700 AU",
+      xLabelParts: ["Projected Wide-Binary Separation  ", { i: "s" }, " (AU)"],
+      yLabelParts: ["Med. |ΔPA| (°)"],
+      cardPad: { l: 95, r: 28, t: 44, b: 68 },
+    });
+
+    ctx.save();
+    // Random 45 deg line
+    ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rectBot.x, yBotMap(45)); ctx.lineTo(rectBot.x + rectBot.w, yBotMap(45)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `500 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "left";
+    ctx.fillText("Random uniform (45°)", rectBot.x + 12, yBotMap(45) - 10);
+
+    // 700 AU vertical divider
+    ctx.strokeStyle = COLORS.coral; ctx.setLineDash([8, 6]); ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x700, rectBot.y); ctx.lineTo(x700, rectBot.y + rectBot.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 16px ${FONT_MONO}`; ctx.fillStyle = COLORS.coral; ctx.textAlign = "left";
+    ctx.fillText("700 AU", x700 + 8, rectBot.y + rectBot.h - 14);
+
+    const pBot = easeOutCubic(subP(lt, 4.6, 7.6));
+    if (pBot > 0.01) {
+      // <700 aligned band (27.1°)
+      const y1 = yBotMap(sLt.median_dpa_deg);
+      ctx.fillStyle = hexToRgba(COLORS.cyan, 0.14 * pBot);
+      ctx.fillRect(rectBot.x, yBotMap(sLt.median_dpa_ci68[1]), x700 - rectBot.x, yBotMap(sLt.median_dpa_ci68[0]) - yBotMap(sLt.median_dpa_ci68[1]));
+      ctx.strokeStyle = hexToRgba(COLORS.cyan, pBot); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(rectBot.x, y1); ctx.lineTo(x700, y1); ctx.stroke();
+
+      // >=700 random band (46.0°)
+      const y2 = yBotMap(sGe.median_dpa_deg);
+      ctx.fillStyle = hexToRgba(COLORS.rose, 0.14 * pBot);
+      ctx.fillRect(x700, yBotMap(sGe.median_dpa_ci68[1]), rectBot.x + rectBot.w - x700, yBotMap(sGe.median_dpa_ci68[0]) - yBotMap(sGe.median_dpa_ci68[1]));
+      ctx.strokeStyle = hexToRgba(COLORS.rose, pBot); ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(x700, y2); ctx.lineTo(rectBot.x + rectBot.w, y2); ctx.stroke();
+
+      bins.forEach((b, i) => {
+        const a = easeOutCubic(subP(lt, 4.8 + i * 0.45, 5.6 + i * 0.45));
+        if (a <= 0) return;
+        const px = xMap(b.median_sep_au);
+        const py = yBotMap(b.median_dpa_deg);
+        const col = b.median_sep_au < 700 ? COLORS.cyan : COLORS.rose;
+        ctx.save(); ctx.globalAlpha *= a;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(px, yBotMap(b.median_dpa_ci68[0])); ctx.lineTo(px, yBotMap(b.median_dpa_ci68[1])); ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 8, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 8, py); ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.font = `700 17px ${FONT_MONO}`;
+      ctx.fillStyle = COLORS.cyan; ctx.textAlign = "center";
+      ctx.fillText("Aligned: 27.1° (KS p = 0.0098)", (rectBot.x + x700) / 2, rectBot.y + 22);
+      ctx.fillStyle = COLORS.rose;
+      ctx.fillText("Phase-Mixed: 46.0° (KS p = 1.00)", (x700 + rectBot.x + rectBot.w) / 2, rectBot.y + 22);
+    }
+    ctx.restore();
+
+    // Right column: Visual Geometric Explanation (x=1265..1840)
+    const pGeo = easeOutCubic(subP(lt, 5.0, 7.0));
+    ctx.save();
+    ctx.globalAlpha *= pGeo;
+    drawGlassCard(ctx, 1265, 232, 575, 696, { accent: COLORS.gold, accentSide: "top", r: 18 });
+    ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("What Happened Physically?", 1298, 260);
+
+    // Sub-card 1: Inside 700 AU
+    drawGlassCard(ctx, 1296, 310, 513, 250, { r: 14, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.cyan, accentSide: "left", shadow: false });
+    ctx.font = `700 19px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("Inside 700 AU: Disk Torquing", 1322, 330);
+    drawWrappedText(
+      ctx,
+      "Close companions torque the protoplanetary disk directly, locking both the orbital plane (|ΔPA| = 27.1°) AND prograde spin (75.0%).",
+      1322, 362, 462,
+      { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.4 }
+    );
+    // Mini aligned ellipses schematic
+    const ax1 = 1552, ay1 = 496;
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(ax1, ay1, 130, 34, -0.1, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(ax1, ay1, 56, 18, -0.1, 0, Math.PI * 2); ctx.stroke();
+    drawCurvedOrbitArrow(ctx, ax1, ay1, 138, 42, -0.3, -1.2, COLORS.cyan, 2.2, 8, -0.1);
+    drawCurvedOrbitArrow(ctx, ax1, ay1, 64, 24, -0.3, -1.3, COLORS.gold, 2.2, 8, -0.1);
+    drawGlowStar(ctx, ax1, ay1, 6, "#FFFBEB", "#F59E0B", 0.4);
+
+    // Sub-card 2: 700 - 20,000 AU
+    drawGlassCard(ctx, 1296, 586, 513, 314, { r: 14, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.teal, accentSide: "left", shadow: false });
+    ctx.font = `700 19px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal;
+    ctx.fillText("700 – 20,000 AU: Primordial Spin Memory", 1322, 606);
+    drawWrappedText(
+      ctx,
+      "At huge distances, moderate warps & precession twist the orbital nodes around the sky (|ΔPA| = 46.0°), erasing transit alignment.",
+      1322, 638, 462,
+      { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+    drawWrappedText(
+      ctx,
+      "Yet the planet STILL revolves prograde (71.4%) — remembering the parent molecular cloud's rotation!",
+      1322, 722, 462,
+      { size: 17.5, color: COLORS.ink, weight: "600", lineHeight: 1.38 }
+    );
+    // Mini twisted-node same-sense ellipses
+    const ax2 = 1552, ay2 = 838;
+    const twist = 0.72 + 0.12 * Math.sin(lt * 1.1);
+    ctx.strokeStyle = COLORS.teal; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(ax2, ay2, 130, 38, -0.1, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(ax2, ay2, 56, 26, twist, 0, Math.PI * 2); ctx.stroke();
+    drawCurvedOrbitArrow(ctx, ax2, ay2, 138, 46, -0.3, -1.2, COLORS.teal, 2.2, 8, -0.1);
+    drawCurvedOrbitArrow(ctx, ax2, ay2, 64, 33, -0.3, -1.3, COLORS.gold, 2.2, 8, twist);
+    drawGlowStar(ctx, ax2, ay2, 6, "#FFFBEB", "#F59E0B", 0.4);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (44 - 61s): Sharp Cliff at 23 M_Jup (REAL DATA) ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 44.0;
+    const sub = data.stats.allsky_subsets;
+    const rp = data.stats.nss_resolved_pair_subsets;
+
+    drawSceneHeading(
+      ctx,
+      "A Sharp Dynamical Cliff at 23 Jupiter Masses",
+      "Prograde co-revolution collapses to randomness in brown dwarfs — then recovers in stars",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const groups = [
+      { lbl: "< 13\nCold Jupiters", cut: sub.planets_lt13_all, unb: sub.planets_lt13_unblended, col: COLORS.cyan, tag: "60/82" },
+      { lbl: "13–23\nSuper-Jupiters", cut: sub.superjupiters_13_23_all, unb: sub.superjupiters_13_23_unblended, col: COLORS.teal, tag: "12/17" },
+      { lbl: "23–80\nBrown Dwarfs", cut: sub.brown_dwarfs_23_80_all, unb: sub.brown_dwarfs_23_80_unblended, col: COLORS.rose, tag: "85/151" },
+      { lbl: "80–140\nVLM Stars", cut: sub.vlm_stars_80_140_all, unb: sub.vlm_stars_80_140_unblended, col: COLORS.indigo, tag: "189/309" },
+      { lbl: "> 140\nStellar Triples", cut: rp.rp_stars_gt140_all, unb: rp.rp_stars_gt140_unblended, col: COLORS.violet, tag: "966/1677" },
+    ];
+
+    const rect = { x: 175, y: 295, w: 1050, h: 520 };
+    const xMap = (i) => rect.x + ((i + 0.5) / 5.0) * rect.w;
+    const yMap = (pct) => rect.y + rect.h - ((pct - 38) / (96 - 38)) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: groups.map((g, i) => ({ v: i, label: g.lbl })),
+      yTicks: [40, 50, 60, 70, 80, 90].map((v) => ({ v, label: `${v}%` })),
+      xMap,
+      yMap,
+      title: "Sky-Revolution Chirality Across Companion Mass Regimes",
+      xLabelParts: ["Inner Companion Mass Regime  (", { i: "M" }, { sub: "Jup" }, ")"],
+      yLabelParts: ["Prograde Co-Revolution  ", { i: "f" }, { sub: "+" }, " (%)"],
+      cardPad: { l: 95, r: 28, t: 54, b: 92 },
+    });
+
+    // Isotropic 50% dashed line
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.48)"; ctx.setLineDash([7, 6]); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(50)); ctx.lineTo(rect.x + rect.w, yMap(50)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 15px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("Isotropic (50%)", rect.x + rect.w - 14, yMap(50) - 10);
+
+    // 23 M_Jup DPAC boundary band between index 1 and 2
+    const x23 = xMap(1.5);
+    ctx.fillStyle = "rgba(245, 158, 11, 0.11)";
+    ctx.fillRect(x23 - 14, rect.y, 28, rect.h);
+    ctx.strokeStyle = COLORS.gold; ctx.setLineDash([6, 6]); ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(x23, rect.y); ctx.lineTo(x23, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 16px ${FONT_MONO}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left";
+    ctx.fillText("23 M_Jup transition", x23 + 12, rect.y + 24);
+
+    // Plot each regime (quality-cut circle, unblended square, unfiltered triangle)
+    groups.forEach((g, i) => {
+      const a = easeOutCubic(subP(lt, 1.0 + i * 0.9, 2.2 + i * 0.9));
+      if (a <= 0) return;
+      ctx.save(); ctx.globalAlpha *= a;
+      const cx = xMap(i);
+
+      // 1. Quality-cut circle (left)
+      const x1 = cx - 26;
+      const y1 = yMap(g.cut.f_plus * 100);
+      ctx.strokeStyle = g.col; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(x1, yMap(g.cut.f_plus_ci68[0] * 100)); ctx.lineTo(x1, yMap(g.cut.f_plus_ci68[1] * 100)); ctx.stroke();
+      ctx.fillStyle = g.col; ctx.beginPath(); ctx.arc(x1, y1, 8.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#060A14"; ctx.lineWidth = 2; ctx.stroke();
+
+      // 2. Unblended hollow square (center)
+      const x2 = cx;
+      const y2 = yMap(g.unb.f_plus * 100);
+      ctx.strokeStyle = g.col; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(x2, yMap(g.unb.f_plus_ci68[0] * 100)); ctx.lineTo(x2, yMap(g.unb.f_plus_ci68[1] * 100)); ctx.stroke();
+      ctx.fillStyle = "#09101F"; ctx.fillRect(x2 - 6.5, y2 - 6.5, 13, 13);
+      ctx.strokeRect(x2 - 6.5, y2 - 6.5, 13, 13);
+
+      // 3. Unfiltered triangle (right)
+      const x3 = cx + 26;
+      const y3 = yMap(g.cut.f_plus_unfiltered * 100);
+      ctx.strokeStyle = hexToRgba(g.col, 0.78); ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(x3, yMap(g.cut.f_plus_unfiltered_ci68[0] * 100)); ctx.lineTo(x3, yMap(g.cut.f_plus_unfiltered_ci68[1] * 100)); ctx.stroke();
+      ctx.fillStyle = hexToRgba(g.col, 0.85);
+      ctx.beginPath(); ctx.moveTo(x3, y3 - 7.5); ctx.lineTo(x3 + 7, y3 + 6); ctx.lineTo(x3 - 7, y3 + 6); ctx.closePath(); ctx.fill();
+
+      // Count & pct label above highest error bar
+      const topY = Math.min(
+        yMap(g.cut.f_plus_ci68[1] * 100),
+        yMap(g.unb.f_plus_ci68[1] * 100)
+      );
+      ctx.font = `800 17px ${FONT_MONO}`; ctx.fillStyle = g.col; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText(`${(g.cut.f_plus * 100).toFixed(1)}%`, cx, topY - 24);
+      ctx.font = `600 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillText(g.tag, cx, topY - 6);
+      ctx.restore();
+    });
+
+    // Legend box top-right inside chart
+    drawGlassCard(ctx, rect.x + rect.w - 418, rect.y + 18, 400, 108, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const lgs = [
+      { sym: "c", txt: "Quality-cut bound pairs (L_z S/N ≥ 3)" },
+      { sym: "s", txt: "Unblended pairs (ρ > 2.5″, RUWE < 1.4)" },
+      { sym: "t", txt: "Unfiltered (no edge-on cut; unbiased ⟨ψ⟩)" },
+    ];
+    lgs.forEach((lg, idx) => {
+      const ly = rect.y + 39 + idx * 31;
+      const lx = rect.x + rect.w - 394;
+      ctx.fillStyle = COLORS.inkSoft; ctx.strokeStyle = COLORS.inkSoft; ctx.lineWidth = 2;
+      if (lg.sym === "c") { ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill(); }
+      else if (lg.sym === "s") { ctx.strokeRect(lx - 5.5, ly - 5.5, 11, 11); }
+      else { ctx.beginPath(); ctx.moveTo(lx, ly - 6); ctx.lineTo(lx + 6, ly + 5); ctx.lineTo(lx - 6, ly + 5); ctx.closePath(); ctx.fill(); }
+      ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(lg.txt, lx + 18, ly);
+    });
+    ctx.restore();
+
+    // Right column: Formation interpretation cards
+    drawStatCard(ctx, 1265, 240, 575, 185, {
+      value: "72.7%  vs.  56.3%",
+      label: "Cold giant planets vs. brown dwarfs",
+      sub: "Unfiltered: 68.0% vs 52.9% (Fisher p = 0.0045 · logit p = 0.0034)",
+      color: COLORS.gold,
+      p: easeOutCubic(subP(lt, 4.2, 5.8)),
+    });
+
+    const pForm = easeOutCubic(subP(lt, 6.2, 8.0));
+    ctx.save();
+    ctx.globalAlpha *= pForm;
+    drawGlassCard(ctx, 1265, 452, 575, 452, { accent: COLORS.teal, accentSide: "top", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Two Distinct Formation Pathways", 1298, 480);
+
+    // Pathway 1
+    drawGlassCard(ctx, 1296, 524, 513, 162, { r: 12, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.cyan, accentSide: "left", shadow: false });
+    ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("< 23 M_Jup: Core Accretion in a Disk", 1322, 542);
+    drawWrappedText(
+      ctx,
+      "Planets form inside a rotating circumstellar disk that inherits the parent core's spin (ensemble ⟨ψ⟩ = 58° ± 7°). Cool K/M hosts reach 93.1% (27/29)!",
+      1322, 574, 462,
+      { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.4 }
+    );
+
+    // Pathway 2
+    drawGlassCard(ctx, 1296, 706, 513, 172, { r: 12, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.rose, accentSide: "left", shadow: false });
+    ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose;
+    ctx.fillText("23–80 M_Jup: Turbulent Fragmentation", 1322, 724);
+    drawWrappedText(
+      ctx,
+      "Brown dwarfs form more like chaotic mini-stars or suffer octupole Lidov–Kozai flips, scrambling their spin directions to isotropy (⟨ψ⟩ = 85° ± 6°).",
+      1322, 756, 462,
+      { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.4 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (61 - 75s): Nodal CDFs + Ironclad Null Controls (REAL DATA) ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 61.0;
+    const cdfs = data.cdfs;
+    const s = data.stats.allsky_subsets;
+    const nc = data.stats.null_controls;
+    const rpo = data.stats.rpo_sign_calibration;
+
+    drawSceneHeading(
+      ctx,
+      "Ironclad Calibration, Nodal CDFs & Null Controls",
+      "Real empirical |ΔPA| distributions and ground-truth sign verification",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT CHART: Empirical |ΔPA| CDFs
+    const rectL = { x: 170, y: 295, w: 760, h: 520 };
+    const xMapL = (deg) => rectL.x + (deg / 90.0) * rectL.w;
+    const yMapL = (f) => rectL.y + rectL.h - f * rectL.h;
+    drawChartFrame(ctx, rectL, {
+      xTicks: [0, 30, 60, 90].map((v) => ({ v, label: `${v}°` })),
+      yTicks: [0, 0.25, 0.5, 0.75, 1.0].map((v) => ({ v, label: v.toFixed(2) })),
+      xMap: xMapL,
+      yMap: yMapL,
+      title: "Sky-Plane Nodal Offset |ΔPA| Cumulative Distributions",
+      xLabelParts: ["Nodal Offset  |ΔPA| = |θ", { sub: "bin" }, " − Ω", { sub: "in" }, "| (°)"],
+      yLabelParts: ["Cumulative Fraction"],
+      cardPad: { l: 90, r: 24, t: 54, b: 80 },
+    });
+
+    // Isotropic uniform diagonal
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xMapL(0), yMapL(0)); ctx.lineTo(xMapL(90), yMapL(1)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    function drawCDF(arr, col, lw, dash, prog) {
+      if (!arr || !arr.length || prog <= 0.01) return;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(rectL.x, rectL.y, rectL.w * prog, rectL.h); ctx.clip();
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(xMapL(0), yMapL(0));
+      const n = arr.length;
+      for (let i = 0; i < n; i++) {
+        const px = xMapL(arr[i]);
+        ctx.lineTo(px, yMapL(i / n));
+        ctx.lineTo(px, yMapL((i + 1) / n));
+      }
+      ctx.lineTo(xMapL(90), yMapL(1));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    drawCDF(cdfs.bd, COLORS.rose, 2.8, [9, 5, 3, 5], easeOutCubic(subP(lt, 1.0, 3.2)));
+    drawCDF(cdfs.pl_ge700, COLORS.teal, 3.0, [8, 6], easeOutCubic(subP(lt, 2.0, 4.2)));
+    drawCDF(cdfs.pl_lt700, COLORS.cyan, 4.0, null, easeOutCubic(subP(lt, 3.0, 5.2)));
+
+    // Legend bottom-right inside CDF plot
+    drawGlassCard(ctx, rectL.x + rectL.w - 398, rectL.y + rectL.h - 138, 384, 124, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const cLeg = [
+      { col: COLORS.cyan, dash: null, txt: "Planets < 700 AU (med 27.1°, p=0.0098)" },
+      { col: COLORS.teal, dash: [7, 4], txt: "Planets ≥ 700 AU (med 46.0°, p=1.00)" },
+      { col: COLORS.rose, dash: [7, 3, 2, 3], txt: "Brown dwarfs 23–80 (med 43.5°)" },
+      { col: COLORS.inkMuted, dash: [4, 4], txt: "Isotropic uniform diagonal (med 45°)" },
+    ];
+    cLeg.forEach((cl, idx) => {
+      const ly = rectL.y + rectL.h - 116 + idx * 28;
+      const lx = rectL.x + rectL.w - 380;
+      ctx.strokeStyle = cl.col; ctx.lineWidth = 3;
+      if (cl.dash) ctx.setLineDash(cl.dash);
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 26, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(cl.txt, lx + 36, ly);
+    });
+    ctx.restore();
+
+    // RIGHT CHART: Forest / Validation Control Ladder (x=1010..1840)
+    drawGlassCard(ctx, 985, 241, 855, 654, { accent: COLORS.teal, accentSide: "top", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Ground-Truth Calibration & Null Control Ladder", 1020, 268);
+
+    const fRect = { x: 1320, y: 324, w: 482, h: 492 };
+    const xMapF = (pct) => fRect.x + ((pct - 38) / (104 - 38)) * fRect.w;
+    // 50% vertical band
+    ctx.save();
+    ctx.fillStyle = "rgba(148,163,184,0.08)";
+    ctx.fillRect(xMapF(45), fRect.y, xMapF(55) - xMapF(45), fRect.h);
+    ctx.strokeStyle = "rgba(148,163,184,0.5)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xMapF(50), fRect.y); ctx.lineTo(xMapF(50), fRect.y + fRect.h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // X ticks on forest plot
+    [40, 50, 60, 70, 80, 90, 100].forEach((v) => {
+      const px = xMapF(v);
+      ctx.strokeStyle = COLORS.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, fRect.y); ctx.lineTo(px, fRect.y + fRect.h); ctx.stroke();
+      ctx.font = `500 14.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(`${v}%`, px, fRect.y + fRect.h + 10);
+    });
+    ctx.font = `600 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center";
+    ctx.fillText("Sign Agreement / Prograde Fraction f₊ (%)", fRect.x + fRect.w / 2, fRect.y + fRect.h + 38);
+
+    const rows = [
+      { lbl: "Visual orbits calibration", sub: "resolved_pair_orbit", v: rpo.f_agree * 100, ci: rpo.f_agree_ci68.map((z) => z * 100), col: COLORS.emerald, txt: "99.7% (394/395)" },
+      { lbl: "Planets unblended", sub: "ρ > 2.5″, RUWE < 1.4", v: s.planets_lt23_unblended.f_plus * 100, ci: s.planets_lt23_unblended.f_plus_ci68.map((z) => z * 100), col: COLORS.cyan, txt: "74.7% (59/79)" },
+      { lbl: "Planets quality-cut", sub: "< 23 M_Jup bound", v: s.planets_lt23_all.f_plus * 100, ci: s.planets_lt23_all.f_plus_ci68.map((z) => z * 100), col: COLORS.teal, txt: "72.7% (72/99)" },
+      { lbl: "Planets unfiltered", sub: "unbiased ⟨ψ⟩ = 58°", v: s.planets_lt23_all.f_plus_unfiltered * 100, ci: s.planets_lt23_all.f_plus_unfiltered_ci68.map((z) => z * 100), col: COLORS.blue, txt: "68.0% (100/147)" },
+      { lbl: "Brown dwarfs (23–80)", sub: "quality-cut bound", v: s.brown_dwarfs_23_80_all.f_plus * 100, ci: s.brown_dwarfs_23_80_all.f_plus_ci68.map((z) => z * 100), col: COLORS.rose, txt: "56.3% (85/151)" },
+      { lbl: "Unbound field pairs", sub: "same 240″ sky cones", v: nc.unbound_field_all.f_plus * 100, ci: nc.unbound_field_all.f_plus_ci68.map((z) => z * 100), col: COLORS.inkMuted, txt: "49.4% (2017/4081)" },
+      { lbl: "10,000-shuffle null", sub: "0/10,000 ≥ 72.7%", v: 50.0, ci: [45.0, 55.0], col: COLORS.inkDim, txt: "50.0% ± 5.0%" },
+    ];
+
+    rows.forEach((r, idx) => {
+      const rp = easeOutCubic(subP(lt, 2.2 + idx * 0.55, 3.2 + idx * 0.55));
+      if (rp <= 0) return;
+      const ry = fRect.y + 34 + idx * 69;
+      ctx.save(); ctx.globalAlpha *= rp;
+      // Label on left
+      ctx.font = `700 16.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+      ctx.fillText(r.lbl, fRect.x - 18, ry + 1);
+      ctx.font = `500 13.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textBaseline = "top";
+      ctx.fillText(r.sub, fRect.x - 18, ry + 4);
+
+      // Error bar + dot
+      const px = xMapF(r.v);
+      ctx.strokeStyle = r.col; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(xMapF(r.ci[0]), ry); ctx.lineTo(xMapF(r.ci[1]), ry); ctx.stroke();
+      ctx.fillStyle = r.col; ctx.beginPath(); ctx.arc(px, ry, 7.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.8; ctx.stroke();
+
+      // Value text beside bar (left for 99.7%, right for rest)
+      ctx.font = `700 14.5px ${FONT_MONO}`; ctx.fillStyle = r.col; ctx.textBaseline = "middle";
+      if (r.v > 90) {
+        ctx.textAlign = "right";
+        ctx.fillText(r.txt, xMapF(r.ci[0]) - 14, ry);
+      } else {
+        ctx.textAlign = "left";
+        ctx.fillText(r.txt, xMapF(r.ci[1]) + 12, ry);
+      }
+      ctx.restore();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (75 - 86s): Verdict & Caveats ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 75.0;
+
+    drawSceneHeading(
+      ctx,
+      "Takeaway: Primordial Spin Memory & the 23 M_Jup Cliff",
+      "Breaking the ±i mirror degeneracy uncovers prograde co-revolution out to 20,000 AU",
+      COLORS.gold,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    drawStatCard(ctx, 80, 250, 560, 190, {
+      value: "72.7% / 68.0%",
+      label: "Cold giant planets co-revolve prograde",
+      sub: "72/99 cut (p = 6.9×10⁻⁶) · 100/147 unfilt. (⟨ψ⟩ = 58° ± 7°)",
+      color: COLORS.teal,
+      p: easeOutCubic(subP(lt, 0.6, 1.8)),
+    });
+    drawStatCard(ctx, 680, 250, 560, 190, {
+      value: "71.4% > 700 AU",
+      label: "Chirality survives nodal phase-mixing",
+      sub: "|ΔPA| jumps 27.1° → 46.0°, yet 45/63 stay prograde",
+      color: COLORS.gold,
+      p: easeOutCubic(subP(lt, 1.1, 2.3)),
+    });
+    drawStatCard(ctx, 1280, 250, 560, 190, {
+      value: "52.9% in BDs",
+      label: "Sharp drop across 23 M_Jup boundary",
+      sub: "23–80 M_Jup isotropic (Fisher p = 0.0045 · logit p = 0.0034)",
+      color: COLORS.rose,
+      p: easeOutCubic(subP(lt, 1.6, 2.8)),
+    });
+
+    const pCav = easeOutCubic(subP(lt, 2.4, 3.8));
+    ctx.save();
+    ctx.globalAlpha *= pCav;
+    drawGlassCard(ctx, 80, 482, 1760, 250, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Important Caveats & Scope", 118, 512);
+
+    const caveats = [
+      "•  The planet signal is driven primarily by < 13 M_Jup cold Jupiters inside 2,000 AU; counts are smaller in 13–23 M_Jup (12/17 cut; 57.7% unfiltered) and softer at ρ ≥ 10″ (32/51 = 62.7%).",
+      "•  Wide-binary separations are single-epoch 2D sky projections using fixed 2.5 M☉ escape-velocity bounds (exact 3D spherical transport flips 0/147 planets).",
+      "•  Exploratory, unreviewed analysis built on public ESA Gaia DR4 catalogs — not submitted or peer-reviewed.",
+    ];
+    caveats.forEach((c, idx) => {
+      drawWrappedText(ctx, c, 118, 556 + idx * 54, 1680, { size: 20, color: COLORS.inkSoft, lineHeight: 1.35 });
+    });
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 3.4, 4.8));
+    ctx.save();
+    ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.gold, accentSide: "top", r: 16 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
+    ctx.fillText("Full Paper, 787 Wide-Binary & 4,197 Triple Catalogs + Code", 118, 806);
+    ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.gold;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-wide-binary-planet-chirality/", 118, 850);
+    ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4", 1804, 852);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 202);
+
+    const a1 = sceneAlpha(t, 0, 11.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 10.9, 27.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 26.9, 44.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 43.9, 61.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 60.9, 75.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 74.9, 86.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 · CHIRALITY",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

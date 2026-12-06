@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic, easeInOutCubic, easeOutQuart,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawRichLine, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawStatCard, drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 86.0;
+  const ACCENT = COLORS.cyan;
+  const CHAPTERS = [
+    { t0: 0,  t1: 11, short: "01 Question",  label: "The Cosmic Question" },
+    { t0: 11, t1: 26, short: "02 Hidden Trap", label: "The Hidden-Triple Trap" },
+    { t0: 26, t1: 43, short: "03 DR4 Audit", label: "Direct DR4 Unmasking" },
+    { t0: 43, t1: 60, short: "04 Gravity",   label: "Newton vs. MOND Across 4 Decades" },
+    { t0: 60, t1: 75, short: "05 Sub-a₀ Fit", label: "Sub-a₀ Velocity Distribution" },
+    { t0: 75, t1: 86, short: "06 Verdict",   label: "Verdict & Caveats" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  // ---------- ACT 1 (0 - 11s): Title & Wide Binary Gravity Question ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Animated wide binary orbiting gracefully in right-side deep space
+    const cx = 1420, cy = 470, rx = 310, ry = 148;
+    const ang = -0.35 + lt * 0.22;
+
+    // Soft orbital ellipse
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-0.18);
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.24);
+    ctx.setLineDash([7, 9]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center of mass cross
+    ctx.strokeStyle = "rgba(148,163,184,0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+    ctx.moveTo(0, -10); ctx.lineTo(0, 10);
+    ctx.stroke();
+
+    // Two stars on opposite sides of the wide orbit
+    const x1 = rx * Math.cos(ang), y1 = ry * Math.sin(ang);
+    const x2 = -rx * Math.cos(ang), y2 = -ry * Math.sin(ang);
+
+    // Separation dashed line
+    ctx.strokeStyle = hexToRgba(COLORS.gold, 0.45);
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Subtle velocity vectors (Newton vs MOND ghost)
+    const tx1 = -rx * Math.sin(ang), ty1 = ry * Math.cos(ang);
+    const tlen = Math.hypot(tx1, ty1) || 1;
+    const ux = tx1 / tlen, uy = ty1 / tlen;
+    drawArrow(ctx, x1, y1, x1 + ux * 74, y1 + uy * 74, COLORS.emerald, 3, 11);
+    drawArrow(ctx, x1 + ux * 78, y1 + uy * 78, x1 + ux * 124, y1 + uy * 124, COLORS.coral, 2.8, 10);
+
+    drawGlowStar(ctx, x1, y1, 13, "#FFFBEB", "#38BDF8", 0.7);
+    drawGlowStar(ctx, x2, y2, 10.5, "#FFF7ED", "#F59E0B", 0.55);
+
+    ctx.font = `600 17px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.gold;
+    ctx.textAlign = "center";
+    ctx.fillText("s = 5,000 – 30,000 AU", 0, -28);
+    ctx.font = `500 15px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("g_N < a₀  (ultra-weak gravity)", 0, 34);
+
+    // Offset arrow labels cleanly perpendicular to the orbit tangent (away from star)
+    const nx = uy, ny = -ux;
+    ctx.font = `700 15.5px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.emerald;
+    ctx.textAlign = "right";
+    ctx.fillText("Newton", x1 + ux * 46 - nx * 24, y1 + uy * 46 - ny * 24);
+    ctx.fillStyle = COLORS.coral;
+    ctx.textAlign = "left";
+    ctx.fillText("+17–19% MOND?", x1 + ux * 108 + nx * 24, y1 + uy * 108 + ny * 24);
+    ctx.restore();
+
+    // Left hero typography
+    const p1 = easeOutCubic(subP(lt, 0.2, 1.3));
+    ctx.save();
+    ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 178, "GAIA DR4 · LOW-ACCELERATION GRAVITY TEST", {
+      bg: hexToRgba(COLORS.cyan, 0.14),
+      border: hexToRgba(COLORS.cyan, 0.5),
+      color: COLORS.cyan,
+      font: `700 16px ${FONT_MONO}`,
+      h: 36,
+    });
+
+    ctx.font = `800 66px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Does Gravity Break", 80, 240);
+    ctx.fillText("at Ultra-Low", 80, 316);
+    ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("Acceleration?", 80, 392);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 1.0, 2.2));
+    ctx.save();
+    ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Testing Newton vs. MOND down to 0.21 a₀ across 52,769 isolated Gaia DR4 wide binary stars — and unmasking the hidden inner triples behind the Gaia DR3 anomaly.",
+      80, 492, 860,
+      { size: 25, color: COLORS.inkSoft, lineHeight: 1.45 }
+    );
+    ctx.restore();
+
+    // Bottom info card comparing the two hypotheses
+    const p3 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save();
+    ctx.globalAlpha *= p3;
+    drawGlassCard(ctx, 80, 658, 1020, 198, { accent: COLORS.coral, accentSide: "left", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Why Wide Binaries Are a Clean Laboratory for Gravity", 112, 684);
+    drawRichLine(ctx, [
+      "Far apart (", { b: "s ≳ 5 kAU", color: COLORS.gold }, "), internal gravity drops below Milgrom's scale ",
+      { i: "a", color: COLORS.cyan }, { sub: "0", color: COLORS.cyan }, " = 1.2 × 10", { sup: "−10" }, " m/s", { sup: "2" }, ".",
+    ], 112, 740, { size: 20, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      "QUMOND + Galactic external field predicts ",
+      { b: "γ = G", color: COLORS.coral }, { sub: "eff", color: COLORS.coral }, { b: " / G", color: COLORS.coral }, { sub: "N", color: COLORS.coral },
+      { b: " → 1.37–1.42", color: COLORS.coral }, " (+17–19% speed boost).",
+    ], 112, 782, { size: 20, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      "Newtonian gravity predicts ", { b: "γ = 1.00", color: COLORS.emerald }, " across every separation — no boost at all.",
+    ], 112, 822, { size: 20, color: COLORS.inkSoft });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:26", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (11 - 26s): The Hidden-Triple Trap ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 11.0;
+
+    drawSceneHeading(
+      ctx,
+      "The Hidden-Triple Trap",
+      "How an unseen third star creates a fake MOND speed boost at wide separations",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.9))
+    );
+
+    // Left large diagram card (x=80..1080, y=230..845)
+    drawGlassCard(ctx, 80, 230, 1020, 615, { r: 18 });
+
+    // Wide binary schematic
+    const starAx = 290, starAy = 540;
+    const starBx = 985, starBy = 540;
+    const revealTriple = easeInOutCubic(subP(lt, 1.8, 3.8));
+
+    // Wide separation arrow
+    ctx.save();
+    const gapL = starAx + 125 * revealTriple + 24;
+    const gapR = starBx - 30;
+    const gapMid = (gapL + gapR) * 0.5;
+    ctx.strokeStyle = "rgba(148,163,184,0.4)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 7]);
+    ctx.beginPath(); ctx.moveTo(gapL, starAy); ctx.lineTo(gapR, starBy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 17px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.textAlign = "center";
+    ctx.fillText("Wide Separation  s ~ 10,000 AU", gapMid, starAy - 22);
+    ctx.font = `500 15.5px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.emerald;
+    ctx.fillText("Slow orbit:  v_c ≈ 0.30 km/s", gapMid, starAy + 28);
+
+    // Star B (single wide companion)
+    const bOsc = Math.sin(lt * 0.7) * 6;
+    drawGlowStar(ctx, starBx, starBy + bOsc, 11, "#FFFBEB", "#38BDF8", 0.55);
+    ctx.font = `700 18px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "center";
+    ctx.fillText("Star B", starBx, starBy + 44);
+    ctx.font = `500 15px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Clean single star", starBx, starBy + 68);
+
+    // Star A — starts looking single, then zooms into magnifying loupe revealing inner binary!
+    if (revealTriple < 0.99) {
+      ctx.save();
+      ctx.globalAlpha = 1 - revealTriple;
+      drawGlowStar(ctx, starAx, starAy, 13, "#FFFBEB", "#F59E0B", 0.65);
+      ctx.font = `700 18px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillText("Star A", starAx, starAy + 44);
+      ctx.font = `500 15px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillText("Looks single in DR3...", starAx, starAy + 68);
+      ctx.restore();
+    }
+
+    if (revealTriple > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = revealTriple;
+      const loupeR = lerp(35, 132, revealTriple);
+
+      // Magnifier circle glow
+      ctx.fillStyle = "rgba(239, 68, 68, 0.09)";
+      ctx.strokeStyle = COLORS.coral;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(starAx, starAy, loupeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner fast binary orbit inside loupe
+      const inAng = lt * 2.6;
+      const r1 = 36 * revealTriple, r2 = 68 * revealTriple;
+      ctx.strokeStyle = hexToRgba(COLORS.coral, 0.45);
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath(); ctx.ellipse(starAx, starAy, r1, r1 * 0.72, 0.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(starAx, starAy, r2, r2 * 0.72, 0.25, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const ix1 = starAx + r1 * Math.cos(inAng), iy1 = starAy + r1 * 0.72 * Math.sin(inAng);
+      const ix2 = starAx - r2 * Math.cos(inAng), iy2 = starAy - r2 * 0.72 * Math.sin(inAng);
+
+      // Velocity kick arrow on Star A1
+      const kvx = -Math.sin(inAng), kvy = 0.72 * Math.cos(inAng);
+      const klen = Math.hypot(kvx, kvy) || 1;
+      drawArrow(ctx, ix1, iy1, ix1 + (kvx / klen) * 62, iy1 + (kvy / klen) * 62, COLORS.red, 3.2, 11);
+
+      drawGlowStar(ctx, ix1, iy1, 11, "#FFFBEB", "#F59E0B", 0.55);
+      drawGlowStar(ctx, ix2, iy2, 6.5, "#FED7AA", "#EF4444", 0.35);
+
+      ctx.font = `700 18px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.coral;
+      ctx.textAlign = "center";
+      ctx.fillText("HIDDEN INNER COMPANION!", starAx, starAy - loupeR - 36);
+      ctx.font = `500 16px ${FONT_MONO}`;
+      ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText("P_in ~ 3–20 yr  →  Δv_in ~ 0.5–1.5 km/s", starAx, starAy - loupeR - 12);
+
+      ctx.font = `600 16px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.red;
+      ctx.fillText("Photocentre wobble injects a velocity kick", starAx, starAy + loupeR + 28);
+      ctx.restore();
+    }
+
+    // Top-left label inside diagram card
+    drawPill(ctx, 110, 258, "WHY THE SAME KICK FOOLS WIDE BINARIES", {
+      bg: hexToRgba(COLORS.coral, 0.14),
+      border: hexToRgba(COLORS.coral, 0.45),
+      color: COLORS.coral,
+      font: `700 14px ${FONT_MONO}`,
+      h: 30,
+    });
+    ctx.restore();
+
+    // Right side: Two stacked comparison cards + DR4 breakthrough card (x=1135..1840)
+    const pBars = easeOutCubic(subP(lt, 3.6, 5.6));
+    ctx.save();
+    ctx.globalAlpha *= pBars;
+    drawGlassCard(ctx, 1135, 230, 705, 360, { accent: COLORS.gold, accentSide: "top", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Same Inner Kick (+0.5 km/s), Opposite Effect", 1168, 258);
+
+    // Bar 1: Close binary (1 kAU)
+    ctx.font = `600 18px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Close Binary (1 kAU · fast orbit v_c ≈ 1.0 km/s)", 1168, 316);
+    const barW = 635;
+    roundRectPath(ctx, 1168, 352, barW, 38, 8);
+    ctx.fillStyle = "rgba(148,163,184,0.14)"; ctx.fill();
+    roundRectPath(ctx, 1168, 352, barW * 0.48 * pBars, 38, 8);
+    ctx.fillStyle = COLORS.emerald; ctx.fill();
+    roundRectPath(ctx, 1168 + barW * 0.48 * pBars, 352, barW * 0.11 * pBars, 38, 6);
+    ctx.fillStyle = COLORS.coral; ctx.fill();
+    ctx.font = `600 14.5px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillText("True orbit", 1184, 363);
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("+small ripple (Δṽ ~ 0.15)", 1168 + barW * 0.61, 363);
+
+    // Bar 2: Wide binary (10 kAU)
+    ctx.font = `600 18px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Wide Binary (10 kAU · slow orbit v_c ≈ 0.3 km/s)", 1168, 434);
+    roundRectPath(ctx, 1168, 470, barW, 38, 8);
+    ctx.fillStyle = "rgba(148,163,184,0.14)"; ctx.fill();
+    roundRectPath(ctx, 1168, 470, barW * 0.22 * pBars, 38, 8);
+    ctx.fillStyle = COLORS.emerald; ctx.fill();
+    roundRectPath(ctx, 1168 + barW * 0.22 * pBars, 470, barW * 0.72 * pBars, 38, 6);
+    ctx.fillStyle = COLORS.red; ctx.fill();
+    ctx.font = `700 14.5px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Orbit", 1180, 481);
+    ctx.fillText("HUGE FAKE SPEED BOOST (Δṽ ∝ √s) → > √2!", 1168 + barW * 0.24, 481);
+
+    // Formula pill
+    drawRichLine(ctx, [
+      "Because ", { i: "v", color: COLORS.cyan }, { sub: "c", color: COLORS.cyan },
+      " ∝ 1/√", { i: "s", color: COLORS.gold }, ", a fixed inner kick inflates ",
+      { b: "Δ", color: COLORS.coral }, { tilde: "v", color: COLORS.coral, weight: "700" },
+      { b: " ∝ √s", color: COLORS.coral }, " — mimicking MOND!",
+    ], 1168, 556, { size: 19, color: COLORS.inkSoft });
+    ctx.restore();
+
+    // Bottom-right DR4 breakthrough card
+    const pDR4 = easeOutCubic(subP(lt, 5.6, 7.2));
+    ctx.save();
+    ctx.globalAlpha *= pDR4;
+    drawGlassCard(ctx, 1135, 615, 705, 230, { accent: COLORS.cyan, accentSide: "left", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.cyan;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Why Gaia DR4 Changes Everything", 1168, 642);
+    drawWrappedText(
+      ctx,
+      "Gaia DR3's 34-month baseline was too short to catch 3–20 yr inner binaries, forcing astronomers to guess their rate statistically.",
+      1168, 682, 645,
+      { size: 19, color: COLORS.inkSoft, lineHeight: 1.4 }
+    );
+    drawWrappedText(
+      ctx,
+      "Gaia DR4 doubles the baseline to 66 months, cuts matched velocity noise 3.0× (0.0427 → 0.0141; 0.0123 in Gold), and expands non-single-star catalogs >10× — catching triples star by star.",
+      1168, 748, 645,
+      { size: 19, color: COLORS.ink, weight: "600", lineHeight: 1.4 }
+    );
+    ctx.restore();
+
+    // Bottom takeaway strip
+    const pBot = easeOutCubic(subP(lt, 7.2, 8.6));
+    ctx.save();
+    ctx.globalAlpha *= pBot;
+    drawGlassCard(ctx, 80, 872, 1760, 102, { fill: "rgba(14, 24, 44, 0.85)", accent: COLORS.emerald, accentSide: "left", r: 14 });
+    drawRichLine(ctx, [
+      { b: "Prediction: ", color: COLORS.emerald },
+      "If hidden triples caused the DR3 high-velocity tail, Gaia DR4 should unmask them disproportionately in pairs with ",
+      { tilde: "v", color: COLORS.coral, weight: "700" }, { sub: "DR3", color: COLORS.coral }, { b: " ≥ √2", color: COLORS.coral }, ".",
+    ], 114, 932, { size: 22, color: COLORS.ink });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (26 - 43s): Forensic Audit (REAL DATA) ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 26.0;
+    const bins = data.stats.forensic_unmasking.vtilde_bins;
+    const ch = data.stats.forensic_unmasking.all_2_30kau_channels;
+
+    drawSceneHeading(
+      ctx,
+      "Gaia DR4 Unmasks Hidden Triples in the DR3 Tail",
+      "Direct audit of all 3,963 DR3-clean wide binaries (RUWE_DR3 < 1.2, 2–30 kAU)",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // Main chart (left, x=170..1240, y=285..835)
+    const rect = { x: 175, y: 295, w: 1030, h: 520 };
+    const xMap = (i) => rect.x + ((i + 0.5) / 5.0) * rect.w;
+    const yMap = (pct) => rect.y + rect.h - (pct / 95.0) * rect.h;
+
+    const xTicks = [
+      { v: 0, label: "Core\n<0.50" },
+      { v: 1, label: "Core\n0.50–0.85" },
+      { v: 2, label: "Wing\n0.85–1.15" },
+      { v: 3, label: "High Wing\n1.15–1.41" },
+      { v: 4, label: "Tail\n≥ √2" },
+    ];
+    const yTicks = [0, 20, 40, 60, 80].map((v) => ({ v, label: `${v}%` }));
+
+    drawChartFrame(ctx, rect, {
+      xTicks,
+      yTicks,
+      xMap,
+      yMap,
+      title: "Fraction of 'DR3-Clean' Pairs Unmasked as Multiples in Gaia DR4",
+      xLabelParts: ["DR3 Normalized Relative Velocity ", { tilde: "v", weight: "700" }, { sub: "DR3" }, " (2–30 kAU, RUWE", { sub: "DR3" }, " < 1.2)"],
+      yLabelParts: ["Unmasked Inner-Multiple Fraction (%)"],
+      cardPad: { l: 95, r: 30, t: 56, b: 86 },
+    });
+
+    // Shaded Keplerian ceiling region (> sqrt(2))
+    const xCeil = xMap(3.5);
+    ctx.save();
+    ctx.fillStyle = "rgba(239, 68, 68, 0.10)";
+    ctx.fillRect(xCeil, rect.y, rect.x + rect.w - xCeil, rect.h);
+    ctx.strokeStyle = COLORS.coral;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.moveTo(xCeil, rect.y); ctx.lineTo(xCeil, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 16px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.coral;
+    ctx.textAlign = "left";
+    ctx.fillText("Keplerian ceiling √2", xCeil + 10, rect.y + 24);
+    ctx.restore();
+
+    // Animate Curve 1: DR4 Catalog Multiplicity (t = 1.2..5.5s)
+    const pCat = easeOutCubic(subP(lt, 1.0, 5.2));
+    // Animate Curve 2: + >3sigma Epoch Shifts (t = 4.6..8.2s)
+    const pAny = easeOutCubic(subP(lt, 4.6, 8.2));
+
+    function drawSeries(vals, ciLo, ciHi, color, dashed, dx, prog, labelAbove) {
+      if (prog <= 0.01) return;
+      const nShow = prog * (vals.length - 1);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 3.2 : 4.0;
+      if (dashed) ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      for (let i = 0; i < vals.length; i++) {
+        const px = xMap(i) + dx;
+        const py = yMap(vals[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else if (i <= nShow) ctx.lineTo(px, py);
+        else if (i - 1 < nShow) {
+          const f = nShow - (i - 1);
+          ctx.lineTo(lerp(xMap(i - 1) + dx, px, f), lerp(yMap(vals[i - 1]), py, f));
+        }
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < vals.length; i++) {
+        const ptA = clamp01((nShow - (i - 0.35)) / 0.35);
+        if (ptA <= 0) continue;
+        const px = xMap(i) + dx;
+        const py = yMap(vals[i]);
+        const pyLo = yMap(ciLo[i]);
+        const pyHi = yMap(ciHi[i]);
+        ctx.save();
+        ctx.globalAlpha *= ptA;
+        // Error bar
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(px, pyLo); ctx.lineTo(px, pyHi); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px - 6, pyLo); ctx.lineTo(px + 6, pyLo);
+        ctx.moveTo(px - 6, pyHi); ctx.lineTo(px + 6, pyHi);
+        ctx.stroke();
+        // Marker
+        ctx.fillStyle = dashed ? "#09101F" : color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        if (dashed) {
+          ctx.fillRect(px - 7, py - 7, 14, 14);
+          ctx.strokeRect(px - 7, py - 7, 14, 14);
+        } else {
+          ctx.beginPath(); ctx.arc(px, py, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#060A14"; ctx.lineWidth = 2; ctx.stroke();
+        }
+        // Data label
+        ctx.font = `800 18px ${FONT_MONO}`;
+        ctx.fillStyle = color;
+        ctx.textAlign = "center";
+        ctx.textBaseline = labelAbove ? "bottom" : "top";
+        ctx.fillText(`${vals[i].toFixed(1)}%`, px, labelAbove ? pyHi - 10 : pyLo + 10);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const catVals = bins.map((b) => b.frac_unmasked_dr4 * 100);
+    const catLo = bins.map((b) => b.ci68_unmasked_dr4[0] * 100);
+    const catHi = bins.map((b) => b.ci68_unmasked_dr4[1] * 100);
+    const anyVals = bins.map((b) => b.frac_same_wc_unmasked_or_pma3 * 100);
+    const anyLo = bins.map((b) => b.ci68_same_wc_unmasked_or_pma3[0] * 100);
+    const anyHi = bins.map((b) => b.ci68_same_wc_unmasked_or_pma3[1] * 100);
+
+    drawSeries(catVals, catLo, catHi, COLORS.cyan, false, -14, pCat, false);
+    drawSeries(anyVals, anyLo, anyHi, COLORS.teal, true, 14, pAny, true);
+
+    // Legend inside top-left of chart
+    drawGlassCard(ctx, rect.x + 18, rect.y + 16, 588, 86, { r: 10, fill: "rgba(8, 14, 28, 0.90)", shadow: false });
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(rect.x + 36, rect.y + 42); ctx.lineTo(rect.x + 76, rect.y + 42); ctx.stroke();
+    ctx.fillStyle = COLORS.cyan; ctx.beginPath(); ctx.arc(rect.x + 56, rect.y + 42, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.font = `600 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("DR4 catalog multiplicity (all N = 3,963)", rect.x + 90, rect.y + 42);
+
+    ctx.strokeStyle = COLORS.teal; ctx.lineWidth = 3; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x + 36, rect.y + 76); ctx.lineTo(rect.x + 76, rect.y + 76); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#09101F"; ctx.strokeStyle = COLORS.teal; ctx.lineWidth = 2.5;
+    ctx.fillRect(rect.x + 50, rect.y + 70, 12, 12); ctx.strokeRect(rect.x + 50, rect.y + 70, 12, 12);
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Catalog OR >3σ epoch shift (same-WC N = 2,128; G=13 spin fix)", rect.x + 90, rect.y + 76);
+
+    // Right column: Smoking-Gun Callout + Channel Breakdown (x=1260..1840)
+    const pCard1 = easeOutCubic(subP(lt, 5.5, 7.2));
+    drawStatCard(ctx, 1265, 240, 575, 185, {
+      value: "62.6%  /  65.9%",
+      label: "DR3 tail (≥ √2) unmasked as triples",
+      sub: "67/107 catalog (p = 3.7 × 10⁻²⁷) · 29/44 same-WC w/ shifts",
+      color: COLORS.coral,
+      p: pCard1,
+    });
+
+    const pCard2 = easeOutCubic(subP(lt, 8.0, 10.0));
+    ctx.save();
+    ctx.globalAlpha *= pCard2;
+    drawGlassCard(ctx, 1265, 450, 575, 452, { accent: COLORS.cyan, accentSide: "top", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("How DR4 Caught 767 Hidden Multiples", 1296, 476);
+    ctx.font = `500 16px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("19.4% of 3,963 DR3-clean pairs (channels overlap)", 1296, 508);
+
+    const bars = [
+      { name: "NSS 2-Body Orbits", n: ch.in_tbo_pair, col: COLORS.cyan },
+      { name: "NSS Astrometric Accel.", n: ch.in_acc_pair, col: COLORS.teal },
+      { name: "RVS Radial-Velocity Var.", n: ch.dr4_rv_var, col: COLORS.gold },
+      { name: "IPD Multi-Peak", n: ch.dr4_ipd_mult, col: COLORS.amber },
+      { name: "3rd-Star Resolved Pairs", n: ch.in_rp_triple, col: COLORS.violet },
+      { name: "DR4 RUWE ≥ 1.25 / Split", n: ch.dr4_ruwe_gt125 + ch.split_dr4, col: COLORS.rose },
+    ];
+    const maxN = 290;
+    bars.forEach((b, idx) => {
+      const by = 552 + idx * 54;
+      const bp = easeOutCubic(subP(lt, 8.4 + idx * 0.28, 9.6 + idx * 0.28));
+      ctx.font = `600 16px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.inkSoft;
+      ctx.textAlign = "left";
+      ctx.fillText(b.name, 1296, by);
+
+      ctx.font = `700 16px ${FONT_MONO}`;
+      ctx.fillStyle = b.col;
+      ctx.textAlign = "right";
+      ctx.fillText(String(b.n), 1808, by);
+
+      const bwMax = 512;
+      roundRectPath(ctx, 1296, by + 24, bwMax, 13, 6);
+      ctx.fillStyle = "rgba(148,163,184,0.14)"; ctx.fill();
+      roundRectPath(ctx, 1296, by + 24, Math.max(8, (b.n / maxN) * bwMax * bp), 13, 6);
+      ctx.fillStyle = b.col; ctx.fill();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (43 - 60s): Effective Gravity Across 4 Decades (REAL DATA) ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 43.0;
+    const prof = data.stats.acceleration_profile_6bins;
+    const mc = data.mond_curve;
+    const e3 = data.stats.mixture_e3;
+
+    drawSceneHeading(
+      ctx,
+      "When Triples Are Removed, the MOND Surge Collapses",
+      "Effective gravity γ = G_eff / G_N across four decades of acceleration (303 a₀ → 0.21 a₀)",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // Chart rect (x=175..1245, y=295..835) — reversed log x-axis: high g_N on left, deep MOND on right!
+    const rect = { x: 175, y: 295, w: 1055, h: 525 };
+    const logMin = Math.log10(0.12);
+    const logMax = Math.log10(450.0);
+    const xMap = (gn) => rect.x + ((logMax - Math.log10(gn)) / (logMax - logMin)) * rect.w;
+    const yMap = (gam) => rect.y + rect.h - ((gam - 0.86) / (1.51 - 0.86)) * rect.h;
+
+    const xTicks = [
+      { v: 100, label: "100 a₀" },
+      { v: 10, label: "10 a₀" },
+      { v: 1, label: "1 a₀" },
+      { v: 0.2, label: "0.2 a₀" },
+    ];
+    const yTicks = [0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5].map((v) => ({ v, label: v.toFixed(1) }));
+
+    drawChartFrame(ctx, rect, {
+      xTicks,
+      yTicks,
+      xMap,
+      yMap,
+      title: "Gravity Boost γ vs. Internal Newtonian Acceleration",
+      xLabelParts: ["Internal Acceleration  ", { i: "g" }, { sub: "N" }, " / ", { i: "a" }, { sub: "0" }, "   (Deep-MOND Regime →)"],
+      yLabelParts: ["Effective Gravity  γ = ", { i: "G" }, { sub: "eff" }, " / ", { i: "G" }, { sub: "N" }],
+      cardPad: { l: 95, r: 30, t: 56, b: 84 },
+    });
+
+    // Vertical g_N = a_0 reference
+    const xa0 = xMap(1.0);
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.35)";
+    ctx.setLineDash([4, 6]);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xa0, rect.y); ctx.lineTo(xa0, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 15px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.textAlign = "right";
+    ctx.fillText("g_N = a₀", xa0 - 10, rect.y + 24);
+
+    // Newton flat line gamma = 1.0
+    const yN = yMap(1.0);
+    ctx.strokeStyle = COLORS.emerald;
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yN); ctx.lineTo(rect.x + rect.w, yN); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 16px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.emerald;
+    ctx.textAlign = "left";
+    ctx.fillText("Newton / General Relativity (γ = 1.00)", rect.x + 265, yN + 34);
+
+    // MOND + EFE shaded prediction band (animates t=0.8..3.2s)
+    const pMond = easeOutCubic(subP(lt, 0.8, 3.0));
+    if (pMond > 0.01) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.w * pMond, rect.h);
+      ctx.clip();
+
+      ctx.beginPath();
+      for (let i = mc.gn.length - 1; i >= 0; i--) {
+        const px = xMap(mc.gn[i]), py = yMap(mc.simple[i]);
+        if (i === mc.gn.length - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let i = 0; i < mc.gn.length; i++) {
+        ctx.lineTo(xMap(mc.gn[i]), yMap(mc.mls[i]));
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(249, 115, 22, 0.22)";
+      ctx.fill();
+
+      ctx.strokeStyle = COLORS.coral;
+      ctx.lineWidth = 2.8;
+      ctx.setLineDash([10, 5, 3, 5]);
+      ctx.beginPath();
+      for (let i = mc.gn.length - 1; i >= 0; i--) {
+        const px = xMap(mc.gn[i]), py = yMap(mc.mls[i]);
+        if (i === mc.gn.length - 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = `700 17px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.coral;
+      ctx.textAlign = "right";
+      ctx.fillText("QUMOND + EFE (γ → 1.37–1.42)", rect.x + rect.w - 14, yMap(1.445));
+      ctx.restore();
+    }
+
+    // Unpurged DR3 E1 triangles (t=3.0..6.0s)
+    const pDr3 = easeOutCubic(subP(lt, 3.0, 5.8));
+    if (pDr3 > 0.01) {
+      const nDr3 = pDr3 * (prof.length - 1);
+      ctx.save();
+      ctx.strokeStyle = hexToRgba(COLORS.amber, 0.85);
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      for (let i = 0; i < prof.length; i++) {
+        const px = xMap(prof[i].med_gn_a0), py = yMap(prof[i].dr3_e1_raw.gamma);
+        if (i === 0) ctx.moveTo(px, py);
+        else if (i <= nDr3) ctx.lineTo(px, py);
+        else if (i - 1 < nDr3) {
+          const f = nDr3 - (i - 1);
+          ctx.lineTo(lerp(xMap(prof[i - 1].med_gn_a0), px, f), lerp(yMap(prof[i - 1].dr3_e1_raw.gamma), py, f));
+        }
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < prof.length; i++) {
+        const a = clamp01((nDr3 - (i - 0.35)) / 0.35);
+        if (a <= 0) continue;
+        const px = xMap(prof[i].med_gn_a0), py = yMap(prof[i].dr3_e1_raw.gamma);
+        ctx.save();
+        ctx.globalAlpha *= a;
+        ctx.fillStyle = "#0A1120";
+        ctx.strokeStyle = COLORS.amber;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(px, py - 9); ctx.lineTo(px + 8.5, py + 7); ctx.lineTo(px - 8.5, py + 7); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      if (pDr3 > 0.92) {
+        const last = prof[prof.length - 1];
+        ctx.font = `700 16px ${FONT_MONO}`;
+        ctx.fillStyle = COLORS.amber;
+        ctx.textAlign = "right";
+        ctx.fillText("DR3 unpurged: 1.320", xMap(last.med_gn_a0) - 16, yMap(last.dr3_e1_raw.gamma) + 5);
+      }
+      ctx.restore();
+    }
+
+    // DR4 Gold E2 circles + drop arrow at 0.21 a0 (t=5.2..8.4s)
+    const pDr4 = easeOutCubic(subP(lt, 5.2, 8.4));
+    if (pDr4 > 0.01) {
+      for (let i = 0; i < prof.length; i++) {
+        const a = easeOutCubic(subP(lt, 5.2 + i * 0.4, 6.0 + i * 0.4));
+        if (a <= 0) continue;
+        const b = prof[i];
+        const px = xMap(b.med_gn_a0);
+        const gam = b.dr4_e2_anchored_st.gamma;
+        const lo = b.dr4_e2_anchored_st.ci68[0];
+        const hi = b.dr4_e2_anchored_st.ci68[1];
+        const py = lerp(yMap(b.dr3_e1_raw.gamma), yMap(gam), a);
+
+        ctx.save();
+        ctx.globalAlpha *= a;
+        ctx.strokeStyle = COLORS.cyan;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(px, yMap(lo)); ctx.lineTo(px, yMap(hi)); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px - 6, yMap(lo)); ctx.lineTo(px + 6, yMap(lo));
+        ctx.moveTo(px - 6, yMap(hi)); ctx.lineTo(px + 6, yMap(hi));
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.cyan;
+        ctx.beginPath(); ctx.arc(px, py, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+      }
+      // Dramatic collapse arrow at 0.21 a0
+      const pDrop = easeOutCubic(subP(lt, 8.0, 9.0));
+      if (pDrop > 0.01) {
+        const last = prof[prof.length - 1];
+        const px = xMap(last.med_gn_a0);
+        const yTop = yMap(last.dr3_e1_raw.gamma) + 14;
+        const yBot = yMap(last.dr4_e2_anchored_st.gamma) - 18;
+        drawArrow(ctx, px, yTop, px, lerp(yTop, yBot, pDrop), COLORS.cyan, 3.2, 12);
+      }
+    }
+
+    // DR4 Gold Joint Mixture E3 diamonds (t=8.6..10.0s)
+    const pE3 = easeOutCubic(subP(lt, 8.6, 10.0));
+    if (pE3 > 0.01) {
+      const e3Pts = [
+        e3.validation_0p2_2kau.superthermal_1p3,
+        e3.test_2_30kau.superthermal_1p3,
+        e3.mond_5_30kau.superthermal_1p3,
+        e3.deep_mond_7_30kau.superthermal_1p3,
+      ];
+      e3Pts.forEach((pt) => {
+        const px = xMap(pt.med_gn_a0);
+        const py = yMap(pt.gamma);
+        const ci = pt.ci68_sys || pt.ci68;
+        ctx.save();
+        ctx.globalAlpha *= pE3;
+        ctx.strokeStyle = COLORS.emerald;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(px, yMap(ci[0])); ctx.lineTo(px, yMap(ci[1])); ctx.stroke();
+        ctx.fillStyle = COLORS.emerald;
+        ctx.beginPath();
+        ctx.moveTo(px, py - 9.5); ctx.lineTo(px + 9.5, py); ctx.lineTo(px, py + 9.5); ctx.lineTo(px - 9.5, py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    // Legend card top-left inside plot
+    drawGlassCard(ctx, rect.x + 18, rect.y + 18, 455, 118, { r: 10, fill: "rgba(8, 14, 28, 0.90)", shadow: false });
+    const legItems = [
+      { sym: "tri", col: COLORS.amber, txt: "Unpurged DR3 full-median E₁" },
+      { sym: "circ", col: COLORS.cyan, txt: "Gaia DR4 Gold anchored E₂ (6,746 pairs)" },
+      { sym: "dia", col: COLORS.emerald, txt: "Gaia DR4 Gold mixture E₃ (incl. mass cal.)" },
+    ];
+    legItems.forEach((it, i) => {
+      const ly = rect.y + 42 + i * 34;
+      const lx = rect.x + 42;
+      ctx.fillStyle = it.col;
+      if (it.sym === "tri") {
+        ctx.beginPath(); ctx.moveTo(lx, ly - 7); ctx.lineTo(lx + 7, ly + 6); ctx.lineTo(lx - 7, ly + 6); ctx.closePath(); ctx.fill();
+      } else if (it.sym === "circ") {
+        ctx.beginPath(); ctx.arc(lx, ly, 6.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.moveTo(lx, ly - 7); ctx.lineTo(lx + 7, ly); ctx.lineTo(lx, ly + 7); ctx.lineTo(lx - 7, ly); ctx.closePath(); ctx.fill();
+      }
+      ctx.font = `600 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(it.txt, lx + 20, ly);
+    });
+    ctx.restore();
+
+    // Right side explanation cards (x=1275..1840)
+    drawStatCard(ctx, 1275, 240, 565, 180, {
+      value: "γ = 1.001",
+      label: "Zero-tuning Newtonian validation",
+      sub: "239 visual orbits fix M(M_G) → [0.979, 1.025] at 0.2–2 kAU",
+      color: COLORS.emerald,
+      p: easeOutCubic(subP(lt, 3.8, 5.4)),
+    });
+
+    drawStatCard(ctx, 1275, 444, 565, 180, {
+      value: "1.320  →  1.022",
+      label: "Deep-MOND surge vanishes at 0.21 a₀",
+      sub: "13–30 kAU (N = 209): [0.920, 1.150] (α_e=1.0: 0.975)",
+      color: COLORS.cyan,
+      p: easeOutCubic(subP(lt, 6.8, 8.4)),
+    });
+
+    const pCal = easeOutCubic(subP(lt, 8.6, 10.0));
+    ctx.save();
+    ctx.globalAlpha *= pCal;
+    drawGlassCard(ctx, 1275, 648, 565, 250, { accent: COLORS.gold, accentSide: "left", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.gold;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Why This Calibration Matters", 1308, 674);
+    drawWrappedText(
+      ctx,
+      "Masses were NOT tuned on wide binaries. 239 visual binaries in Gaia DR4's resolved_pair_orbit fix the mass scale independently (1.051 ± 0.017, ±1.62% error propagated into all E₃ tests), locking validation onto γ = 1.001.",
+      1308, 712, 505,
+      { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (60 - 75s): Sub-a0 Velocity Distribution & E3 Verdict (REAL DATA) ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 60.0;
+    const h = data.sub_a0_hist;
+    const e3 = data.stats.mixture_e3;
+
+    drawSceneHeading(
+      ctx,
+      "Sub-a₀ Velocities Exclude QUMOND+EFE at 6.0–7.5σ",
+      "Real Gaia DR4 Gold velocities (5–30 kAU, 0.83 a₀, N = 922) incl. ±1.6% mass-calibration error",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 170, y: 295, w: 1020, h: 525 };
+    const xMap = (v) => rect.x + (v / 2.35) * rect.w;
+    const yMap = (c) => rect.y + rect.h - (c / 76.0) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [0, 0.5, 1.0, 1.5, 2.0].map((v) => ({ v, label: v.toFixed(1) })),
+      yTicks: [0, 20, 40, 60].map((v) => ({ v, label: String(v) })),
+      xMap,
+      yMap,
+      title: "Sub-a₀ Wide Binaries (5–30 kAU, N = 922) per Δṽ = 0.05 Bin",
+      xLabelParts: ["Normalized Sky-Plane Relative Velocity  ", { tilde: "v", weight: "700" }, { sub: "DR4" }],
+      yLabelParts: ["Wide-Binary Pairs per Bin"],
+      cardPad: { l: 90, r: 28, t: 56, b: 80 },
+    });
+
+    // sqrt(2) line
+    const xS2 = xMap(Math.SQRT2);
+    ctx.save();
+    ctx.strokeStyle = "rgba(148,163,184,0.45)";
+    ctx.setLineDash([6, 6]);
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(xS2, rect.y); ctx.lineTo(xS2, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 17px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.textAlign = "left";
+    ctx.fillText("√2 ceiling", xS2 + 12, rect.y + 186);
+
+    // Draw real data histogram bars + Poisson error bars (t=0.8..3.2s)
+    const pBars = easeOutCubic(subP(lt, 0.8, 3.0));
+    const bw = (0.05 / 2.35) * rect.w;
+    for (let i = 0; i < h.centers.length; i++) {
+      const c = h.counts[i];
+      if (c <= 0) continue;
+      const cx = xMap(h.centers[i]);
+      const bh = (c / 76.0) * rect.h * pBars;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.24)";
+      ctx.fillRect(cx - bw * 0.44, rect.y + rect.h - bh, bw * 0.88, bh);
+
+      if (pBars > 0.7) {
+        const aPt = clamp01((pBars - 0.7) / 0.3);
+        const py = yMap(c);
+        const err = Math.sqrt(c);
+        ctx.save();
+        ctx.globalAlpha *= aPt;
+        ctx.strokeStyle = "rgba(226, 232, 240, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, yMap(Math.max(0, c - err)));
+        ctx.lineTo(cx, yMap(Math.min(75.5, c + err)));
+        ctx.stroke();
+        ctx.fillStyle = COLORS.ink;
+        ctx.beginPath(); ctx.arc(cx, py, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawCurve(arr, color, lw, dash, prog, fillUnder = false) {
+      if (prog <= 0.01) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.w * prog, rect.h);
+      ctx.clip();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      for (let i = 0; i < h.centers.length; i++) {
+        const px = xMap(h.centers[i]), py = yMap(arr[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (fillUnder) {
+        ctx.lineTo(xMap(h.centers[h.centers.length - 1]), rect.y + rect.h);
+        ctx.lineTo(xMap(h.centers[0]), rect.y + rect.h);
+        ctx.closePath();
+        ctx.fillStyle = hexToRgba(color, 0.14);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 1. Empirical triple template (subtle violet filled)
+    drawCurve(h.y_best_trip, COLORS.violet, 2.4, [4, 5], easeOutCubic(subP(lt, 2.6, 4.2)), true);
+    // 2. MOND+EFE curve (coral dash-dot — visibly shifted right!)
+    drawCurve(h.y_mond_tot, COLORS.coral, 3.4, [11, 6, 3, 6], easeOutCubic(subP(lt, 4.2, 6.2)), false);
+    // 3. Best-fit Newtonian mixture E3 (bright emerald)
+    drawCurve(h.y_best_tot, COLORS.emerald, 4.0, null, easeOutCubic(subP(lt, 6.0, 7.8)), false);
+
+    // Chart legend top-right
+    drawGlassCard(ctx, rect.x + rect.w - 452, rect.y + 18, 434, 134, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const lrows = [
+      { col: COLORS.emerald, dash: null, txt: `Best E₃: γ = ${h.gamma_best} (Newtonian)` },
+      { col: COLORS.coral, dash: [8, 4], txt: "Star-by-star QUMOND+EFE (excl. 6.8σ)" },
+      { col: COLORS.violet, dash: [3, 4], txt: `Empirical triple template (${h.f_res_pct}%, N=846)` },
+      { col: COLORS.ink, dash: "dot", txt: "Gaia DR4 Gold data (5–30 kAU, N=922)" },
+    ];
+    lrows.forEach((lr, idx) => {
+      const ly = rect.y + 40 + idx * 30;
+      const lx = rect.x + rect.w - 432;
+      if (lr.dash === "dot") {
+        ctx.fillStyle = lr.col; ctx.beginPath(); ctx.arc(lx + 15, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = lr.col; ctx.lineWidth = 3;
+        if (lr.dash) ctx.setLineDash(lr.dash);
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 30, ly); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.font = `600 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(lr.txt, lx + 42, ly);
+    });
+    ctx.restore();
+
+    // Right side: 4-Regime Robustness Scorecard (x=1240..1840)
+    const pScore = easeOutCubic(subP(lt, 4.2, 6.0));
+    ctx.save();
+    ctx.globalAlpha *= pScore;
+    drawGlassCard(ctx, 1245, 240, 595, 658, { accent: COLORS.emerald, accentSide: "top", r: 18 });
+    ctx.font = `700 23px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Newton Holds Across Every Cut", 1278, 268);
+    ctx.font = `500 16px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText("Marginalized over f_res & ±1.6% mass cal. (α_e = 1.3)", 1278, 300);
+
+    const rows = [
+      {
+        zone: "2–30 kAU  (3.83 a₀ · N = 2,350)",
+        gam: `${e3.test_2_30kau.superthermal_1p3.gamma.toFixed(3)} [0.959, 1.016]`,
+        sig: "5.8σ (6.6σ)",
+        col: COLORS.emerald,
+      },
+      {
+        zone: "5–30 kAU Sub-a₀  (0.83 a₀ · N = 922)",
+        gam: `${e3.mond_5_30kau.superthermal_1p3.gamma.toFixed(3)} [0.934, 1.029]`,
+        sig: "6.8σ (7.5σ)",
+        col: COLORS.cyan,
+      },
+      {
+        zone: "Dual-RVS |ΔRV|<3.5 km/s  (N = 765)",
+        gam: `${e3.both_rvs_mond_5_30kau.superthermal_1p3.gamma.toFixed(3)} [0.950, 1.047]`,
+        sig: "6.0σ (6.6σ)",
+        col: COLORS.teal,
+      },
+      {
+        zone: "Deep MOND 7–30 kAU  (0.57 a₀ · N = 643)",
+        gam: `${e3.deep_mond_7_30kau.superthermal_1p3.gamma.toFixed(3)} [0.915, 1.016]`,
+        sig: "6.3σ (6.9σ)",
+        col: COLORS.blue,
+      },
+    ];
+
+    rows.forEach((r, idx) => {
+      const ry = 352 + idx * 126;
+      const rp = easeOutCubic(subP(lt, 4.8 + idx * 0.55, 5.9 + idx * 0.55));
+      ctx.save();
+      ctx.globalAlpha *= rp;
+      drawGlassCard(ctx, 1276, ry, 534, 108, { r: 12, fill: "rgba(15, 25, 46, 0.85)", accent: r.col, accentSide: "left", shadow: false });
+      ctx.font = `700 17px ${FONT_SANS}`;
+      ctx.fillStyle = COLORS.inkSoft;
+      ctx.textAlign = "left";
+      ctx.fillText(r.zone, 1298, ry + 16);
+
+      ctx.font = `700 21px ${FONT_MONO}`;
+      ctx.fillStyle = COLORS.ink;
+      ctx.fillText(`γ = ${r.gam}`, 1298, ry + 52);
+
+      drawPill(ctx, 1794, ry + 47, `Excl. ${r.sig}`, {
+        align: "right",
+        bg: hexToRgba(COLORS.coral, 0.16),
+        border: hexToRgba(COLORS.coral, 0.5),
+        color: COLORS.coral,
+        font: `700 14px ${FONT_MONO}`,
+        h: 32,
+        padX: 11,
+      });
+      ctx.restore();
+    });
+
+    ctx.font = `500 14.5px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.textAlign = "left";
+    ctx.fillText("Star-by-star MLS QUMOND+EFE: α_e=1.3 (thermal 1.0); 0.78× triples: 5.1σ.", 1278, 862);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (75 - 86s): Summary & Honest Caveats ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 75.0;
+
+    drawSceneHeading(
+      ctx,
+      "Takeaway: Pure Newtonian Gravity Down to 0.21 a₀",
+      "Gaia DR4 resolves the DR3 wide-binary anomaly directly into hidden inner triples",
+      COLORS.emerald,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // 3 KPI summary cards
+    drawStatCard(ctx, 80, 250, 560, 190, {
+      value: "62.6% / 65.9%",
+      label: "DR3 tail unmasked as triples",
+      sub: "67/107 catalog (p = 3.7 × 10⁻²⁷) · 29/44 same-WC w/ shifts",
+      color: COLORS.coral,
+      p: easeOutCubic(subP(lt, 0.6, 1.8)),
+    });
+    drawStatCard(ctx, 680, 250, 560, 190, {
+      value: "γ = 0.972",
+      label: "Sub-a₀ gravity (5–30 kAU, 0.83 a₀)",
+      sub: "[0.934, 1.029] · 0.21 a₀ bin: γ = 1.022 [0.920, 1.150]",
+      color: COLORS.emerald,
+      p: easeOutCubic(subP(lt, 1.1, 2.3)),
+    });
+    drawStatCard(ctx, 1280, 250, 560, 190, {
+      value: "6.0–7.5σ",
+      label: "Star-by-star QUMOND+EFE excluded",
+      sub: "Incl. ±1.6% mass cal. · 5.1σ even w/ 0.78× slower triples",
+      color: COLORS.cyan,
+      p: easeOutCubic(subP(lt, 1.6, 2.8)),
+    });
+
+    // Honest Caveats Card
+    const pCav = easeOutCubic(subP(lt, 2.4, 3.8));
+    ctx.save();
+    ctx.globalAlpha *= pCav;
+    drawGlassCard(ctx, 80, 482, 1760, 250, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 24px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.gold;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("Important Caveats & Scope", 118, 512);
+
+    const caveats = [
+      "•  Residual ultra-wide inner triples (P ≳ 15 yr) lie beyond Gaia DR4's 66-month baseline and are absorbed phenomenologically via the empirical triple template (f_res ≈ 13–16%).",
+      "•  2D sky-plane projection and metallicity scatter in the M(M_G) mass–luminosity relation remain irreducible sources of variance.",
+      "•  Exploratory, unreviewed analysis built on public ESA Gaia DR4 catalogs — not submitted or peer-reviewed.",
+    ];
+    caveats.forEach((c, idx) => {
+      drawWrappedText(ctx, c, 118, 556 + idx * 54, 1680, { size: 20, color: COLORS.inkSoft, lineHeight: 1.35 });
+    });
+    ctx.restore();
+
+    // Footer repo card
+    const pFoot = easeOutCubic(subP(lt, 3.4, 4.8));
+    ctx.save();
+    ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.cyan, accentSide: "top", r: 16 });
+    ctx.font = `700 24px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.fillText("Full Paper, 6,746-Binary Catalog & Reproducible Pipeline", 118, 806);
+    ctx.font = `600 21px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-wide-binary-gravity/", 118, 850);
+    ctx.font = `500 18px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4", 1804, 852);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 101);
+
+    const a1 = sceneAlpha(t, 0, 11.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 10.9, 26.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 25.9, 43.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 42.9, 60.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 59.9, 75.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 74.9, 86.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 · GRAVITY",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

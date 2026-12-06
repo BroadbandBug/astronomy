@@ -2,6 +2,12 @@
 
 > **Status:** Exploratory, unreviewed analysis built on public ESA *Gaia* Data Release 4 (DR4) data. This note has not been submitted to or peer-reviewed by any journal.
 
+## Explainer Video
+
+[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4)*
+
 ## Overview
 
 Transit surveys showed that close-in planets in wide binaries align with their stellar companion's sky-plane separation inside $s \lesssim 700\,\mathrm{AU}$, but appear isotropic beyond $700\,\mathrm{AU}$ (Christian et al. 2022; Dupuy et al. 2022). Because transits ($i \approx 90^\circ$) and Doppler velocities suffer a $\pm i$ mirror degeneracy, they cannot tell whether an inner planet and outer star revolve in the same sense on the sky (prograde) or opposite sense (retrograde).
@@ -37,6 +43,7 @@ tests per-system sky-plane revolution-sense agreement, whose prograde fraction o
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — 3-page RNAAS-formatted exploratory note
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:26) and README preview frame (reproducible via `python ../tools/explainers/render_explainers.py --project chirality`)
 - [`data/allsky_substellar_wide_binaries.csv`](./data/allsky_substellar_wide_binaries.csv) — 787 boundary-complete all-sky bound wide binaries ($s \le 20{,}000\,\mathrm{AU}$) around `strict_sample` $<140\,M_{\mathrm{Jup}}$ hosts with astrometric inclinations
 - [`data/rpo_sign_calibration.csv`](./data/rpo_sign_calibration.csv) — 472 `resolved_pair_orbit` visual binaries used for ground-truth sign calibration (`394/395 = 99.75%`)
 - [`data/nss_resolved_pair_bound_triples.csv`](./data/nss_resolved_pair_bound_triples.csv) — 4,197 bound `strict_sample` hierarchical triples in `nss_resolved_pair` (+ `supp`) with astrometric inclinations and exact on-sky offsets
