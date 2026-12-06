@@ -1,0 +1,66 @@
+\documentclass[rnaas]{aastex631}
+\usepackage{amsmath,amssymb}
+
+\begin{document}
+
+\title{Antipodal Radial-Velocity Phase-Locking, Astrometric Wobble Absence, and Reversed $G_{\rm BP}$--$G_{\rm RP}$ Color-Hysteresis in \textit{Gaia} DR4 Red-Giant Long Secondary Periods}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+We present an exploratory, unreviewed all-sky \textit{Gaia} DR4 test of red-giant Long Secondary Periods (LSPs; Sequence~D), testing dusty-companion models against oscillatory convective modes. Across $1{,}235$ O-rich LSPs ($P=250$--$1{,}500$\,d, $K<3.5$\,km\,s$^{-1}$), periastra lock at $\omega=237.7^\circ\pm2.4^\circ$ ($R=0.428$, $Z=226.5$, $p=4.2\times10^{-99}$), $155^\circ$ antipodal to Miras ($82.9^\circ$) and Cepheids ($98.3^\circ$), beating transit ($\Delta\mathrm{BIC}=+222.8$) and behind-star ($\Delta\ln L=+449.2$) biases and surviving blind pooling ($Z=198.5$). Raw \texttt{all\_source\_rvs} skewness confirms negative asymmetry ($p=8.1\times10^{-20}$). Untruncated astrometry yields $0/33$ wobble at $\alpha_{\rm pred}\ge0.10$\,mas vs.\ $874/896$ ($97.5\%$) in cool-AGB binaries ($p=2.3\times10^{-46}$; $f_{\rm bin}<6.7\%$). Across $36{,}794$ O+C LPV--RV stars, we uncover a reversed $G_{\rm BP}$--$G_{\rm RP}$ color-hysteresis loop ($\Delta\phi=-7.1^\circ$ vs.\ $+2.2^\circ$--$+7.8^\circ$ in Miras), ruling out dust eclipses.
+\end{abstract}
+
+\keywords{Long period variable stars (935) --- Asymptotic giant branch stars (2100) --- Stellar oscillations (1617) --- Stellar convection zones (301) --- Astrometric binary stars (79)}
+
+\section{Introduction and Samples}
+Roughly one-third of luminous red giants exhibit a Long Secondary Period (LSP; Sequence~D) $5$--$15\times$ longer than their primary pulsation \citep{Wood1999,Nicholls2009}. Two hypotheses compete: (1) a low-mass companion ($M_2\sim0.05$--$0.15\,M_\odot$) modulating dust in front of \citep{Soszynski2021} or behind \citep{Goldberg2024} the giant, versus (2) intrinsic oscillatory convective modes \citep{Saio2015,CourtneyBarrer2026}. \citet{Iwanek2026} argued \textit{Gaia} DR3/FPR astrometry did not exclude binarity, while \citet{Mowlavi2026} reported a $0.73$-cycle RV--$G$ phase lag in \textit{Gaia} DR4 without testing periastra, RV skewness, astrometric wobble, or color hysteresis.
+
+We build four all-sky \textit{Gaia} DR4 tables: (1) all $4{,}428$ \texttt{Pulsation*} orbits in \texttt{nss\_two\_body\_orbit} joined to \texttt{gaia\_source}, \texttt{all\_source\_rvs}, and \texttt{vari\_long\_period\_variable}; (2) all $4{,}993$ cool giants ($G_{\rm BP}-G_{\rm RP}>2.0$, $P=250$--$1{,}500$\,d, $K<5.0$\,km\,s$^{-1}$) pooling \textit{all} spectroscopic/combined \texttt{solution\_type}s without pipeline cuts; (3) $6{,}738$ \texttt{SB1} controls ($G_{\rm BP}-G_{\rm RP}\in[0.8,1.8]$, $P=250$--$1{,}500$\,d, $K=1.5$--$10$\,km\,s$^{-1}$, \texttt{flags}=0); and (4) all $36{,}794$ period-matched ($1\!:\!1$ or $2\!:\!1$) stars from all $74{,}674$ O-rich ($71{,}992$) and C-rich ($2{,}682$) LPV--RV stars in \texttt{vari\_long\_period\_variable} joined to \texttt{all\_source\_rvs}.
+
+\section{Antipodal RV Phase-Locking and Raw Skewness}
+Isotropic binaries require uniform $\omega\in[0^\circ,360^\circ)$, verified by our $6{,}738$ \texttt{SB1} ($R=0.006$, $Z=0.23$, $p=0.80$) and $1{,}386$ cool-AGB \texttt{AstroSpectroSB1} ($Z=0.09$, $p=0.91$) controls.
+
+Across $1{,}235$ O-rich LSPs in \texttt{nss\_two\_body\_orbit} ($G_{\rm BP}-G_{\rm RP}\ge1.8$, $P=250$--$1{,}500$\,d, $K<3.5$\,km\,s$^{-1}$; median $512$\,d, $2.07$\,km\,s$^{-1}$, $e=0.297$; $27\times$ \citealt{Nicholls2009}), $\omega$ locks at $237.7^\circ\pm2.4^\circ$ ($R=0.428$, $Z=226.5$, $p=4.2\times10^{-99}$; Figure~\ref{fig:main}a). Multi-periodic Sequence~D stars ($P_{\rm LSP}/P_{\rm prim}\in[4,18]$, $N=566$, median $7.85$) tighten to $R=0.500$ ($Z=141.5$, $232.6^\circ$). Above $K\approx3.5$\,km\,s$^{-1}$ at identical periods, radial Miras ($K\ge6$, $N=169$) flip $155^\circ$ to $82.9^\circ$ ($Z=68.3$), matching Cepheids/RR Lyrae ($N=974$, $98.3^\circ$, $Z=757.8$). Blindly pooling all $1{,}615$ cool AGB stars ($G_{\rm BP}-G_{\rm RP}>2.2$, $P=350$--$1{,}200$\,d, $K<3.5$\,km\,s$^{-1}$) across \textit{all} \texttt{solution\_type}s yields $240.4^\circ$ ($R=0.351$, $Z=198.5$, $p=6.5\times10^{-87}$), excluding pipeline bias.
+
+Both binary geometries fail. Maximal transit bias $1-e\sin\omega$ \citep{Soszynski2021} peaks at $270^\circ$ with $R_{\max}=\bar{e}/2$, whereas observed $R$ exceeds $e/2$ by $2.6$--$3.5\times$ across all eccentricity bins ($0.176$ vs.\ $0.050$ at $e<0.15$ to $0.528$ vs.\ $0.205$ at $0.35$--$0.50$) and sits $32^\circ$ off $270^\circ$. Behind-star bias $1+e\sin\omega$ \citep{Goldberg2024} peaks at $90^\circ$ in the opposite hemisphere. A von Mises fit ($\mu=237.7^\circ$, $\kappa=0.950$) beats transit bias by $\Delta\mathrm{BIC}=+222.8$ and behind-star bias by $\Delta\ln L=+449.2$.
+
+Bypassing Keplerian fits, raw \texttt{all\_source\_rvs.rv\_skewness} tracks $\cos\omega$ ($\rho=+0.411$) and is null in \texttt{SB1} ($0.000$, $p=0.91$) and Sequence~E ellipsoidal ($+0.010$, $p=0.95$) binaries, but strongly negative in O-rich LSPs ($-0.116$, $61.8\%<0$, $p=8.1\times10^{-20}$; $-0.138$ in Sequence~D), non-NSS O-LSPs ($N=16{,}224$, $-0.033$, $p=7.5\times10^{-24}$), and C-rich Sequence~D LSPs ($N=230$, $-0.140$, $p=3.8\times10^{-3}$), opposite to C-rich Miras ($+0.208$, $p=3.3\times10^{-8}$): brief blueshifted outflow minima and broad redshifted infall plateaus (Figure~\ref{fig:main}a inset).
+
+\begin{figure}[ht!]
+\epsscale{0.99}
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{Four-pillar \textit{Gaia} DR4 resolution of red-giant LSPs. (a) Relative $\omega$ density for $1{,}235$ O-rich LSPs ($237.7^\circ$, $Z=226.5$) vs.\ $169$ Miras ($82.9^\circ$), $6{,}738$ \texttt{SB1} controls, and binary bias envelopes ($1\mp\bar{e}\sin\omega$); inset shows time-reversed RV shapes ($e=0.30$). (b) Untruncated astrometric wobble fraction vs.\ $\alpha_{\rm pred}=a_1\sin i\cdot\varpi$ (no \texttt{solution\_type} cut): LSPs show $0/33$ at $\alpha_{\rm pred}\ge0.10$\,mas vs.\ $874/896$ ($97.5\%$) in cool-AGB binaries ($p=2.3\times10^{-46}$). (c) Median $\Delta\phi(G_{\rm BP}-G_{\rm RP})$ vs.\ period across $36{,}794$ O+C LPV--RV stars: O- and C-LSPs invert negative, opposite to Miras and dust eclipses ($\Delta\phi\equiv0^\circ$). (d) Monotonic $\Delta\phi(\lambda-G_{\rm RP})$; inset shows O-LSP $\Delta t_{\rm lag}$ vs.\ $G_{\rm BP}-G_{\rm RP}$.}
+\label{fig:main}
+\end{figure}
+
+\section{Direct 3D Astrometric Wobble Guillotine}
+A faint companion ($M_2\sin i\approx0.09\,M_\odot$, flux ratio $<10^{-5}$) driving $K\approx2.2$\,km\,s$^{-1}$ at $P\approx500$\,d forces reflex wobble $\alpha_1\ge\alpha_{\rm pred}=9.192\times10^{-5}KP\sqrt{1-e^2}\,\varpi$\,mas (opaque dust shifts the photocentre identically, amplifying $\alpha_1$).
+
+Across all $1{,}141$ nearby ($\varpi>0.5$\,mas, $\varpi/\sigma_\varpi>10$) cool giants (zero \texttt{solution\_type} cut), we compare period-locked LSPs ($|\ln(P_{\rm RV}/P_{\rm phot})|<0.15$, $A_G\ge0.03$\,mag, $K<4.0$\,km\,s$^{-1}$) against non-matched cool-AGB binaries in the same $(G_{\rm BP}-G_{\rm RP},P,K)$ box (Figure~\ref{fig:main}b). Defining wobble as \texttt{AstroSpectroSB1} or $\mathrm{RUWE}>1.4$, at $\alpha_{\rm pred}\ge0.10$\,mas LSPs yield $0/33$ ($0.0\%$, median $\mathrm{RUWE}=1.04$, up to $0.294$\,mas) vs.\ $874/896$ ($97.5\%$) in cool-AGB binaries ($p=2.3\times10^{-46}$). Unsaturated $G\ge7.0$ stars give $1/71$ ($1.4\%$) vs.\ $925/954$ ($97.0\%$) at $\alpha_{\rm pred}\ge0.06$\,mas ($p=1.4\times10^{-83}$; $95\%$ Clopper--Pearson bound $f_{\rm bin}<6.7\%$). Brightness-matched ($G\in[7.0,10.5]$, $\alpha_{\rm pred}\ge0.10$\,mas: $0/24$ vs.\ $251/256$, $p=3.8\times10^{-30}$) and amplitude-matched ($K\in[1.5,4.0]$, $G\ge7.0$, $\alpha_{\rm pred}\ge0.08$\,mas: $0/35$ vs.\ $451/466$, $p=2.5\times10^{-42}$) checks confirm this gulf, overturning \citet{Iwanek2026}.
+
+\section{Reversed $G_{\rm BP}$--$G_{\rm RP}$ Color-Hysteresis Loop}
+Matching \texttt{nss\_two\_body\_orbit} $(t_{\rm periastron},\omega)$ to \texttt{model\_rv\_phase} at J2017.5 ($N=686$, $e<0.25$) verifies $y(t)=y_0+A\cos[2\pi f(t-t_{\rm ref})+\phi]$ ($R=0.9636$, residual $-2.6^\circ$). Larger $\phi$ means earlier minimum light: $\Delta\phi(G_{\rm BP}-G_{\rm RP})\equiv\phi_{\rm BP}-\phi_{\rm RP}>0$ implies $G_{\rm BP}$ leads $G_{\rm RP}$, whereas $\Delta\phi<0$ implies $G_{\rm RP}$ leads $G_{\rm BP}$ by $\Delta t_{\rm lag}=-(\Delta\phi/360^\circ)P$.
+
+Across all $36{,}794$ matched O+C LPV--RV stars (zero NSS cut; Figure~\ref{fig:main}c--d), we uncover a universal color-hysteresis inversion. Radial Miras ($A_{\rm RV}\ge5$, $A_G>0.3$) are \textit{positive}: $+2.20^\circ$ in O-rich ($N=512$, $p=3.4\times10^{-22}$) and $+7.80^\circ$ in C-rich ($N=509$, $97\%>0$, $p=2.2\times10^{-79}$, $\Delta t_{\rm lag}=-8.1$\,d), monotonic across $G_{\rm BP}\!\to\!G\!\to\!G_{\rm RP}$ ($+6.03^\circ$, $+1.75^\circ$) as shocks heat the photosphere before radius peaks. Conversely, Sequence~D LSPs ($A_{\rm RV}<3.5$) invert \textit{negative} in both chemistries, plunging from $0^\circ$ near $250$\,d to $-7.07^\circ$ ($\Delta t_{\rm lag}=+12.3$\,d, $N=7{,}506$, $p<10^{-300}$) in O-rich and $-6.80^\circ$ ($\Delta t_{\rm lag}=+15.8$\,d, $N=303$, $p=3.2\times10^{-32}$) in C-rich giants at $P=500$--$1{,}500$\,d, monotonic across $G_{\rm BP}\!\to\!G\!\to\!G_{\rm RP}$ ($-5.76^\circ$, $-1.14^\circ$ O-LSP; $-4.70^\circ$, $-1.41^\circ$ C-LSP). Controls stay near zero: Sequence~E ellipsoidal binaries ($N=7{,}043$, $-0.73^\circ$, $+0.6$\,d) and short-period SRVs ($N=4{,}988$, $+0.63^\circ$). Inside an identical $(G_{\rm BP}<14,\,G_{\rm BP}-G_{\rm RP}\in[3.2,4.5],\,P\in[350,650]\,\mathrm{d})$ box, O-LSPs ($N=2{,}403$) yield $-7.13^\circ$ ($p=1.5\times10^{-197}$) vs.\ $+5.95^\circ$ ($p=1.4\times10^{-11}$) for C-Miras; bright ($G_{\rm BP}<11$, $N=629$, $-6.40^\circ$, $p=4.4\times10^{-29}$) and Galactic-pole ($|b|\ge35^\circ$, $-4.54^\circ$, $p=7.4\times10^{-5}$) controls exclude instrumental or reddening bias.
+
+Because dust extinction is linear in magnitude ($\Delta m_\lambda=1.086\,\tau_\lambda$), constant-law eclipses require $\Delta\phi\equiv0^\circ$. Moreover, $A_{\rm BP}/A_{\rm RP}$ tracks stellar chemistry ($2.03$ O-LSP vs.\ $2.25$ O-Mira; $1.32$ C-LSP vs.\ $1.57$ C-Mira), while $\Delta t_{\rm lag}$ rises from $0$\,d to $+21$\,d with $G_{\rm BP}-G_{\rm RP}$ (Figure~\ref{fig:main}d inset). Together with antipodal $\omega=237.7^\circ$, negative RV skewness, and $f_{\rm bin}<6.7\%$ wobble absence, \textit{Gaia} DR4 shows Galactic Sequence~D LSPs arise predominantly from intrinsic non-adiabatic oscillatory convective modes whose continuum/radius modulation precedes upper-atmospheric cooling and molecular opacity by $6$--$22$\,d.
+
+\section{Data Availability}
+\textit{Note:} Exploratory, unreviewed analysis. Code, offline tables, and $46$ nearby benchmark LSP astrometric targets ($\alpha_{\rm pred}\ge0.08$\,mas) are at \url{https://github.com/BroadbandBug/astronomy}, using ESA \textit{Gaia} DR4 data.
+
+\begin{thebibliography}{}
+\bibitem[Courtney-Barrer et al.(2026)]{CourtneyBarrer2026} Courtney-Barrer, B., Haubois, X., Ireland, M., \& Wood, P.\ 2026, arXiv:2604.06563
+\bibitem[Goldberg et al.(2024)]{Goldberg2024} Goldberg, J.~A., Joyce, M., \& Moln\'ar, L.\ 2024, \apj, 977, 35
+\bibitem[Iwanek et al.(2026)]{Iwanek2026} Iwanek, P., Ko{\l}aczek-Szyma\'nski, P.~A., Skowron, D.~M., et al.\ 2026, arXiv:2606.05292
+\bibitem[Mowlavi et al.(2026)]{Mowlavi2026} Mowlavi, N., Trabucchi, M., Lebzelter, T., et al.\ 2026, arXiv:2612.06074
+\bibitem[Nicholls et al.(2009)]{Nicholls2009} Nicholls, C.~P., Wood, P.~R., Cioni, M.-R.~L., \& Soszy\'nski, I.\ 2009, \mnras, 399, 2063
+\bibitem[Saio et al.(2015)]{Saio2015} Saio, H., Wood, P.~R., Takayama, M., \& Ita, Y.\ 2015, \mnras, 452, 3863
+\bibitem[Soszy\'nski et al.(2021)]{Soszynski2021} Soszy\'nski, I., Olechowska, A., Ratajczak, M., et al.\ 2021, \apjl, 911, L22
+\bibitem[Wood et al.(1999)]{Wood1999} Wood, P.~R., Alcock, C., Allsman, R.~A., et al.\ 1999, IAU Symp., 191, 151
+\end{thebibliography}
+
+\end{document}
