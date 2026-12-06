@@ -4,9 +4,9 @@
 
 ## Overview
 
-Wide stellar binaries at separations $s \gtrsim 5\,\mathrm{kAU}$ probe internal Newtonian accelerations $g_N = G M_{\mathrm{tot}}/s^2$ below Milgrom's acceleration scale $a_0 \simeq 1.2 \times 10^{-10}\,\mathrm{m\,s^{-2}}$ in the dark-matter-free solar neighborhood. Modified Newtonian Dynamics (MOND) including the Milky Way external field effect ($g_{\mathrm{ext}} \approx 1.8\,a_0$) predicts an asymptotic effective-gravity boost $\gamma \equiv G_{\mathrm{eff}}/G_N \approx 1.30\text{--}1.38$. *Gaia* DR3 studies divided sharply over whether such a boost exists or whether unresolved $P_{\mathrm{in}} \sim 3\text{--}30\,\mathrm{yr}$ inner hierarchical triples manufacture the excess velocity tail.
+Wide stellar binaries at separations $s \gtrsim 5\,\mathrm{kAU}$ probe internal Newtonian accelerations $g_N = G M_{\mathrm{tot}}/s^2$ below Milgrom's acceleration scale $a_0 \simeq 1.2 \times 10^{-10}\,\mathrm{m\,s^{-2}}$ in the dark-matter-free solar neighborhood. Modified Newtonian Dynamics (MOND) including the Milky Way external field effect ($g_{\mathrm{ext}} \approx 1.8\,a_0$, solving $x_e\nu(x_e) = 1.8$) predicts an asymptotic effective-gravity boost $\gamma \equiv G_{\mathrm{eff}}/G_N \to 1.365$ (MLS/RAR $\nu$) or $1.419$ (simple $\nu$). *Gaia* DR3 studies divided sharply over whether such a boost exists or whether unresolved $P_{\mathrm{in}} \sim 3\text{--}30\,\mathrm{yr}$ inner hierarchical triples manufacture the excess velocity tail.
 
-*Gaia* DR4 doubles the astrometric baseline to 66 months, shrinks wide-binary velocity errors by $3.4\times$ (median $\sigma_{\tilde{v}}$ dropping from `0.0422` to `0.0123` at $2\text{--}30\,\mathrm{kAU}$), and expands the non-single-star (NSS) acceleration, two-body orbit, resolved-pair, and RVS radial-velocity variability catalogs by more than an order of magnitude. We run a direct DR3-to-DR4 forensic audit across all 52,769 strictly isolated El-Badry, Rix & Heintz (2021) main-sequence wide binaries ($d \le 200\,\mathrm{pc}$, $\varpi/\sigma_\varpi \ge 50$, $R_{\mathrm{chance}} < 0.01$, $200\text{--}30{,}000\,\mathrm{AU}$), calibrate $M(M_G)$ independently on 239 Keplerian visual binaries in `gaiadr4.resolved_pair_orbit` (median $M_{\mathrm{dyn}}/M_{\mathrm{base}} = 1.051$, IQR $0.904\text{--}1.209$), and test low-acceleration gravity down to $g_N = 0.21\,a_0$.
+*Gaia* DR4 doubles the astrometric baseline to 66 months, shrinks matched wide-binary velocity errors by $3.03\times$ across `3,655` matched $2\text{--}30\,\mathrm{kAU}$ pairs (median $\sigma_{\tilde{v}}$ dropping from `0.0427` to `0.0141`; `0.0123` in DR4 Gold, `3.12×` on `1,912` matched Gold pairs), and expands the non-single-star (NSS) acceleration, two-body orbit, resolved-pair, and RVS radial-velocity variability catalogs by more than an order of magnitude. We run a direct DR3-to-DR4 forensic audit across all 52,769 strictly isolated El-Badry, Rix & Heintz (2021) main-sequence wide binaries ($d \le 200\,\mathrm{pc}$, $\varpi/\sigma_\varpi \ge 50$, $R_{\mathrm{chance}} < 0.01$, $200\text{--}30{,}000\,\mathrm{AU}$), calibrate $M(M_G)$ independently on 239 Keplerian visual binaries in `gaiadr4.resolved_pair_orbit` (median $M_{\mathrm{dyn}}/M_{\mathrm{base}} = 1.051 \pm 0.017$, IQR $0.904\text{--}1.209$; $\pm 1.62\%$ global zero-point uncertainty), and test low-acceleration gravity down to $g_N = 0.21\,a_0$.
 
 Perspective effects from systemic 3D space motion $\mathbf{v}_{\mathrm{sys}}$ are subtracted exactly using ICRS orthonormal spherical triads $(\hat{\mathbf{p}}, \hat{\mathbf{q}}, \hat{\mathbf{r}})$ at the pair midpoint and each component:
 
@@ -18,28 +18,33 @@ with $k = 4.74047\,\mathrm{km\,s^{-1}\,mas^{-1}\,yr\,kpc^{-1}}$, common inverse-
 
 ### 1. Direct DR4 Forensic Unmasking of Hidden DR3 Inner Triples ($2\text{--}30\,\mathrm{kAU}$, $\mathrm{RUWE}_{\mathrm{DR3}} < 1.2$, $\sigma_{\tilde{v}} < 0.10$)
 
-| $\tilde{v}_{\mathrm{DR3}}$ Regime | $N$ | Unmasked by DR4 Catalogs ($k/N$) | Catalog OR $>3\sigma$ Epoch Shift $\|\Delta\boldsymbol{\mu}_4 - \Delta\boldsymbol{\mu}_3\|$ |
-| :--- | :---: | :---: | :---: |
-| **All DR3-clean pairs ($2\text{--}30\,\mathrm{kAU}$)** | 3,963 | **19.4%** (767/3,963) | **35.1%** (1,390/3,963) |
-| **Keplerian Core ($\tilde{v}_{\mathrm{DR3}} < 0.85$)** | 3,118 | **15.4%** (479/3,118) | **31.2%** (973/3,118) |
-| $\quad$ Sub-bin: $<0.50$ / $0.50\text{--}0.85$ | 1,684 / 1,434 | 14.4% / 16.5% | 29.6% / 33.1% |
-| **MOND Wing ($0.85 \le \tilde{v}_{\mathrm{DR3}} < \sqrt{2}$)** | 738 | **29.9%** (221/738) | **45.4%** (335/738) |
-| $\quad$ Sub-bin: $0.85\text{--}1.15$ / $1.15\text{--}\sqrt{2}$ | 603 / 135 | 24.7% / **53.3%** | 40.8% / **65.9%** |
-| **Super-Keplerian Tail ($\tilde{v}_{\mathrm{DR3}} \ge \sqrt{2}$)** | 107 | **62.6%** (67/107; Fisher vs. Core $p = 3.7 \times 10^{-27}$) | **76.6%** (82/107) |
+| $\tilde{v}_{\mathrm{DR3}}$ Regime | $N_{\mathrm{all}}$ | Unmasked by DR4 Catalogs ($k/N$) | Same-WC $N$ | Same-WC Catalog OR $>3\sigma$ Epoch Shift |
+| :--- | :---: | :---: | :---: | :---: |
+| **All DR3-clean pairs ($2\text{--}30\,\mathrm{kAU}$)** | 3,963 | **19.4%** (767/3,963) | 2,128 | **23.4%** (497/2,128) |
+| **Keplerian Core ($\tilde{v}_{\mathrm{DR3}} < 0.85$)** | 3,118 | **15.4%** (479/3,118) | 1,705 | **19.7%** (336/1,705) |
+| $\quad$ Sub-bin: $<0.50$ / $0.50\text{--}0.85$ | 1,684 / 1,434 | 14.4% / 16.5% | 918 / 787 | 19.2% / 20.3% |
+| **MOND Wing ($0.85 \le \tilde{v}_{\mathrm{DR3}} < \sqrt{2}$)** | 738 | **29.9%** (221/738) | 379 | **34.8%** (132/379) |
+| $\quad$ Sub-bin: $0.85\text{--}1.15$ / $1.15\text{--}\sqrt{2}$ | 603 / 135 | 24.7% / **53.3%** | 314 / 65 | 30.6% / **55.4%** |
+| **Super-Keplerian Tail ($\tilde{v}_{\mathrm{DR3}} \ge \sqrt{2}$)** | 107 | **62.6%** (67/107; Fisher vs. Core $p = 3.7 \times 10^{-27}$) | 44 | **65.9%** (29/44; cat. 59.1%) |
 
+- **EDR3 $G = 13$ window-class spin artifact removed:** Differential epoch shifts $|\Delta\boldsymbol{\mu}_{\mathrm{DR4}} - \Delta\boldsymbol{\mu}_{\mathrm{EDR3}}|/\sigma_{\Delta\Delta\mu} > 3$ trigger in **34.9%** (`505/1,447`) of DR4-clean pairs whose components straddle $G = 13$ (reflecting EDR3's bright-star WC0/WC1 frame spin, Cantat-Gaudin & Brandt 2021) versus **6.7%** in same-window-class pairs (**3.5%** when both $G \ge 13.2$). Restricting epoch-shift diagnostics to same-window-class pairs ($N = 2{,}128$) eliminates this spin artifact cleanly.
 - In a distance- and magnitude-matched check ($d \le 100\,\mathrm{pc}$, $G < 13.5$), the DR4-unmasked fraction is flat across separation (**27.0%**, 172/636 at $0.2\text{--}2\,\mathrm{kAU}$ vs. **27.8%**, 58/209 at $2\text{--}30\,\mathrm{kAU}$), proving that fixed inner orbital kicks inflate $\tilde{v} = \Delta v_\perp / v_c \propto \sqrt{s}$ preferentially at wide separations.
 - Above the $\sqrt{2}$ ceiling ($N = 107$), DR4 exposes **35** `nss_acceleration_astro` systems, **16** IPD multi-peak detections, **10** `RUWE_DR4 >= 1.25` stars, **8** `nss_two_body_orbit` solutions, **8** third-star `nss_resolved_pair` triples, **6** RVS RV-variable stars, and **1** DR3$\to$DR4 split star (with overlap).
 
-### 2. Effective Gravity Boost $\gamma \equiv G_{\mathrm{eff}}/G_N$ Across Four Decades of Acceleration
+### 2. Effective Gravity Boost $\gamma \equiv G_{\mathrm{eff}}/G_N$ & Star-by-Star QUMOND+EFE Tests ($\alpha_{\mathrm{grav}}$)
 
-| Separation Zone | Median $g_N/a_0$ | Unpurged DR3 $E_1$ ($N$) | DR4 Gold Truncated $E_2$ ($\alpha = 1.3$, $N$) | DR4 Gold Joint Mixture $E_3$ ($\alpha = 1.3$ / $\alpha = 1.0$) | MOND+EFE Exclusion ($\gamma = 1.38$ / $1.30$) |
+All mixture exclusions propagate BOTH the free residual triple fraction $f_{\mathrm{res}}$ AND the $\pm 1.62\%$ RPO mass-calibration zero-point uncertainty against exact star-by-star MLS/RAR QUMOND+EFE ($\alpha_{\mathrm{grav}} = 1$, vs.\ $\alpha_{\mathrm{grav}} = 0$ Newton/GR):
+
+| Separation Zone | Median $g_N/a_0$ (MLS $\gamma$) | Unpurged DR3 $E_1$ ($N$) | Anchored DR4 Gold $E_2$ ($\alpha_e = 1.3$, $N$) | DR4 Gold Mixture $E_3$ $\gamma$ incl. mass cal. ($\alpha_e=1.3$ / $1.0$) | Star-by-Star $\alpha_{\mathrm{grav}}$ ($\alpha_e=1.3$) & QUMOND+EFE Exclusion |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Validation ($0.2\text{--}2\,\mathrm{kAU}$)** | 89.0 | $1.141\,[1.124, 1.158]$ (10,058) | **$1.000\,[0.975, 1.022]$** (4,384) | **$1.012$** / **$1.011$** ($f_{\mathrm{res}} = 4.5\%\text{--}4.8\%$, $N=4{,}396$) | $20.2\text{--}21.8\sigma$ / $16.3\text{--}17.8\sigma$ |
-| **All Low-$g$ ($2\text{--}30\,\mathrm{kAU}$)** | 3.83 | — | — | **$0.978\,[0.965, 1.005]$** / **$0.969\,[0.947, 0.992]$** ($N=2{,}350$) | **$14.0\text{--}15.2\sigma$** / $11.5\text{--}12.6\sigma$ |
-| **Sub-$a_0$ MOND ($5\text{--}30\,\mathrm{kAU}$)** | 0.83 | — | — | **$0.987\,[0.930, 1.023]$** / **$0.965\,[0.925, 0.996]$** ($N=922$) | **$8.7\text{--}9.5\sigma$** / $7.0\text{--}7.8\sigma$ |
-| **Dual-RVS Sub-$a_0$ ($\|\Delta\mathrm{RV}\|<3.5\,\mathrm{km\,s^{-1}}$)** | 0.83 | — | — | **$0.985\,[0.958, 1.043]$** / **$0.972\,[0.928, 1.030]$** ($N=765$) | **$7.7\text{--}8.3\sigma$** / $6.2\text{--}6.8\sigma$ |
-| **Deep MOND ($7\text{--}30\,\mathrm{kAU}$)** | 0.57 | — | — | **$0.938\,[0.916, 1.000]$** / **$0.944\,[0.909, 0.984]$** ($N=643$) | **$7.3\text{--}8.0\sigma$** / $5.9\text{--}6.6\sigma$ |
-| **Ultra-Wide Bin ($13\text{--}30\,\mathrm{kAU}$)** | **0.21** | $1.321\,[1.257, 1.461]$ (269) | **$1.022\,[0.920, 1.153]$** (209; $\alpha=1.0$: $0.976$) | — | — |
+| **Validation ($0.2\text{--}2\,\mathrm{kAU}$)** | 89.0 (1.000) | $1.143\,[1.125, 1.159]$ (10,058) | **$1.001\,[0.979, 1.025]$** (4,384) | **$1.027\,[1.007, 1.046]$** / **$1.001\,[0.982, 1.027]$** ($N=4{,}396$) | Degenerate ($0.4\sigma$ / $0.3\sigma$) |
+| **All Low-$g$ ($2\text{--}30\,\mathrm{kAU}$)** | 3.83 (1.151) | — | — | **$0.994\,[0.959, 1.016]$** / **$0.966\,[0.944, 0.995]$** ($N=2{,}350$) | $-0.10\,[-0.23, +0.08]$ (**$5.8\sigma$** sys / $7.1\sigma$ stat; $\alpha_e=1.0$: $6.6\sigma$) |
+| **Sub-$a_0$ MOND ($5\text{--}30\,\mathrm{kAU}$)** | 0.83 (1.344) | — | — | **$0.972\,[0.934, 1.029]$** / **$0.965\,[0.922, 1.003]$** ($N=922$) | $-0.08\,[-0.20, +0.08]$ (**$6.8\sigma$** sys / $7.5\sigma$ stat; $\alpha_e=1.0$: **$7.5\sigma$**) |
+| **Dual-RVS Sub-$a_0$ ($\|\Delta\mathrm{RV}\|<3.5\,\mathrm{km\,s^{-1}}$)** | 0.83 (1.344) | — | — | **$0.980\,[0.950, 1.047]$** / **$0.973\,[0.930, 1.020]$** ($N=765$) | $-0.05\,[-0.15, +0.18]$ (**$6.0\sigma$** sys / $6.5\sigma$ stat; $\alpha_e=1.0$: $6.6\sigma$) |
+| **Deep MOND ($7\text{--}30\,\mathrm{kAU}$)** | 0.57 (1.357) | — | — | **$0.968\,[0.915, 1.016]$** / **$0.945\,[0.888, 0.983]$** ($N=643$) | $-0.10\,[-0.23, +0.05]$ (**$6.3\sigma$** sys / $6.8\sigma$ stat; $\alpha_e=1.0$: $6.9\sigma$) |
+| **Ultra-Wide Bin ($13\text{--}30\,\mathrm{kAU}$)** | **0.21** (1.364) | $1.320\,[1.257, 1.459]$ (269) | **$1.022\,[0.920, 1.150]$** (209; $\alpha_e=1.0$ abs: $0.975$) | — | — |
+
+- **Sub-$a_0$ (`5–30 kAU`) sensitivity checks:** Under a hyperthermal $\alpha_e = 1.5$ eccentricity prior, $\gamma = 0.993\,[0.959, 1.051]$ ($6.2\sigma$ systematic-inclusive exclusion); restricting the empirical triple template strictly to $5\text{--}30\,\mathrm{kAU}$ triples ($N = 334$) gives $\gamma = 1.030\,[1.004, 1.064]$ ($f_{\mathrm{res}} = 8.9\%$, $6.6\sigma$); and testing a $0.78\times$ slower undetected-triple template (Shepherd et al. 2026) yields $\gamma = 1.049\,[1.001, 1.088]$ ($f_{\mathrm{res}} = 26.1\%$, $5.1\sigma$).
 
 ## Repository Contents
 
@@ -61,7 +66,7 @@ pip install -r requirements.txt
 # 1. Query El-Badry+2021 via CfA VizieR + ESA Gaia DR4 TAP and build all four CSVs (~3 min)
 python scripts/01_build_wide_binary_gravity_catalogs.py
 
-# 2. Run forward-modeled statistics and regenerate figures/rnaas_figure1.{pdf,png} (offline, ~10 s)
+# 2. Run forward-modeled statistics and regenerate figures/rnaas_figure1.{pdf,png} (offline, ~3 min)
 python scripts/02_make_figure_and_stats.py
 ```
 

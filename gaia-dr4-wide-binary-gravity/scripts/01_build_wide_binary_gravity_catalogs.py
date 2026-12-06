@@ -267,7 +267,8 @@ def compute_perspective_kinematics(
     plx_sys = (plx1 * w1 + plx2 * w2) / (w1 + w2)
     d_sys = 1000.0 / plx_sys
 
-    dra_s = 3600.0 * (ra2 - ra1) * np.cos(np.deg2rad(0.5 * (dec1 + dec2)))
+    dra_deg = ((ra2 - ra1 + 180.0) % 360.0) - 180.0
+    dra_s = 3600.0 * dra_deg * np.cos(np.deg2rad(0.5 * (dec1 + dec2)))
     ddec_s = 3600.0 * (dec2 - dec1)
     s_arc = np.hypot(dra_s, ddec_s)
     s_au = s_arc * d_sys
@@ -283,7 +284,7 @@ def compute_perspective_kinematics(
     )
     has_rv = v1_ok | v2_ok
 
-    ra0, dec0 = 0.5 * (ra1 + ra2), 0.5 * (dec1 + dec2)
+    ra0, dec0 = (ra1 + 0.5 * dra_deg) % 360.0, 0.5 * (dec1 + dec2)
     p0, q0, r0 = triad(ra0, dec0)
     pa, qa, _ = triad(ra1, dec1)
     pb, qb, _ = triad(ra2, dec2)
