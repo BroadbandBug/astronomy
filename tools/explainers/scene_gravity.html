@@ -27,12 +27,12 @@
   const DURATION = 86.0;
   const ACCENT = COLORS.cyan;
   const CHAPTERS = [
-    { t0: 0,  t1: 11, short: "01 Question",  label: "The Cosmic Question" },
-    { t0: 11, t1: 26, short: "02 Hidden Trap", label: "The Hidden-Triple Trap" },
-    { t0: 26, t1: 43, short: "03 DR4 Audit", label: "Direct DR4 Unmasking" },
-    { t0: 43, t1: 60, short: "04 Gravity",   label: "Newton vs. MOND Across 4 Decades" },
+    { t0: 0,  t1: 11, short: "01 Question",  label: "Testing Low-Acceleration Gravity" },
+    { t0: 11, t1: 26, short: "02 Triples",   label: "The Hidden-Triple Confounder" },
+    { t0: 26, t1: 43, short: "03 DR4 Audit", label: "DR4 Multiplicity Audit" },
+    { t0: 43, t1: 60, short: "04 Gravity",   label: "Effective Gravity vs. Acceleration" },
     { t0: 60, t1: 75, short: "05 Sub-a₀ Fit", label: "Sub-a₀ Velocity Distribution" },
-    { t0: 75, t1: 86, short: "06 Verdict",   label: "Verdict & Caveats" },
+    { t0: 75, t1: 86, short: "06 Summary",   label: "Summary & Caveats" },
   ];
 
   function currentChapter(t) {
@@ -109,7 +109,7 @@
     ctx.fillText("Newton", x1 + ux * 46 - nx * 24, y1 + uy * 46 - ny * 24);
     ctx.fillStyle = COLORS.coral;
     ctx.textAlign = "left";
-    ctx.fillText("+17–19% MOND?", x1 + ux * 108 + nx * 24, y1 + uy * 108 + ny * 24);
+    ctx.fillText("+17–19% QUMOND?", x1 + ux * 108 + nx * 24, y1 + uy * 108 + ny * 24);
     ctx.restore();
 
     // Left hero typography
@@ -128,10 +128,10 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Does Gravity Break", 80, 240);
+    ctx.fillText("Testing Gravity", 80, 240);
     ctx.fillText("at Ultra-Low", 80, 316);
     ctx.fillStyle = COLORS.cyan;
-    ctx.fillText("Acceleration?", 80, 392);
+    ctx.fillText("Acceleration", 80, 392);
     ctx.restore();
 
     const p2 = easeOutCubic(subP(lt, 1.0, 2.2));
@@ -139,7 +139,7 @@
     ctx.globalAlpha *= p2;
     drawWrappedText(
       ctx,
-      "Testing Newton vs. MOND down to 0.21 a₀ across 52,769 isolated Gaia DR4 wide binary stars — and unmasking the hidden inner triples behind the Gaia DR3 anomaly.",
+      "An exploratory test of Newton vs. QUMOND down to 0.21 a₀ across 52,769 Gaia DR4 wide binaries — examining how unresolved inner triples affect the DR3 velocity tail.",
       80, 492, 860,
       { size: 25, color: COLORS.inkSoft, lineHeight: 1.45 }
     );
@@ -154,7 +154,7 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Why Wide Binaries Are a Clean Laboratory for Gravity", 112, 684);
+    ctx.fillText("Why Wide Binaries Probe Low-Acceleration Gravity", 112, 684);
     drawRichLine(ctx, [
       "Far apart (", { b: "s ≳ 5 kAU", color: COLORS.gold }, "), internal gravity drops below Milgrom's scale ",
       { i: "a", color: COLORS.cyan }, { sub: "0", color: COLORS.cyan }, " = 1.2 × 10", { sup: "−10" }, " m/s", { sup: "2" }, ".",
@@ -165,7 +165,7 @@
       { b: " → 1.37–1.42", color: COLORS.coral }, " (+17–19% speed boost).",
     ], 112, 782, { size: 20, color: COLORS.inkSoft });
     drawRichLine(ctx, [
-      "Newtonian gravity predicts ", { b: "γ = 1.00", color: COLORS.emerald }, " across every separation — no boost at all.",
+      "Newtonian gravity predicts ", { b: "γ = 1.00", color: COLORS.emerald }, " across all separations.",
     ], 112, 822, { size: 20, color: COLORS.inkSoft });
     ctx.restore();
 
@@ -183,8 +183,8 @@
 
     drawSceneHeading(
       ctx,
-      "The Hidden-Triple Trap",
-      "How an unseen third star creates a fake MOND speed boost at wide separations",
+      "The Hidden-Triple Confounder",
+      "How an unresolved third star can mimic a MOND-like velocity excess at wide separations",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.9))
     );
@@ -224,7 +224,7 @@
     ctx.fillText("Star B", starBx, starBy + 44);
     ctx.font = `500 15px ${FONT_SANS}`;
     ctx.fillStyle = COLORS.inkMuted;
-    ctx.fillText("Clean single star", starBx, starBy + 68);
+    ctx.fillText("Single star", starBx, starBy + 68);
 
     // Star A — starts looking single, then zooms into magnifying loupe revealing inner binary!
     if (revealTriple < 0.99) {
@@ -236,7 +236,7 @@
       ctx.fillText("Star A", starAx, starAy + 44);
       ctx.font = `500 15px ${FONT_SANS}`;
       ctx.fillStyle = COLORS.inkMuted;
-      ctx.fillText("Looks single in DR3...", starAx, starAy + 68);
+      ctx.fillText("Unresolved in DR3", starAx, starAy + 68);
       ctx.restore();
     }
 
@@ -278,19 +278,19 @@
       ctx.font = `700 18px ${FONT_SANS}`;
       ctx.fillStyle = COLORS.coral;
       ctx.textAlign = "center";
-      ctx.fillText("HIDDEN INNER COMPANION!", starAx, starAy - loupeR - 36);
+      ctx.fillText("UNRESOLVED INNER COMPANION", starAx, starAy - loupeR - 36);
       ctx.font = `500 16px ${FONT_MONO}`;
       ctx.fillStyle = COLORS.inkSoft;
       ctx.fillText("P_in ~ 3–20 yr  →  Δv_in ~ 0.5–1.5 km/s", starAx, starAy - loupeR - 12);
 
       ctx.font = `600 16px ${FONT_SANS}`;
       ctx.fillStyle = COLORS.red;
-      ctx.fillText("Photocentre wobble injects a velocity kick", starAx, starAy + loupeR + 28);
+      ctx.fillText("Photocentre wobble adds an apparent velocity kick", starAx, starAy + loupeR + 28);
       ctx.restore();
     }
 
     // Top-left label inside diagram card
-    drawPill(ctx, 110, 258, "WHY THE SAME KICK FOOLS WIDE BINARIES", {
+    drawPill(ctx, 110, 258, "HOW INNER KICKS AFFECT WIDE BINARIES", {
       bg: hexToRgba(COLORS.coral, 0.14),
       border: hexToRgba(COLORS.coral, 0.45),
       color: COLORS.coral,
@@ -308,7 +308,7 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Same Inner Kick (+0.5 km/s), Opposite Effect", 1168, 258);
+    ctx.fillText("Same Inner Kick (+0.5 km/s), Different Scaling", 1168, 258);
 
     // Bar 1: Close binary (1 kAU)
     ctx.font = `600 18px ${FONT_SANS}`;
@@ -340,14 +340,14 @@
     ctx.font = `700 14.5px ${FONT_MONO}`;
     ctx.fillStyle = COLORS.ink;
     ctx.fillText("Orbit", 1180, 481);
-    ctx.fillText("HUGE FAKE SPEED BOOST (Δṽ ∝ √s) → > √2!", 1168 + barW * 0.24, 481);
+    ctx.fillText("Apparent speed excess (Δṽ ∝ √s) → > √2", 1168 + barW * 0.24, 481);
 
     // Formula pill
     drawRichLine(ctx, [
       "Because ", { i: "v", color: COLORS.cyan }, { sub: "c", color: COLORS.cyan },
       " ∝ 1/√", { i: "s", color: COLORS.gold }, ", a fixed inner kick inflates ",
       { b: "Δ", color: COLORS.coral }, { tilde: "v", color: COLORS.coral, weight: "700" },
-      { b: " ∝ √s", color: COLORS.coral }, " — mimicking MOND!",
+      { b: " ∝ √s", color: COLORS.coral }, " — resembling MOND.",
     ], 1168, 556, { size: 19, color: COLORS.inkSoft });
     ctx.restore();
 
@@ -360,16 +360,16 @@
     ctx.fillStyle = COLORS.cyan;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Why Gaia DR4 Changes Everything", 1168, 642);
+    ctx.fillText("What Gaia DR4 Adds", 1168, 642);
     drawWrappedText(
       ctx,
-      "Gaia DR3's 34-month baseline was too short to catch 3–20 yr inner binaries, forcing astronomers to guess their rate statistically.",
+      "Gaia DR3's 34-month baseline had limited sensitivity to 3–20 yr inner binaries, requiring statistical modeling of their rate.",
       1168, 682, 645,
       { size: 19, color: COLORS.inkSoft, lineHeight: 1.4 }
     );
     drawWrappedText(
       ctx,
-      "Gaia DR4 doubles the baseline to 66 months, cuts matched velocity noise 3.0× (0.0427 → 0.0141; 0.0123 in Gold), and expands non-single-star catalogs >10× — catching triples star by star.",
+      "Gaia DR4 extends the baseline to 66 months, lowers matched velocity noise 3.0× (0.0427 → 0.0141; 0.0123 in Gold), and expands non-single-star catalogs >10× — flagging many inner binaries directly.",
       1168, 748, 645,
       { size: 19, color: COLORS.ink, weight: "600", lineHeight: 1.4 }
     );
@@ -381,8 +381,8 @@
     ctx.globalAlpha *= pBot;
     drawGlassCard(ctx, 80, 872, 1760, 102, { fill: "rgba(14, 24, 44, 0.85)", accent: COLORS.emerald, accentSide: "left", r: 14 });
     drawRichLine(ctx, [
-      { b: "Prediction: ", color: COLORS.emerald },
-      "If hidden triples caused the DR3 high-velocity tail, Gaia DR4 should unmask them disproportionately in pairs with ",
+      { b: "Test: ", color: COLORS.emerald },
+      "If unresolved triples contributed to the DR3 high-velocity tail, Gaia DR4 should flag them disproportionately in pairs with ",
       { tilde: "v", color: COLORS.coral, weight: "700" }, { sub: "DR3", color: COLORS.coral }, { b: " ≥ √2", color: COLORS.coral }, ".",
     ], 114, 932, { size: 22, color: COLORS.ink });
     ctx.restore();
@@ -400,8 +400,8 @@
 
     drawSceneHeading(
       ctx,
-      "Gaia DR4 Unmasks Hidden Triples in the DR3 Tail",
-      "Direct audit of all 3,963 DR3-clean wide binaries (RUWE_DR3 < 1.2, 2–30 kAU)",
+      "Gaia DR4 Flags Hidden Triples in the DR3 Tail",
+      "Multiplicity audit of 3,963 DR3-clean wide binaries (RUWE_DR3 < 1.2, 2–30 kAU)",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -425,9 +425,9 @@
       yTicks,
       xMap,
       yMap,
-      title: "Fraction of 'DR3-Clean' Pairs Unmasked as Multiples in Gaia DR4",
+      title: "Fraction of 'DR3-Clean' Pairs Flagged as Multiples in Gaia DR4",
       xLabelParts: ["DR3 Normalized Relative Velocity ", { tilde: "v", weight: "700" }, { sub: "DR3" }, " (2–30 kAU, RUWE", { sub: "DR3" }, " < 1.2)"],
-      yLabelParts: ["Unmasked Inner-Multiple Fraction (%)"],
+      yLabelParts: ["DR4-Flagged Inner-Multiple Fraction (%)"],
       cardPad: { l: 95, r: 30, t: 56, b: 86 },
     });
 
@@ -542,7 +542,7 @@
     const pCard1 = easeOutCubic(subP(lt, 5.5, 7.2));
     drawStatCard(ctx, 1265, 240, 575, 185, {
       value: "62.6%  /  65.9%",
-      label: "DR3 tail (≥ √2) unmasked as triples",
+      label: "DR3 tail (≥ √2) flagged as multiples",
       sub: "67/107 catalog (p = 3.7 × 10⁻²⁷) · 29/44 same-WC w/ shifts",
       color: COLORS.coral,
       p: pCard1,
@@ -556,7 +556,7 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("How DR4 Caught 767 Hidden Multiples", 1296, 476);
+    ctx.fillText("Channels Flagging 767 Multiples in DR4", 1296, 476);
     ctx.font = `500 16px ${FONT_SANS}`;
     ctx.fillStyle = COLORS.inkMuted;
     ctx.fillText("19.4% of 3,963 DR3-clean pairs (channels overlap)", 1296, 508);
@@ -605,8 +605,8 @@
 
     drawSceneHeading(
       ctx,
-      "When Triples Are Removed, the MOND Surge Collapses",
-      "Effective gravity γ = G_eff / G_N across four decades of acceleration (303 a₀ → 0.21 a₀)",
+      "Velocity Ratio After Gaia DR4 Triple Cuts",
+      "Inferred γ = G_eff / G_N across four decades of acceleration (303 a₀ → 0.21 a₀)",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -631,7 +631,7 @@
       yTicks,
       xMap,
       yMap,
-      title: "Gravity Boost γ vs. Internal Newtonian Acceleration",
+      title: "Inferred Gravity Ratio γ vs. Internal Newtonian Acceleration",
       xLabelParts: ["Internal Acceleration  ", { i: "g" }, { sub: "N" }, " / ", { i: "a" }, { sub: "0" }, "   (Deep-MOND Regime →)"],
       yLabelParts: ["Effective Gravity  γ = ", { i: "G" }, { sub: "eff" }, " / ", { i: "G" }, { sub: "N" }],
       cardPad: { l: 95, r: 30, t: 56, b: 84 },
@@ -838,7 +838,7 @@
     // Right side explanation cards (x=1275..1840)
     drawStatCard(ctx, 1275, 240, 565, 180, {
       value: "γ = 1.001",
-      label: "Zero-tuning Newtonian validation",
+      label: "High-acceleration calibration check",
       sub: "239 visual orbits fix M(M_G) → [0.979, 1.025] at 0.2–2 kAU",
       color: COLORS.emerald,
       p: easeOutCubic(subP(lt, 3.8, 5.4)),
@@ -846,7 +846,7 @@
 
     drawStatCard(ctx, 1275, 444, 565, 180, {
       value: "1.320  →  1.022",
-      label: "Deep-MOND surge vanishes at 0.21 a₀",
+      label: "13–30 kAU bin shifts toward γ ≈ 1",
       sub: "13–30 kAU (N = 209): [0.920, 1.150] (α_e=1.0: 0.975)",
       color: COLORS.cyan,
       p: easeOutCubic(subP(lt, 6.8, 8.4)),
@@ -860,10 +860,10 @@
     ctx.fillStyle = COLORS.gold;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Why This Calibration Matters", 1308, 674);
+    ctx.fillText("Independent Mass Calibration", 1308, 674);
     drawWrappedText(
       ctx,
-      "Masses were NOT tuned on wide binaries. 239 visual binaries in Gaia DR4's resolved_pair_orbit fix the mass scale independently (1.051 ± 0.017, ±1.62% error propagated into all E₃ tests), locking validation onto γ = 1.001.",
+      "Masses were calibrated on 239 visual orbits in Gaia DR4's resolved_pair_orbit (1.051 ± 0.017; ±1.62% error propagated into E₃), giving γ = 1.001 in the 0.2–2 kAU validation zone.",
       1308, 712, 505,
       { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.44 }
     );
@@ -882,8 +882,8 @@
 
     drawSceneHeading(
       ctx,
-      "Sub-a₀ Velocities Exclude QUMOND+EFE at 6.0–7.5σ",
-      "Real Gaia DR4 Gold velocities (5–30 kAU, 0.83 a₀, N = 922) incl. ±1.6% mass-calibration error",
+      "Sub-a₀ Velocity Distribution vs. QUMOND+EFE",
+      "Gaia DR4 Gold pairs (5–30 kAU, 0.83 a₀, N = 922) incl. ±1.6% mass-calibration error",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -981,8 +981,8 @@
     // Chart legend top-right
     drawGlassCard(ctx, rect.x + rect.w - 452, rect.y + 18, 434, 134, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
     const lrows = [
-      { col: COLORS.emerald, dash: null, txt: `Best E₃: γ = ${h.gamma_best} (Newtonian)` },
-      { col: COLORS.coral, dash: [8, 4], txt: "Star-by-star QUMOND+EFE (excl. 6.8σ)" },
+      { col: COLORS.emerald, dash: null, txt: `Best E₃ fit: γ = ${h.gamma_best}` },
+      { col: COLORS.coral, dash: [8, 4], txt: "Star-by-star QUMOND+EFE (Δ = 6.8σ)" },
       { col: COLORS.violet, dash: [3, 4], txt: `Empirical triple template (${h.f_res_pct}%, N=846)` },
       { col: COLORS.ink, dash: "dot", txt: "Gaia DR4 Gold data (5–30 kAU, N=922)" },
     ];
@@ -1011,7 +1011,7 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Newton Holds Across Every Cut", 1278, 268);
+    ctx.fillText("Model Comparison Across Subsamples", 1278, 268);
     ctx.font = `500 16px ${FONT_SANS}`;
     ctx.fillStyle = COLORS.inkMuted;
     ctx.fillText("Marginalized over f_res & ±1.6% mass cal. (α_e = 1.3)", 1278, 300);
@@ -1058,7 +1058,7 @@
       ctx.fillStyle = COLORS.ink;
       ctx.fillText(`γ = ${r.gam}`, 1298, ry + 52);
 
-      drawPill(ctx, 1794, ry + 47, `Excl. ${r.sig}`, {
+      drawPill(ctx, 1794, ry + 47, `Δ = ${r.sig}`, {
         align: "right",
         bg: hexToRgba(COLORS.coral, 0.16),
         border: hexToRgba(COLORS.coral, 0.5),
@@ -1073,7 +1073,7 @@
     ctx.font = `500 14.5px ${FONT_SANS}`;
     ctx.fillStyle = COLORS.inkMuted;
     ctx.textAlign = "left";
-    ctx.fillText("Star-by-star MLS QUMOND+EFE: α_e=1.3 (thermal 1.0); 0.78× triples: 5.1σ.", 1278, 862);
+    ctx.fillText("Δ = tension vs. MLS QUMOND+EFE (α_e=1.3 / 1.0); 0.78× triples: 5.1σ.", 1278, 862);
     ctx.restore();
 
     ctx.restore();
@@ -1087,8 +1087,8 @@
 
     drawSceneHeading(
       ctx,
-      "Takeaway: Pure Newtonian Gravity Down to 0.21 a₀",
-      "Gaia DR4 resolves the DR3 wide-binary anomaly directly into hidden inner triples",
+      "Summary: Consistent With Newton Down to 0.21 a₀",
+      "In this exploratory test, hidden inner triples account for much of the DR3 velocity tail",
       COLORS.emerald,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -1096,7 +1096,7 @@
     // 3 KPI summary cards
     drawStatCard(ctx, 80, 250, 560, 190, {
       value: "62.6% / 65.9%",
-      label: "DR3 tail unmasked as triples",
+      label: "DR3 tail flagged as multiples",
       sub: "67/107 catalog (p = 3.7 × 10⁻²⁷) · 29/44 same-WC w/ shifts",
       color: COLORS.coral,
       p: easeOutCubic(subP(lt, 0.6, 1.8)),
@@ -1110,8 +1110,8 @@
     });
     drawStatCard(ctx, 1280, 250, 560, 190, {
       value: "6.0–7.5σ",
-      label: "Star-by-star QUMOND+EFE excluded",
-      sub: "Incl. ±1.6% mass cal. · 5.1σ even w/ 0.78× slower triples",
+      label: "Tension with QUMOND+EFE model",
+      sub: "Model-dependent (±1.6% mass cal.; 5.1σ w/ 0.78× triples)",
       color: COLORS.cyan,
       p: easeOutCubic(subP(lt, 1.6, 2.8)),
     });
@@ -1128,7 +1128,7 @@
     ctx.fillText("Important Caveats & Scope", 118, 512);
 
     const caveats = [
-      "•  Residual ultra-wide inner triples (P ≳ 15 yr) lie beyond Gaia DR4's 66-month baseline and are absorbed phenomenologically via the empirical triple template (f_res ≈ 13–16%).",
+      "•  Residual ultra-wide inner triples (P ≳ 15 yr) lie beyond Gaia DR4's 66-month baseline; QUMOND tension depends on the empirical triple template (f_res ≈ 13–16%) and eccentricity prior.",
       "•  2D sky-plane projection and metallicity scatter in the M(M_G) mass–luminosity relation remain irreducible sources of variance.",
       "•  Exploratory, unreviewed analysis built on public ESA Gaia DR4 catalogs — not submitted or peer-reviewed.",
     ];
@@ -1145,7 +1145,7 @@
     ctx.font = `700 24px ${FONT_SANS}`;
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
-    ctx.fillText("Full Paper, 6,746-Binary Catalog & Reproducible Pipeline", 118, 806);
+    ctx.fillText("Draft Paper, 6,746-Binary Catalog & Reproducible Pipeline", 118, 806);
     ctx.font = `600 21px ${FONT_MONO}`;
     ctx.fillStyle = COLORS.cyan;
     ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-wide-binary-gravity/", 118, 850);

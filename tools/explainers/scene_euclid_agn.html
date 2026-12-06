@@ -27,12 +27,12 @@
   const DURATION = 86.0;
   const ACCENT = COLORS.amber;
   const CHAPTERS = [
-    { t0: 0,  t1: 11, short: "01 Hidden AGNs", label: "Supermassive Black Holes in Disguise" },
-    { t0: 11, t1: 26, short: "02 Dusty Torus", label: "Peering Through Cosmic Dust in Near-IR" },
-    { t0: 26, t1: 44, short: "03 Real Spectra", label: "Euclid NISP 1D Spectra & Deblending" },
-    { t0: 44, t1: 60, short: "04 Diagnostic",  label: "The Near-IR AGN Diagnostic Plane" },
-    { t0: 60, t1: 75, short: "05 X-Ray Split", label: "Mid-IR Dust & eRASS1 X-Ray Obscuration" },
-    { t0: 75, t1: 86, short: "06 Verdict",     label: "Verdict & Caveats" },
+    { t0: 0,  t1: 11, short: "01 Overview",    label: "AGNs Missed by Automated Classification" },
+    { t0: 11, t1: 26, short: "02 Selection",   label: "Near-IR Lines & Euclid DR1 Selection" },
+    { t0: 26, t1: 44, short: "03 Spectra",     label: "Euclid NISP 1D Spectra & Deblending" },
+    { t0: 44, t1: 60, short: "04 Line Ratios", label: "Deblended Near-IR Line Ratios" },
+    { t0: 60, t1: 75, short: "05 Cross-Match", label: "WISE Mid-IR & eRASS1 X-Ray Overlaps" },
+    { t0: 75, t1: 86, short: "06 Summary",     label: "Summary & Caveats" },
   ];
 
   function currentChapter(t) {
@@ -151,8 +151,8 @@
       font: `700 16px ${FONT_MONO}`, h: 36,
     });
     ctx.font = `800 60px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Unveiling Obscured", 80, 236);
-    ctx.fillText("Black Holes Missed", 80, 306);
+    ctx.fillText("Candidate Obscured", 80, 236);
+    ctx.fillText("AGNs Missed", 80, 306);
     ctx.fillStyle = COLORS.amber;
     ctx.fillText("by Euclid DR1", 80, 376);
     ctx.restore();
@@ -162,7 +162,7 @@
     ctx.globalAlpha *= p2;
     drawWrappedText(
       ctx,
-      "Rescuing 33 hidden active galactic nuclei rated spe_qso_prob ≤ 0.003 from a complete 24,095-galaxy Euclid DR1 census using He I* λ10833 and omitted [Fe II] λ12570 spectroscopy.",
+      "An exploratory search flagging 33 candidate AGNs rated spe_qso_prob ≤ 0.003 among 24,095 Euclid DR1 galaxies using He I* λ10833 and unmeasured [Fe II] λ12570.",
       80, 472, 875,
       { size: 24, color: COLORS.inkSoft, lineHeight: 1.45 }
     );
@@ -173,17 +173,17 @@
     ctx.globalAlpha *= p3;
     drawGlassCard(ctx, 80, 650, 1020, 198, { accent: COLORS.rose, accentSide: "left", r: 16 });
     ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Two Blind Spots in Euclid's Automated Pipeline", 114, 676);
+    ctx.fillText("Two Gaps in the Automated Pipeline", 114, 676);
     drawRichLine(ctx, [
       { b: "1. Classifier miss: ", color: COLORS.rose },
-      "Dusty AGNs lack classic optical quasar shapes, getting ", { b: "spe_qso_prob ≈ 0.000", mono: true, color: COLORS.amber }, ".",
+      "Obscured AGNs lack classic optical quasar shapes, receiving ", { b: "spe_qso_prob ≈ 0.000", mono: true, color: COLORS.amber }, ".",
     ], 114, 732, { size: 18.5, color: COLORS.inkSoft });
     drawRichLine(ctx, [
       { b: "2. Missing shock line: ", color: COLORS.amber },
-      "Euclid's catalog omits ", { b: "[Fe II] λ12570", color: COLORS.amber }, ", a key tracer of AGN X-ray heating & shocks.",
+      "Euclid's catalog omits ", { b: "[Fe II] λ12570", color: COLORS.amber }, ", a near-IR tracer of AGN X-ray heating & shocks.",
     ], 114, 774, { size: 18.5, color: COLORS.inkSoft });
     drawRichLine(ctx, [
-      "Streaming raw 1D red-grism spectra lets us deblend ", { b: "He I*+Paγ", color: COLORS.cyan }, " and ", { b: "[Fe II]+Paβ", color: COLORS.amber }, " directly!",
+      "Fitting raw 1D red-grism spectra lets us deblend ", { b: "He I*+Paγ", color: COLORS.cyan }, " and ", { b: "[Fe II]+Paβ", color: COLORS.amber }, " directly.",
     ], 114, 814, { size: 18.5, color: COLORS.ink });
     ctx.restore();
 
@@ -201,8 +201,8 @@
 
     drawSceneHeading(
       ctx,
-      "Viewing Angle Separates Two Hidden AGN Populations",
-      "Near-IR lines pierce the dusty torus, revealing both X-ray-silent Type 2 and broad Type 1.8/1.9 nuclei",
+      "Orientation Model & Two Candidate Subgroups",
+      "Near-IR lines penetrate moderate dust, distinguishing narrow Type 2 and broad Type 1.8/1.9 candidates",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -218,7 +218,7 @@
     drawArrow(ctx, 730, 528, 635, 528, COLORS.amber, 3.2, 11);
     drawGlassCard(ctx, 742, 434, 314, 182, { r: 12, fill: "rgba(15, 25, 46, 0.92)", accent: COLORS.amber, accentSide: "left", shadow: false });
     ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Edge-On → Type 2 AGN", 764, 450);
+    ctx.fillText("Edge-On → Type 2 Candidate", 764, 450);
     drawWrappedText(
       ctx,
       "Thick dust blocks soft X-rays (0/11 eRASS1) & broad wings. Near-IR exposes narrow He I* (med 7.17× Paβ) & strong [Fe II] (med 0.69× Paβ).",
@@ -230,7 +230,7 @@
     drawArrow(ctx, 730, 326, 595, 420, COLORS.blue, 3.2, 11);
     drawGlassCard(ctx, 742, 252, 314, 158, { r: 12, fill: "rgba(15, 25, 46, 0.92)", accent: COLORS.blue, accentSide: "left", shadow: false });
     ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.blue; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Tilted → Type 1.8 / 1.9", 764, 268);
+    ctx.fillText("Tilted → Type 1.8/1.9 Candidate", 764, 268);
     drawWrappedText(
       ctx,
       "Grazing view past torus lets soft X-rays escape (9/11 eRASS1) and shows broad He I* wings (1,941–4,028 km/s).",
@@ -253,7 +253,7 @@
     // RIGHT: Truncation-Free DR1 Funnel (x=1120..1840, y=232..792)
     drawGlassCard(ctx, 1120, 232, 720, 560, { accent: COLORS.amber, accentSide: "top", r: 18 });
     ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Truncation-Free Euclid DR1 Census", 1154, 260);
+    ctx.fillText("Euclid DR1 Sample Selection", 1154, 260);
     ctx.font = `500 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
     ctx.fillText("Deep + Wide surveys · 0.255 ≤ z ≤ 0.450 · zero row limits", 1154, 292);
 
@@ -261,7 +261,7 @@
       { n: "24,095", desc: "Rank-0 galaxies with [S III] S/N ≥ 10 & Paβ S/N ≥ 4.3", w: 1.00, col: COLORS.inkSoft },
       { n: "15,257", desc: "Narrow-line non-QSO baseline (99th pct He I*/Paβ = 2.87)", w: 0.84, col: COLORS.cyan },
       { n: "59",     desc: "Extreme outliers: catalog He I*/Paβ ≥ 5.0 & S/N ≥ 12", w: 0.56, col: COLORS.gold },
-      { n: "33",     desc: "Clean RGS-vetted galaxies (spe_qso_prob ≤ 0.003; 31 at 0.000)", w: 0.62, col: COLORS.amber },
+      { n: "33",     desc: "RGS-vetted candidate galaxies (spe_qso_prob ≤ 0.003; 31 at 0.000)", w: 0.62, col: COLORS.amber },
     ];
     steps.forEach((st, idx) => {
       const sp = easeOutCubic(subP(lt, 2.2 + idx * 1.1, 3.4 + idx * 1.1));
@@ -284,10 +284,10 @@
     ctx.globalAlpha *= pSplit;
     drawGlassCard(ctx, 80, 822, 1760, 146, { fill: "rgba(12, 22, 40, 0.88)", accent: COLORS.emerald, accentSide: "left", r: 16 });
     ctx.font = `700 20px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Simultaneous Two-Gaussian Deblending (He I*+Paγ and [Fe II]+Paβ) Separates the 33 Galaxies Into:", 116, 846);
-    drawPill(ctx, 116, 892, "14 Narrow Extreme Type 2 Hosts (He I*/Paβ = 4.4–12.3)", { bg: hexToRgba(COLORS.amber, 0.16), border: hexToRgba(COLORS.amber, 0.55), color: COLORS.amber, font: `700 16px ${FONT_SANS}`, h: 42 });
-    drawPill(ctx, 682, 892, "14 Broad Type 1.8/1.9 AGNs (FWHM 1,941–4,028 km/s)", { bg: hexToRgba(COLORS.blue, 0.16), border: hexToRgba(COLORS.blue, 0.55), color: COLORS.blue, font: `700 16px ${FONT_SANS}`, h: 42 });
-    drawPill(ctx, 1236, 892, "5 Moderate Narrow Hosts (3 in eRASS1)", { bg: "rgba(148,163,184,0.14)", border: "rgba(148,163,184,0.45)", color: COLORS.inkSoft, font: `700 16px ${FONT_SANS}`, h: 42 });
+    ctx.fillText("Two-Gaussian Deblending (He I*+Paγ and [Fe II]+Paβ) Divides the 33 Candidates Into:", 116, 846);
+    drawPill(ctx, 116, 892, "14 Narrow Type 2 Candidates (He I*/Paβ = 4.4–12.3)", { bg: hexToRgba(COLORS.amber, 0.16), border: hexToRgba(COLORS.amber, 0.55), color: COLORS.amber, font: `700 16px ${FONT_SANS}`, h: 42 });
+    drawPill(ctx, 682, 892, "14 Broad Type 1.8/1.9 Candidates (FWHM 1,941–4,028 km/s)", { bg: hexToRgba(COLORS.blue, 0.16), border: hexToRgba(COLORS.blue, 0.55), color: COLORS.blue, font: `700 16px ${FONT_SANS}`, h: 42 });
+    drawPill(ctx, 1266, 892, "5 Moderate Narrow Hosts (3 in eRASS1)", { bg: "rgba(148,163,184,0.14)", border: "rgba(148,163,184,0.45)", color: COLORS.inkSoft, font: `700 16px ${FONT_SANS}`, h: 42 });
     ctx.restore();
 
     ctx.restore();
@@ -302,8 +302,8 @@
 
     drawSceneHeading(
       ctx,
-      "Inside the Real Euclid NISP 1D Spectra",
-      "Towering He I* λ10833 and omitted [Fe II] λ12570 emission vs. the 28-galaxy normal control stack",
+      "Example Euclid NISP 1D Spectra",
+      "Elevated He I* λ10833 and [Fe II] λ12570 emission compared with the 28-galaxy control stack",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -414,7 +414,7 @@
     ], 1354, 412, { size: 17.5, color: COLORS.ink });
     drawWrappedText(
       ctx,
-      "Simultaneous two-Gaussian fits + isolated variance-spike cleaning (NDITH ≥ 2, MASK < 16) rescue true [Fe II] peaks up to 13.6σ!",
+      "Simultaneous two-Gaussian fits + variance-spike cleaning (NDITH ≥ 2, MASK < 16) measure [Fe II] peaks up to 13.6σ.",
       1354, 444, 460, { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.42 }
     );
     ctx.restore();
@@ -446,8 +446,8 @@
 
     drawSceneHeading(
       ctx,
-      "The Near-IR Diagnostic Plane Cleanly Isolates Obscured AGNs",
-      "Real deblended [Fe II] λ12570 / Paβ vs. He I* λ10833 / Paβ across all 72 clean fits",
+      "Deblended Near-IR Line Ratios Across Subgroups",
+      "Deblended [Fe II] λ12570 / Paβ vs. He I* λ10833 / Paβ across all 72 clean NISP fits",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -554,7 +554,7 @@
 
       // Callout annotations on flagship objects
       const callouts = [
-        { id: "-621617372500022154", txt: "NEW Type 2 (8.5σ [Fe II])", dx: 18, dy: -22, align: "left", col: COLORS.amber },
+        { id: "-621617372500022154", txt: "Uncataloged Type 2 (8.5σ [Fe II])", dx: 18, dy: -22, align: "left", col: COLORS.amber },
         { id: "-577141623472307175", txt: "PKS 0349−473 (Radio)", dx: 18, dy: 22, align: "left", col: COLORS.rose },
         { id: "-579546263503877545", txt: "13.6σ [Fe II]", dx: 26, dy: 44, align: "left", col: COLORS.gold },
       ];
@@ -597,7 +597,7 @@
     // Right side summary cards
     drawStatCard(ctx, 1275, 240, 565, 180, {
       value: "10 / 14  ≥ 4σ",
-      label: "Strong [Fe II] in narrow Type 2 hosts",
+      label: "[Fe II] ≥ 4σ in narrow Type 2 subgroup",
       sub: "Median 0.69 vs 0.38 controls (p = 6.9×10⁻⁴) & 0.06 QSOs",
       color: COLORS.amber,
       p: easeOutCubic(subP(lt, 5.2, 6.8)),
@@ -613,15 +613,15 @@
     ctx.save(); ctx.globalAlpha *= pNote;
     drawGlassCard(ctx, 1275, 648, 565, 250, { accent: COLORS.blue, accentSide: "left", r: 16 });
     ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.blue; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Why Type 1 & 1.8/1.9 Sit Lower", 1308, 676);
+    ctx.fillText("Why Type 1 & 1.8/1.9 Ratios Sit Lower", 1308, 676);
     drawWrappedText(
       ctx,
-      "In unobscured Type 1 quasars and tilted Type 1.8/1.9 AGNs, broad Paβ emission from the inner Broad-Line Region floods the denominator, driving [Fe II]/Paβ down to 0.06–0.15.",
+      "In unobscured Type 1 quasars and tilted Type 1.8/1.9 candidates, broad Paβ from the Broad-Line Region raises the denominator, lowering [Fe II]/Paβ to 0.06–0.15.",
       1308, 714, 505, { size: 18, color: COLORS.inkSoft, lineHeight: 1.44 }
     );
     drawWrappedText(
       ctx,
-      "In obscured Type 2 hosts, the dusty torus hides broad Paβ — letting the AGN's shock & X-ray-heated [Fe II] shine clearly!",
+      "In obscured Type 2 candidates, the torus suppresses broad Paβ — leaving the narrow [Fe II]/Paβ ratio elevated.",
       1308, 816, 505, { size: 18, color: COLORS.ink, weight: "600", lineHeight: 1.38 }
     );
     ctx.restore();
@@ -637,8 +637,8 @@
 
     drawSceneHeading(
       ctx,
-      "Multiwavelength Proof: Hot Dust & the 0/11 vs. 9/11 X-Ray Split",
-      "82% independently confirmed in external catalogs; eRASS1 soft X-rays verify torus obscuration",
+      "Multiwavelength Cross-Matches: WISE & eRASS1",
+      "27/33 appear in external AGN catalogs; eRASS1 shows a 0/11 vs. 9/11 soft X-ray split",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -724,7 +724,7 @@
         ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(px - 10, py + 10); ctx.lineTo(px - 60, py + 58); ctx.stroke();
         ctx.font = `700 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "right";
-        ctx.fillText("New AGN below WISE cut!", px - 64, py + 54);
+        ctx.fillText("Uncataloged host below WISE cut", px - 64, py + 54);
         ctx.font = `500 13px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkSoft;
         ctx.fillText("W1−W2 = 0.54 (host-diluted)", px - 64, py + 72);
       }
@@ -763,7 +763,7 @@
 
     // Bar 1: Broad Type 1.8/1.9 (9/11 = 81.8%)
     ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.blue;
-    ctx.fillText("Broad Type 1.8 / 1.9 AGNs  (tilted sightline)", 1164, 348);
+    ctx.fillText("Broad Type 1.8 / 1.9 candidates (tilted sightline)", 1164, 348);
     const xBarW = 636;
     roundRectPath(ctx, 1164, 380, xBarW, 44, 9);
     ctx.fillStyle = "rgba(148,163,184,0.14)"; ctx.fill();
@@ -775,12 +775,12 @@
     // Bar 2: Narrow Type 2 (0/11 = 0%)
     ctx.textBaseline = "top";
     ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber;
-    ctx.fillText("Narrow Type 2 Hosts  (edge-on dusty torus)", 1164, 452);
+    ctx.fillText("Narrow Type 2 candidates (obscured sightline)", 1164, 452);
     roundRectPath(ctx, 1164, 484, xBarW, 44, 9);
     ctx.fillStyle = "rgba(239, 68, 68, 0.12)"; ctx.fill();
     ctx.strokeStyle = hexToRgba(COLORS.rose, 0.55); ctx.lineWidth = 1.6; ctx.stroke();
     ctx.font = `800 19px ${FONT_MONO}`; ctx.fillStyle = COLORS.rose; ctx.textBaseline = "middle";
-    ctx.fillText("0 / 11  DETECTED  (0%  —  X-RAY SILENT)", 1184, 506);
+    ctx.fillText("0 / 11  DETECTED  (0%  —  NO SOFT X-RAY)", 1184, 506);
     ctx.restore();
 
     // Bottom-right External Catalog Corroboration Card
@@ -789,12 +789,12 @@
     ctx.globalAlpha *= pExt;
     drawGlassCard(ctx, 1130, 592, 710, 306, { accent: COLORS.emerald, accentSide: "left", r: 18 });
     ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.emerald; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Independent Multi-Survey Verification", 1166, 618);
+    ctx.fillText("External Catalog & Multiwavelength Overlaps", 1166, 618);
 
     const bullets = [
-      { k: "27 / 33 (82%)", v: "appear in external AGN catalogs (23 Assef+18 WISE, 17 Gaia DR3 QSO, 4 SIMBAD incl. PKS 0349−473, 1 NED).", col: COLORS.emerald },
-      { k: "30 / 33", v: "had NO prior SIMBAD or NED spectroscopic redshift (including PKS 0349−473!).", col: COLORS.cyan },
-      { k: "6 New AGNs", v: "have no prior AGN catalog entry — yet 5/6 already show eRASS1 X-rays, ASKAP RACS radio, or W1−W2 ≥ 0.80!", col: COLORS.amber },
+      { k: "27 / 33 (82%)", v: "appear in prior AGN catalogs (23 Assef+18 WISE, 17 Gaia DR3 QSO, 4 SIMBAD incl. PKS 0349−473, 1 NED).", col: COLORS.emerald },
+      { k: "30 / 33", v: "had no prior SIMBAD or NED spectroscopic redshift (including PKS 0349−473).", col: COLORS.cyan },
+      { k: "6 Uncataloged", v: "have no prior AGN catalog entry; 5/6 show eRASS1 X-rays, RACS radio, or W1−W2 ≥ 0.80 (awaiting follow-up).", col: COLORS.amber },
     ];
     bullets.forEach((b, idx) => {
       const by = 662 + idx * 74;
@@ -814,30 +814,30 @@
 
     drawSceneHeading(
       ctx,
-      "Takeaway: Near-IR Deblending Unlocks Euclid's Hidden AGNs",
-      "Simultaneous He I* + Paγ and [Fe II] + Paβ fitting recovers nuclei missed by classifiers, X-rays, and WISE",
+      "Summary: Candidate Obscured AGNs & Caveats",
+      "Exploratory NISP deblending flags 33 candidate AGNs (27 in prior catalogs); uncataloged hosts need follow-up",
       COLORS.amber,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
 
     drawStatCard(ctx, 80, 250, 560, 190, {
-      value: "33 Hidden AGNs",
-      label: "All rated spe_qso_prob ≤ 0.003",
+      value: "33 Candidates",
+      label: "Rated spe_qso_prob ≤ 0.003 in DR1",
       sub: "27/33 (82%) in external catalogs · 30/33 new redshifts",
       color: COLORS.amber,
       p: easeOutCubic(subP(lt, 0.6, 1.8)),
     });
     drawStatCard(ctx, 680, 250, 560, 190, {
       value: "0/11  vs.  9/11",
-      label: "eRASS1-DE X-ray obscuration split",
+      label: "eRASS1-DE soft X-ray detection split",
       sub: "Type 2 silent (med [Fe II]/Paβ=0.69) vs Type 1.8/1.9 (p=2.2×10⁻⁴)",
       color: COLORS.blue,
       p: easeOutCubic(subP(lt, 1.1, 2.3)),
     });
     drawStatCard(ctx, 1280, 250, 560, 190, {
-      value: "6 New AGNs",
-      label: "Zero prior AGN catalog entries",
-      sub: "5/6 corroborated by X-rays, radio, or WISE · 5/6 below W1−W2=0.8",
+      value: "6 Uncataloged",
+      label: "No prior AGN catalog entry",
+      sub: "5/6 have X-ray, radio, or WISE overlap; need slit spectra",
       color: COLORS.emerald,
       p: easeOutCubic(subP(lt, 1.6, 2.8)),
     });
@@ -848,7 +848,7 @@
     ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
     ctx.fillText("Important Caveats & Scope", 118, 512);
     const caveats = [
-      "•  Euclid NISP slitless spectroscopy has moderate spectral resolution (R ~ 450); higher-resolution follow-up will refine [Fe II] and broad-wing kinematics.",
+      "•  Euclid NISP slitless spectra have moderate resolution (R ~ 450); higher-resolution follow-up is needed to confirm [Fe II], broad wings, and uncataloged candidates.",
       "•  Four of the 33 vetted hosts have a brighter neighbor within 5″ (flagged in the catalog), and all-sky eRASS1 / RACS surveys are relatively shallow at N = 14 per class.",
       "•  Exploratory, unreviewed analysis built on public ESA Euclid DR1, Gaia, WISE, eRASS1, and radio catalogs — not submitted or peer-reviewed.",
     ];
@@ -861,7 +861,7 @@
     ctx.save(); ctx.globalAlpha *= pFoot;
     drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.amber, accentSide: "top", r: 16 });
     ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
-    ctx.fillText("Full Paper, 33-AGN Catalog, 1D Spectra & Reproducible Code", 118, 806);
+    ctx.fillText("Draft Paper, 33-Candidate Catalog, 1D Spectra & Code", 118, 806);
     ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.amber;
     ctx.fillText("github.com/BroadbandBug/astronomy  →  euclid-dr1-nir-obscured-agn/", 118, 850);
     ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";

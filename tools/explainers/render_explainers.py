@@ -240,7 +240,7 @@ def prepare_euclid_agn_data() -> dict:
     featured_ids = [
         ("Baseline_Control_Stack", "28-Galaxy Control Stack", "N = 28 median", "ctrl"),
         ("-370102364355864864", "-370102364355864864", "z = 0.30 · Broad Type 1.9 (eRASS1)", "broad"),
-        ("-621617372500022154", "-621617372500022154", "z = 0.42 · New Type 2 (8.5σ [Fe II])", "new_t2"),
+        ("-621617372500022154", "-621617372500022154", "z = 0.42 · Uncataloged Type 2 (8.5σ [Fe II])", "new_t2"),
         ("-579546263503877545", "-579546263503877545", "z = 0.34 · Type 2 (13.6σ [Fe II])", "t2"),
         ("-577141623472307175", "PKS 0349−473", "z = 0.28 · Type 2 Radio AGN", "pks"),
     ]
@@ -610,7 +610,7 @@ def render_full_video(project: str, payload: dict, fps: int = 30, workers: int =
 def main() -> None:
     ap = argparse.ArgumentParser(description="Render 1080p silent explainer videos for astronomy projects.")
     ap.add_argument("--project", choices=list(PROJECTS.keys()), help="Single project to render")
-    ap.add_argument("--all", action="store_true", help="Render all four discovery videos")
+    ap.add_argument("--all", action="store_true", help="Render all four explainer videos")
     ap.add_argument("--keyframes-only", action="store_true", help="Only render act keyframes + poster for fast QA")
     ap.add_argument("--keyframe-dir", type=Path, default=None, help="Directory to write QA keyframe PNGs")
     ap.add_argument("--fps", type=int, default=30, help="Frame rate (default 30)")

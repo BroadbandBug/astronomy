@@ -28,12 +28,12 @@
   const DURATION = 86.0;
   const ACCENT = COLORS.violet;
   const CHAPTERS = [
-    { t0: 0,  t1: 11, short: "01 Dark Stars", label: "Watching Stars Dance Around Nothing" },
-    { t0: 11, t1: 26, short: "02 Vetting",    label: "The Photocentre Trap & Vetting Gauntlet" },
-    { t0: 26, t1: 44, short: "03 Candidates", label: "Blind Recoveries & 86 New Candidates" },
+    { t0: 0,  t1: 11, short: "01 Overview",   label: "Astrometric Dark-Companion Search" },
+    { t0: 11, t1: 26, short: "02 Vetting",    label: "Photocentre Test & Vetting Cuts" },
+    { t0: 26, t1: 44, short: "03 Candidates", label: "Benchmark Recoveries & 86 Candidates" },
     { t0: 44, t1: 59, short: "04 WDJ1039",    label: "Host CMD & White Dwarf WDJ1039+1739" },
-    { t0: 59, t1: 75, short: "05 Epoch RVs",  label: "Catching an Impostor Triple in Epoch RVs" },
-    { t0: 75, t1: 86, short: "06 Verdict",    label: "Verdict & Caveats" },
+    { t0: 59, t1: 75, short: "05 Epoch RVs",  label: "Epoch-RV Check: A Likely Inner Triple" },
+    { t0: 75, t1: 86, short: "06 Summary",    label: "Summary & Caveats" },
   ];
 
   function currentChapter(t) {
@@ -106,17 +106,17 @@
       font: `700 16px ${FONT_MONO}`, h: 36,
     });
     ctx.font = `800 60px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Hunting Invisible", 80, 236);
-    ctx.fillText("Black Holes &", 80, 306);
+    ctx.fillText("Dark-Companion", 80, 236);
+    ctx.fillText("Candidates in", 80, 306);
     ctx.fillStyle = COLORS.violet;
-    ctx.fillText("Neutron Stars", 80, 376);
+    ctx.fillText("Gaia DR4", 80, 376);
     ctx.restore();
 
     const p2 = easeOutCubic(subP(lt, 0.95, 2.1));
     ctx.save(); ctx.globalAlpha *= p2;
     drawWrappedText(
       ctx,
-      "A systematic search through 9,227 high-mass-function Gaia DR4 astrometric orbits yields 103 vetted Tier-1 dark-companion systems — blindly recovering 12 black holes and 5 neutron stars, plus 86 uncatalogued candidates.",
+      "An exploratory screening of 9,227 high-mass-function Gaia DR4 astrometric orbits yielding 103 Tier-1 dark-companion candidates — recovering 12 known black holes and 5 neutron stars, plus 86 uncatalogued candidates needing RV follow-up.",
       80, 472, 885,
       { size: 23.5, color: COLORS.inkSoft, lineHeight: 1.45 }
     );
@@ -126,16 +126,16 @@
     ctx.save(); ctx.globalAlpha *= p3;
     drawGlassCard(ctx, 80, 658, 955, 192, { accent: COLORS.cyan, accentSide: "left", r: 16 });
     ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("How Do You Spot a Dead Star That Emits Zero Light?", 114, 684);
+    ctx.fillText("How Astrometry Flags Candidate Dark Companions", 114, 684);
     drawWrappedText(
       ctx,
-      "Most dormant neutron stars and stellar black holes don't accrete matter or shine in X-rays — making them completely invisible to telescopes.",
+      "Dormant neutron stars, black holes, and faint compact pairs emit little or no optical light, making them hard to detect directly.",
       114, 724, 892,
       { size: 19.5, color: COLORS.inkSoft, lineHeight: 1.4 }
     );
     drawWrappedText(
       ctx,
-      "Gaia DR4 tracks the tiny elliptical sky wobble (α₀) of the visible companion, weighing the unseen partner directly via Kepler's Third Law!",
+      "Gaia DR4 tracks the elliptical sky wobble (α₀) of the visible star, constraining companion mass via Kepler's Third Law (subject to inner-binary degeneracies).",
       114, 788, 892,
       { size: 19.5, color: COLORS.cyan, weight: "600", lineHeight: 1.4 }
     );
@@ -155,8 +155,8 @@
 
     drawSceneHeading(
       ctx,
-      "The Photocentre Trap & Six-Stage Vetting Gauntlet",
-      "Ruling out ordinary luminous stars and twin pairs before claiming a dark companion",
+      "The Photocentre Test & Six-Stage Vetting Funnel",
+      "Filtering out single luminous stars and bright twins — while compact dark pairs remain possible",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -166,14 +166,14 @@
     ctx.save(); ctx.globalAlpha *= pLeft;
     drawGlassCard(ctx, 80, 232, 905, 625, { accent: COLORS.cyan, accentSide: "top", r: 18 });
     ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Why Bright Companions Can't Fake a Huge Sky Wobble", 114, 260);
+    ctx.fillText("How Photocentre Dilution Filters Bright Companions", 114, 260);
     ctx.font = `500 17px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
     ctx.fillText("Self-consistent photocentre test (Shahaf+2019):  a₀ = a_rel · |q/(1+q) − β|", 114, 294);
 
     // Panel A: Ordinary Luminous Binary (center of light sits near CoM -> tiny wobble!)
     drawGlassCard(ctx, 114, 340, 837, 224, { r: 14, fill: "rgba(15, 25, 46, 0.84)", accent: COLORS.rose, accentSide: "left", shadow: false });
     ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose;
-    ctx.fillText("Impostor: Luminous Companion (or Equal-Mass Inner Twin)", 140, 358);
+    ctx.fillText("Luminous Companion (or Equal-Mass Main-Sequence Twin)", 140, 358);
     const lxA = 365, lyA = 468;
     const ang = lt * 1.45;
     // Two glowing stars opposite each other
@@ -191,14 +191,14 @@
     ctx.fillStyle = COLORS.rose; ctx.beginPath(); ctx.arc(pcx, pcy, 5, 0, Math.PI * 2); ctx.fill();
     drawWrappedText(
       ctx,
-      "Both stars emit light, so Gaia's combined center of light (red loop) cancels out and barely wobbles — capping max α₀!",
+      "Both stars emit light, so Gaia's combined center of light (red loop) shifts inward and caps the observed wobble α₀.",
       532, 412, 395, { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.42 }
     );
 
     // Panel B: True Dark Compact Remnant (photocentre = Star 1 -> FULL wobble!)
     drawGlassCard(ctx, 114, 590, 837, 238, { r: 14, fill: "rgba(15, 25, 46, 0.84)", accent: COLORS.violet, accentSide: "left", shadow: false });
     ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.violet;
-    ctx.fillText("Dark Compact Companion (Black Hole / Neutron Star)", 140, 608);
+    ctx.fillText("Dark Companion (Compact Remnant or Faint Inner Pair)", 140, 608);
     const lxB = 365, lyB = 724;
     const d1x = lxB + 130 * Math.cos(ang), d1y = lyB + 48 * Math.sin(ang);
     const d2x = lxB - 72 * Math.cos(ang),  d2y = lyB - 26 * Math.sin(ang);
@@ -211,7 +211,7 @@
     drawGlowStar(ctx, d1x, d1y, 10.5, "#FFFBEB", "#38BDF8", 0.55);
     drawWrappedText(
       ctx,
-      "With zero light from the dark remnant (β = 0), Gaia's photocentre traces Star 1's FULL orbit — exceeding the maximum α₀ any single or twin main-sequence star can produce!",
+      "With negligible optical light (β ≈ 0), Gaia's photocentre traces Star 1's full orbit — exceeding the maximum α₀ a single or twin main-sequence companion can produce.",
       532, 656, 395, { size: 17.5, color: COLORS.ink, lineHeight: 1.42 }
     );
     ctx.restore();
@@ -228,7 +228,7 @@
       { n: f.step1_orbits.toLocaleString(), txt: "High-f(M) ≥ 0.45 M☉ Orbital & AstroSpectroSB1 orbits", frac: 1.00, col: COLORS.inkSoft },
       { n: f["m2_p16>=1.38_and_med>=1.48"].toLocaleString(), txt: "12,000 correlated draws: M₂,₁₆% ≥ 1.38 & M₂,₅₀% ≥ 1.48 M☉", frac: 0.90, col: COLORS.blue },
       { n: f["+quality"].toLocaleString(), txt: "Astrometric quality (sig ≥ 15, tuwe ≤ 1.2, IPD, RVS clean)", frac: 0.78, col: COLORS.cyan },
-      { n: f["+single_luminous_companion_excluded"].toLocaleString(), txt: "Single luminous companion ruled out (photocentre test)", frac: 0.72, col: COLORS.teal },
+      { n: f["+single_luminous_companion_excluded"].toLocaleString(), txt: "Single luminous companion disfavored (photocentre test)", frac: 0.72, col: COLORS.teal },
       { n: f["+isolated_5arcsec_dG>=4"].toLocaleString(), txt: "5″ sky isolation (no neighbor < 4 mag fainter) → Tier 1 + 2", frac: 0.74, col: COLORS.gold },
       { n: String(f.tier1), txt: "Tier-1 MS/WD hosts: full orbit, twin & subluminous sdB cut", frac: 0.68, col: COLORS.violet },
     ];
@@ -270,8 +270,8 @@
 
     drawSceneHeading(
       ctx,
-      "Blind Validation: 12 Black Holes, 5 Neutron Stars & 86 New Candidates",
-      "Real orbital period vs. dark-companion mass across all 1,170 vetted Gaia DR4 systems",
+      "Benchmark Recoveries & 86 Uncatalogued Candidates",
+      "Orbital period vs. inferred companion mass across 1,170 screened Gaia DR4 systems",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -403,14 +403,14 @@
     // Right side validation KPI cards
     drawStatCard(ctx, 1275, 240, 565, 180, {
       value: "12 BHs  +  5 NSs",
-      label: "Blindly recovered in Tier 1",
-      sub: "Zero literature tuning — validates the entire pipeline!",
+      label: "Recovered known systems in Tier 1",
+      sub: "Sanity-check recovery without literature-specific tuning",
       color: COLORS.amber,
       p: easeOutCubic(subP(lt, 4.4, 6.0)),
     });
     drawStatCard(ctx, 1275, 444, 565, 180, {
-      value: "86 New Candidates",
-      label: "Uncatalogued Tier-1 dark-companion systems",
+      value: "86 Uncatalogued",
+      label: "Tier-1 dark-companion candidates",
       sub: "Median M₂ = 1.67 M☉ · max M₂,₁₆% = 2.04 M☉ (none > 2.15 M☉)",
       color: COLORS.cyan,
       p: easeOutCubic(subP(lt, 7.2, 8.8)),
@@ -420,15 +420,15 @@
     ctx.save(); ctx.globalAlpha *= pBox;
     drawGlassCard(ctx, 1275, 648, 565, 250, { accent: COLORS.violet, accentSide: "left", r: 16 });
     ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.violet; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Right in the Neutron-Star Mass Regime", 1308, 676);
+    ctx.fillText("Mass Range & Remaining Degeneracies", 1308, 676);
     drawWrappedText(
       ctx,
-      "All 86 uncatalogued Tier-1 candidates cluster between 1.38 and 2.15 M☉ — matching the known neutron-star range (and heavy double-WD / compact-triple territory).",
+      "All 86 uncatalogued Tier-1 candidates fall between 1.38 and 2.15 M☉ — overlapping neutron stars, heavy double white dwarfs, and compact inner triples.",
       1308, 714, 505, { size: 18, color: COLORS.inkSoft, lineHeight: 1.44 }
     );
     drawWrappedText(
       ctx,
-      "Next: we zoom in on two flagship Tier-1 case studies that showcase both exciting finds and honest vetting.",
+      "Two Tier-1 case studies next illustrate both a white-dwarf host and why epoch RVs are critical.",
       1308, 814, 505, { size: 18, color: COLORS.ink, weight: "600", lineHeight: 1.38 }
     );
     ctx.restore();
@@ -446,8 +446,8 @@
 
     drawSceneHeading(
       ctx,
-      "Host Selection & Flagship White Dwarf WDJ1039+1739",
-      "Clean CMD cuts isolate main-sequence & white-dwarf hosts — including a 719-day white dwarf orbit",
+      "Host Selection & White Dwarf Case Study WDJ1039+1739",
+      "CMD cuts isolate main-sequence & white-dwarf hosts — including a 719-day white dwarf orbit",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -625,8 +625,8 @@
 
     drawSceneHeading(
       ctx,
-      "Honest Vetting: Catching an Impostor Triple in Epoch RVs",
-      "Case Study 2 (6129796948571405824) shows why astrometry alone never proves a single compact remnant",
+      "Epoch-RV Check: A Likely Inner Triple",
+      "Case Study 2 (6129796948571405824) illustrates why astrometry alone cannot confirm a single remnant",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -698,9 +698,9 @@
       // Callout box inside upper-center clear region
       drawGlassCard(ctx, midX + 36, Math.min(y0, y1) - 18, 355, 84, { r: 10, fill: "rgba(25, 10, 20, 0.94)", accent: COLORS.rose, accentSide: "left", shadow: false });
       ctx.font = `800 19px ${FONT_MONO}`; ctx.fillStyle = COLORS.rose; ctx.textAlign = "left"; ctx.textBaseline = "top";
-      ctx.fillText(`ΔRV = ${rvc.jump_drv_kms} km/s in ${rvc.jump_dt_hr} hr!`, midX + 56, Math.min(y0, y1) - 4);
+      ctx.fillText(`ΔRV = ${rvc.jump_drv_kms} km/s in ${rvc.jump_dt_hr} hr`, midX + 56, Math.min(y0, y1) - 4);
       ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
-      ctx.fillText("3.8σ jump → fast inner binary (triple)!", midX + 56, Math.min(y0, y1) + 28);
+      ctx.fillText("3.8σ jump → likely fast inner triple", midX + 56, Math.min(y0, y1) + 28);
       ctx.restore();
     }
 
@@ -718,8 +718,8 @@
     // Right column: Scientific Lesson & Follow-Up Priority
     drawStatCard(ctx, 1275, 240, 565, 180, {
       value: "53.7 km/s · 1.8 h",
-      label: "Sudden RV jump exposes inner binary",
-      sub: "Matches 1,958 d orbit at ΔBIC = 18 — yet hides a fast triple!",
+      label: "Short-timescale RV jump suggests inner pair",
+      sub: "Fits 1,958 d orbit (ΔBIC = 18), yet likely hides an inner triple",
       color: COLORS.rose,
       p: easeOutCubic(subP(lt, 5.8, 7.2)),
     });
@@ -732,8 +732,8 @@
 
     const pts = [
       { t: "1. Compact Inner Pairs Slip Past Photocentre Cuts", b: "An unresolved pair of two faint white dwarfs (or a tight triple) can have total mass ~1.6 M☉ while emitting almost no extra light.", col: COLORS.amber },
-      { t: "2. Sparse Gaia Epoch RVs", b: "Only a small fraction of the 86 new Tier-1 candidates currently have multi-epoch Gaia RVS curves (5556237944880786816's 11 RVs are also inconclusive).", col: COLORS.cyan },
-      { t: "3. Actionable Target List", b: "All 86 uncatalogued Tier-1 systems are released with full ephemerides as prioritized ground-based RV targets.", col: COLORS.emerald },
+      { t: "2. Sparse Gaia Epoch RVs", b: "Only a small fraction of the 86 uncatalogued Tier-1 candidates have multi-epoch Gaia RVS curves (5556237944880786816's 11 RVs are also inconclusive).", col: COLORS.cyan },
+      { t: "3. Candidate Target List", b: "All 86 uncatalogued Tier-1 systems are released with ephemerides as candidates for ground-based RV vetting.", col: COLORS.emerald },
     ];
     pts.forEach((pt, idx) => {
       const py = 524 + idx * 120;
@@ -754,8 +754,8 @@
 
     drawSceneHeading(
       ctx,
-      "Takeaway: 103 Vetted Dark-Companion Systems in Gaia DR4",
-      "Blindly recovers 12 black holes & 5 neutron stars, releasing 86 new targets for spectroscopic follow-up",
+      "Summary: 103 Tier-1 Candidates & Caveats",
+      "Recovers 12 known black holes & 5 neutron stars; 86 uncatalogued candidates require RV follow-up",
       COLORS.violet,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -769,14 +769,14 @@
     });
     drawStatCard(ctx, 680, 250, 560, 190, {
       value: "12 BHs + 5 NSs",
-      label: "Blind literature benchmark recoveries",
+      label: "Known benchmark recoveries in Tier 1",
       sub: "12 DPAC DR4 black holes + 5 El-Badry+24 neutron stars",
       color: COLORS.amber,
       p: easeOutCubic(subP(lt, 1.1, 2.3)),
     });
     drawStatCard(ctx, 1280, 250, 560, 190, {
-      value: "86 New Targets",
-      label: "Uncatalogued Tier-1 candidates",
+      value: "86 Uncatalogued",
+      label: "Tier-1 candidates awaiting RV follow-up",
       sub: "Median M₂ = 1.67 M☉ (max M₂,₁₆% = 2.04 M☉) · incl. WDJ1039",
       color: COLORS.cyan,
       p: easeOutCubic(subP(lt, 1.6, 2.8)),
@@ -801,7 +801,7 @@
     ctx.save(); ctx.globalAlpha *= pFoot;
     drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.violet, accentSide: "top", r: 16 });
     ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
-    ctx.fillText("Full Paper, 1,170-Candidate Catalog, Epoch RVs & Code", 118, 806);
+    ctx.fillText("Draft Paper, 1,170-Candidate Catalog, Epoch RVs & Code", 118, 806);
     ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.violet;
     ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-dark-companions/", 118, 850);
     ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";

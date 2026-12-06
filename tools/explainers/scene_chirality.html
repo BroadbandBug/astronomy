@@ -28,12 +28,12 @@
   const DURATION = 86.0;
   const ACCENT = COLORS.gold;
   const CHAPTERS = [
-    { t0: 0,  t1: 11, short: "01 Paradox",   label: "The 700 AU Alignment Paradox" },
-    { t0: 11, t1: 27, short: "02 Chirality", label: "Breaking the ±i Mirror Degeneracy" },
-    { t0: 27, t1: 44, short: "03 Beyond 700", label: "Prograde Memory Out to 20,000 AU" },
-    { t0: 44, t1: 61, short: "04 23 M_Jup",  label: "Sharp Transition at 23 M_Jup" },
-    { t0: 61, t1: 75, short: "05 Controls",  label: "Nodal Phase-Mixing & Null Controls" },
-    { t0: 75, t1: 86, short: "06 Verdict",   label: "Verdict & Caveats" },
+    { t0: 0,  t1: 11, short: "01 Question",   label: "The 700 AU Alignment Question" },
+    { t0: 11, t1: 27, short: "02 Chirality",  label: "Measuring Sky-Plane Co-Revolution" },
+    { t0: 27, t1: 44, short: "03 Separation", label: "Co-Revolution vs. Nodal Alignment" },
+    { t0: 44, t1: 61, short: "04 Mass Trend", label: "Apparent Drop Near 23 M_Jup" },
+    { t0: 61, t1: 75, short: "05 Controls",   label: "Nodal CDFs & Null Controls" },
+    { t0: 75, t1: 86, short: "06 Summary",    label: "Summary & Caveats" },
   ];
 
   function currentChapter(t) {
@@ -115,10 +115,10 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("Do Giant Planets Spin", 80, 236);
-    ctx.fillText("With Distant", 80, 308);
+    ctx.fillText("Do Giant Planets", 80, 236);
+    ctx.fillText("Co-Revolve With", 80, 308);
     ctx.fillStyle = COLORS.gold;
-    ctx.fillText("Companion Stars?", 80, 380);
+    ctx.fillText("Wide Companions?", 80, 380);
     ctx.restore();
 
     const p2 = easeOutCubic(subP(lt, 0.95, 2.1));
@@ -126,7 +126,7 @@
     ctx.globalAlpha *= p2;
     drawWrappedText(
       ctx,
-      "Solving the 700 AU alignment paradox across 787 Gaia DR4 wide binaries and 4,197 hierarchical triples — and discovering a sharp dynamical cliff at 23 Jupiter masses.",
+      "An exploratory check of sky-plane orbital co-revolution across 787 Gaia DR4 wide binaries and 4,197 hierarchical triples — comparing separations past 700 AU and companion masses.",
       80, 476, 865,
       { size: 24, color: COLORS.inkSoft, lineHeight: 1.45 }
     );
@@ -141,16 +141,16 @@
     ctx.fillStyle = COLORS.ink;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText("The 700 AU Alignment Paradox", 114, 672);
+    ctx.fillText("Background: The 700 AU Alignment Question", 114, 672);
     drawWrappedText(
       ctx,
-      "Transit surveys saw planet orbits align with wide binary companions inside 700 AU — then vanish completely at wider separations.",
+      "Previous transit surveys saw planet–binary plane alignment inside ~700 AU, with no clear excess at wider separations.",
       114, 712, 868,
       { size: 20, color: COLORS.inkSoft, lineHeight: 1.42 }
     );
     drawWrappedText(
       ctx,
-      "Did alignment really die at 700 AU, or were edge-on transits blind to orbital direction?",
+      "Could orbital co-revolution persist even when sky-plane node angles randomize?",
       114, 782, 868,
       { size: 20, color: COLORS.gold, weight: "700", lineHeight: 1.4 }
     );
@@ -170,8 +170,8 @@
 
     drawSceneHeading(
       ctx,
-      "Breaking the Mirror: How Gaia DR4 Measures Orbital Chirality",
-      "Transits only see edge-on lines; full 3D astrometry tells clockwise from counter-clockwise",
+      "Measuring Sky-Plane Orbital Co-Revolution in Gaia DR4",
+      "Transits constrain projected inclination lines; astrometric orbits also give revolution sense",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.85))
     );
@@ -181,7 +181,7 @@
     ctx.save();
     ctx.globalAlpha *= pLeft;
     drawGlassCard(ctx, 80, 232, 845, 578, { accent: COLORS.rose, accentSide: "top", r: 18 });
-    drawPill(ctx, 114, 260, "OLD VIEW · TRANSITS & RADIAL VELOCITIES", {
+    drawPill(ctx, 114, 260, "PREVIOUS METHOD · TRANSITS & RADIAL VELOCITIES", {
       bg: hexToRgba(COLORS.rose, 0.14), border: hexToRgba(COLORS.rose, 0.45), color: COLORS.rose,
       font: `700 14px ${FONT_MONO}`, h: 30,
     });
@@ -220,7 +220,7 @@
     );
     drawWrappedText(
       ctx,
-      "Once orbital nodes slowly precess and scatter beyond 700 AU, transits see pure randomness and conclude alignment is gone.",
+      "If orbital nodes precess and randomize past 700 AU, projected |ΔPA| approaches a uniform distribution.",
       138, 702, 730,
       { size: 19, color: COLORS.rose, weight: "600", lineHeight: 1.38 }
     );
@@ -231,7 +231,7 @@
     ctx.save();
     ctx.globalAlpha *= pRight;
     drawGlassCard(ctx, 965, 232, 875, 578, { accent: COLORS.teal, accentSide: "top", r: 18 });
-    drawPill(ctx, 1000, 260, "NEW VIEW · GAIA DR4 3D ASTROMETRIC ORBITS", {
+    drawPill(ctx, 1000, 260, "THIS TEST · GAIA DR4 ASTROMETRIC ORBITS", {
       bg: hexToRgba(COLORS.teal, 0.14), border: hexToRgba(COLORS.teal, 0.45), color: COLORS.teal,
       font: `700 14px ${FONT_MONO}`, h: 30,
     });
@@ -281,11 +281,11 @@
       { b: "sign(cos ", color: COLORS.gold }, { i: "i", color: COLORS.gold }, { sub: "in", color: COLORS.gold }, { b: ")", color: COLORS.gold },
     ], 1024, 666, { size: 19, color: COLORS.ink });
     drawRichLine(ctx, [
-      "Invariant across all orbital phases & eccentricities! Over isotropic views:  ",
+      "Phase- and eccentricity-invariant sign test; for isotropic views:  ",
       { b: "f", color: COLORS.teal }, { sub: "+", color: COLORS.teal }, { b: " = 1 − ⟨ψ⟩ / 180°", color: COLORS.teal },
     ], 1024, 710, { size: 18.5, color: COLORS.inkSoft });
     drawRichLine(ctx, [
-      { b: "Ground-truth verified: ", color: COLORS.emerald },
+      { b: "Sign-convention check: ", color: COLORS.emerald },
       "394 / 395 (", { b: "99.75%", color: COLORS.emerald }, ") on Keplerian visual orbits (resolved_pair_orbit).",
     ], 1024, 750, { size: 18.5, color: COLORS.ink });
     ctx.restore();
@@ -321,8 +321,8 @@
 
     drawSceneHeading(
       ctx,
-      "Paradox Solved: Prograde Co-Revolution Survives Past 700 AU",
-      "Nodes twist and randomize beyond 700 AU, yet cold giant planets (< 23 M_Jup) keep spinning prograde",
+      "Co-Revolution Persists Past 700 AU While Nodes Mix",
+      "Nodal offsets |ΔPA| appear uniform past 700 AU, while < 23 M_Jup pairs still favor prograde revolution",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -345,7 +345,7 @@
       yTicks: [50, 70, 90].map((v) => ({ v, label: `${v}%` })),
       xMap,
       yMap: yTopMap,
-      title: "Top: Sky-Plane Co-Revolution f₊ Stays High Beyond 700 AU",
+      title: "Top: Prograde Co-Revolution f₊ Across Wide-Binary Separation",
       yLabelParts: ["Prograde ", { i: "f" }, { sub: "+" }, " (%)"],
       cardPad: { l: 95, r: 28, t: 44, b: 18 },
     });
@@ -411,7 +411,7 @@
       yTicks: [15, 30, 45, 60].map((v) => ({ v, label: `${v}°` })),
       xMap,
       yMap: yBotMap,
-      title: "Bottom: Sky-Plane Node Offset |ΔPA| Jumps to Random (45°) at 700 AU",
+      title: "Bottom: Sky-Plane Node Offset |ΔPA| vs. Separation",
       xLabelParts: ["Projected Wide-Binary Separation  ", { i: "s" }, " (AU)"],
       yLabelParts: ["Med. |ΔPA| (°)"],
       cardPad: { l: 95, r: 28, t: 44, b: 68 },
@@ -477,7 +477,7 @@
     ctx.globalAlpha *= pGeo;
     drawGlassCard(ctx, 1265, 232, 575, 696, { accent: COLORS.gold, accentSide: "top", r: 18 });
     ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("What Happened Physically?", 1298, 260);
+    ctx.fillText("Possible Physical Interpretation", 1298, 260);
 
     // Sub-card 1: Inside 700 AU
     drawGlassCard(ctx, 1296, 310, 513, 250, { r: 14, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.cyan, accentSide: "left", shadow: false });
@@ -485,7 +485,7 @@
     ctx.fillText("Inside 700 AU: Disk Torquing", 1322, 330);
     drawWrappedText(
       ctx,
-      "Close companions torque the protoplanetary disk directly, locking both the orbital plane (|ΔPA| = 27.1°) AND prograde spin (75.0%).",
+      "Closer companions may torque the disk directly, consistent with aligned nodes (|ΔPA| = 27.1°) and prograde revolution (75.0%).",
       1322, 362, 462,
       { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.4 }
     );
@@ -502,18 +502,18 @@
     // Sub-card 2: 700 - 20,000 AU
     drawGlassCard(ctx, 1296, 586, 513, 314, { r: 14, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.teal, accentSide: "left", shadow: false });
     ctx.font = `700 19px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal;
-    ctx.fillText("700 – 20,000 AU: Primordial Spin Memory", 1322, 606);
+    ctx.fillText("700 – 20,000 AU: Moderate Tilts + Precession", 1322, 606);
     drawWrappedText(
       ctx,
-      "At huge distances, moderate warps & precession twist the orbital nodes around the sky (|ΔPA| = 46.0°), erasing transit alignment.",
+      "At wider separations, nodal precession can randomize |ΔPA| (46.0°), erasing projected plane alignment.",
       1322, 638, 462,
       { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.38 }
     );
     drawWrappedText(
       ctx,
-      "Yet the planet STILL revolves prograde (71.4%) — remembering the parent molecular cloud's rotation!",
-      1322, 722, 462,
-      { size: 17.5, color: COLORS.ink, weight: "600", lineHeight: 1.38 }
+      "Yet prograde co-revolution remains at 71.4% (45/63; 66.7% unfiltered), consistent with moderate tilts around a shared spin sense.",
+      1322, 718, 462,
+      { size: 17.5, color: COLORS.ink, weight: "600", lineHeight: 1.35 }
     );
     // Mini twisted-node same-sense ellipses
     const ax2 = 1552, ay2 = 838;
@@ -540,8 +540,8 @@
 
     drawSceneHeading(
       ctx,
-      "A Sharp Dynamical Cliff at 23 Jupiter Masses",
-      "Prograde co-revolution collapses to randomness in brown dwarfs — then recovers in stars",
+      "Apparent Drop in Co-Revolution Above 23 M_Jup",
+      "Prograde excess is strongest for < 23 M_Jup, near-isotropic in 23–80 M_Jup, and modest in stellar triples",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -585,7 +585,7 @@
     ctx.beginPath(); ctx.moveTo(x23, rect.y); ctx.lineTo(x23, rect.y + rect.h); ctx.stroke();
     ctx.setLineDash([]);
     ctx.font = `700 16px ${FONT_MONO}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left";
-    ctx.fillText("23 M_Jup transition", x23 + 12, rect.y + 24);
+    ctx.fillText("23 M_Jup boundary", x23 + 12, rect.y + 24);
 
     // Plot each regime (quality-cut circle, unblended square, unfiltered triangle)
     groups.forEach((g, i) => {
@@ -663,15 +663,15 @@
     ctx.globalAlpha *= pForm;
     drawGlassCard(ctx, 1265, 452, 575, 452, { accent: COLORS.teal, accentSide: "top", r: 18 });
     ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Two Distinct Formation Pathways", 1298, 480);
+    ctx.fillText("Possible Formation Interpretation", 1298, 480);
 
     // Pathway 1
     drawGlassCard(ctx, 1296, 524, 513, 162, { r: 12, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.cyan, accentSide: "left", shadow: false });
     ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan;
-    ctx.fillText("< 23 M_Jup: Core Accretion in a Disk", 1322, 542);
+    ctx.fillText("< 23 M_Jup: Consistent With Disk Formation", 1322, 542);
     drawWrappedText(
       ctx,
-      "Planets form inside a rotating circumstellar disk that inherits the parent core's spin (ensemble ⟨ψ⟩ = 58° ± 7°). Cool K/M hosts reach 93.1% (27/29)!",
+      "Consistent with disk formation inheriting core spin (unfiltered ⟨ψ⟩ = 58° ± 7°). Driven mainly by < 13 M_Jup hosts inside 2,000 AU.",
       1322, 574, 462,
       { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.4 }
     );
@@ -679,10 +679,10 @@
     // Pathway 2
     drawGlassCard(ctx, 1296, 706, 513, 172, { r: 12, fill: "rgba(15, 25, 46, 0.85)", accent: COLORS.rose, accentSide: "left", shadow: false });
     ctx.font = `700 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose;
-    ctx.fillText("23–80 M_Jup: Turbulent Fragmentation", 1322, 724);
+    ctx.fillText("23–80 M_Jup: Near-Isotropic Distribution", 1322, 724);
     drawWrappedText(
       ctx,
-      "Brown dwarfs form more like chaotic mini-stars or suffer octupole Lidov–Kozai flips, scrambling their spin directions to isotropy (⟨ψ⟩ = 85° ± 6°).",
+      "Consistent with more turbulent fragmentation or dynamical scattering (e.g., Lidov–Kozai), yielding near-isotropic spins (⟨ψ⟩ = 85° ± 6°).",
       1322, 756, 462,
       { size: 17.5, color: COLORS.inkSoft, lineHeight: 1.4 }
     );
@@ -703,8 +703,8 @@
 
     drawSceneHeading(
       ctx,
-      "Ironclad Calibration, Nodal CDFs & Null Controls",
-      "Real empirical |ΔPA| distributions and ground-truth sign verification",
+      "Sign Calibration, Nodal CDFs & Null Controls",
+      "Empirical |ΔPA| distributions, visual-orbit sign checks, and unbound field controls",
       ACCENT,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
@@ -777,7 +777,7 @@
     // RIGHT CHART: Forest / Validation Control Ladder (x=1010..1840)
     drawGlassCard(ctx, 985, 241, 855, 654, { accent: COLORS.teal, accentSide: "top", r: 18 });
     ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText("Ground-Truth Calibration & Null Control Ladder", 1020, 268);
+    ctx.fillText("Sign-Convention Check & Null Control Ladder", 1020, 268);
 
     const fRect = { x: 1320, y: 324, w: 482, h: 492 };
     const xMapF = (pct) => fRect.x + ((pct - 38) / (104 - 38)) * fRect.w;
@@ -852,30 +852,30 @@
 
     drawSceneHeading(
       ctx,
-      "Takeaway: Primordial Spin Memory & the 23 M_Jup Cliff",
-      "Breaking the ±i mirror degeneracy uncovers prograde co-revolution out to 20,000 AU",
+      "Summary: Co-Revolution Signal & Caveats",
+      "Exploratory Gaia DR4 sample shows prograde excess for < 23 M_Jup companions, with key subgroup limits",
       COLORS.gold,
       easeOutCubic(subP(lt, 0.0, 0.8))
     );
 
     drawStatCard(ctx, 80, 250, 560, 190, {
       value: "72.7% / 68.0%",
-      label: "Cold giant planets co-revolve prograde",
+      label: "< 23 M_Jup prograde fraction",
       sub: "72/99 cut (p = 6.9×10⁻⁶) · 100/147 unfilt. (⟨ψ⟩ = 58° ± 7°)",
       color: COLORS.teal,
       p: easeOutCubic(subP(lt, 0.6, 1.8)),
     });
     drawStatCard(ctx, 680, 250, 560, 190, {
       value: "71.4% > 700 AU",
-      label: "Chirality survives nodal phase-mixing",
-      sub: "|ΔPA| jumps 27.1° → 46.0°, yet 45/63 stay prograde",
+      label: "Prograde excess past 700 AU",
+      sub: "|ΔPA| shifts 27.1° → 46.0°; 45/63 cut (66.7% unfiltered)",
       color: COLORS.gold,
       p: easeOutCubic(subP(lt, 1.1, 2.3)),
     });
     drawStatCard(ctx, 1280, 250, 560, 190, {
       value: "52.9% in BDs",
-      label: "Sharp drop across 23 M_Jup boundary",
-      sub: "23–80 M_Jup isotropic (Fisher p = 0.0045 · logit p = 0.0034)",
+      label: "Near-isotropic in 23–80 M_Jup",
+      sub: "23–80 M_Jup unfiltered (Fisher p = 0.0045 · logit p = 0.0034)",
       color: COLORS.rose,
       p: easeOutCubic(subP(lt, 1.6, 2.8)),
     });
@@ -902,7 +902,7 @@
     ctx.globalAlpha *= pFoot;
     drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.gold, accentSide: "top", r: 16 });
     ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
-    ctx.fillText("Full Paper, 787 Wide-Binary & 4,197 Triple Catalogs + Code", 118, 806);
+    ctx.fillText("Draft Paper, 787 Wide-Binary & 4,197 Triple Catalogs + Code", 118, 806);
     ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.gold;
     ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-wide-binary-planet-chirality/", 118, 850);
     ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
