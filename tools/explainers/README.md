@@ -16,7 +16,7 @@ Render all five explainer videos and poster thumbnails:
 python tools/explainers/render_explainers.py --all
 ```
 
-Render a single project (`spin_orbit`, `gravity`, `chirality`, `euclid_agn`, or `dark_companions`):
+Render a single project (`gravity`, `spin_orbit`, `chirality`, `euclid_agn`, or `dark_companions`):
 
 ```bash
 python tools/explainers/render_explainers.py --project gravity

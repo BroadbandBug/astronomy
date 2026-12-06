@@ -36,19 +36,19 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ENGINE_DIR = Path(__file__).resolve().parent
 
 PROJECTS = {
-    "spin_orbit": {
-        "dir": REPO_ROOT / "gaia-dr4-spin-orbit-tomography",
-        "html": ENGINE_DIR / "scene_spin_orbit.html",
-        "duration": 86.0,
-        "poster_time": 4.2,
-        "keyframes": [4.5, 19.0, 36.5, 53.0, 68.5, 81.5],
-    },
     "gravity": {
         "dir": REPO_ROOT / "gaia-dr4-wide-binary-gravity",
         "html": ENGINE_DIR / "scene_gravity.html",
         "duration": 86.0,
         "poster_time": 4.2,
         "keyframes": [4.5, 19.0, 36.0, 53.0, 68.5, 81.5],
+    },
+    "spin_orbit": {
+        "dir": REPO_ROOT / "gaia-dr4-spin-orbit-tomography",
+        "html": ENGINE_DIR / "scene_spin_orbit.html",
+        "duration": 86.0,
+        "poster_time": 4.2,
+        "keyframes": [4.5, 19.0, 36.5, 53.0, 68.5, 81.5],
     },
     "chirality": {
         "dir": REPO_ROOT / "gaia-dr4-wide-binary-planet-chirality",
@@ -571,8 +571,8 @@ def prepare_spin_orbit_data() -> dict:
 
 
 DATA_BUILDERS = {
-    "spin_orbit": prepare_spin_orbit_data,
     "gravity": prepare_gravity_data,
+    "spin_orbit": prepare_spin_orbit_data,
     "chirality": prepare_chirality_data,
     "euclid_agn": prepare_euclid_agn_data,
     "dark_companions": prepare_dark_companions_data,
