@@ -34,15 +34,15 @@ From a complete, truncation-free *Euclid* DR1 Deep + Wide census of **24,095** [
 
 ## Explainer Video
 
-[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
 
-*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project euclid_agn`.*
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project euclid_agn`.*
 
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — 3-page RNAAS-formatted exploratory note
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure
-- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:26) and README preview frame
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/euclid_dr1_baseline_summary.json`](./data/euclid_dr1_baseline_summary.json) — census counts, percentiles, and exact test *p*-values
 - [`data/euclid_dr1_baseline_sample.csv`](./data/euclid_dr1_baseline_sample.csv) — 15,257-galaxy matched baseline (contains 8,106 S/N(Paβ) ≥ 8 subset)
 - [`data/euclid_dr1_vetted_101_multiwave.csv`](./data/euclid_dr1_vetted_101_multiwave.csv) — 59 outliers + 30 random controls + 12 Type 1 QSOs

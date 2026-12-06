@@ -2,7 +2,8 @@
 
 **Author:** BroadbandBug  
 **Paper:** [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) ([TeX source](./paper/rnaas_note.tex))  
-**Main Figure:** [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) ([PDF](./figures/rnaas_figure1.pdf))
+**Main Figure:** [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) ([PDF](./figures/rnaas_figure1.pdf))  
+**Explainer Video:** [`video/explainer.mp4`](./video/explainer.mp4) (76 s, 1080p silent H.264) · [`video/poster.png`](./video/poster.png)
 
 ## Overview
 
@@ -34,6 +35,7 @@ Across the **middle and outer main belt (*a* ≥ 2.5 AU)**, Saturn's nodal eigen
 - [`scripts/02_analyze_and_make_figure.py`](./scripts/02_analyze_and_make_figure.py) — Runs the Laplace–Lagrange secular model, exact 2 × 2 covariance harmonic/chiral tests, fixed-(*P*, *H<sub>G</sub>*) scaling, *Q*-vs-*X* ablation, DR4 systematics audit, corrected D23/Non-Gaia replications, saves [`data/summary_stats.json`](./data/summary_stats.json), and generates [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) and [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png).
 - [`data/`](./data/) — Compressed tables (`gaia_dr4_mainbelt_spins.csv.gz`, `gaia_dr4_flags8_spins.csv.gz`, `external_spin_crossval.csv.gz`) and `summary_stats.json`.
 - [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) / [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) — Revised 4-page RNAAS-style LaTeX manuscript and compiled PDF.
+- [`video/explainer.mp4`](./video/explainer.mp4) / [`video/poster.png`](./video/poster.png) — 76 s, 1080p silent H.264 explainer video and README poster thumbnail.
 
 ## Reproducibility
 

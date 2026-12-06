@@ -41,10 +41,17 @@ Analyzing all **1,065** astrometric two-orbit hierarchical multiple systems (`Or
 - **Unresolved Node Ambiguity & Lead Golden Targets:** Pure astrometry retains a 180° ascending-node ambiguity per orbit requiring spectroscopic radial-velocity follow-up. Removing dynamically marginal `4566717337182183936` (*R*<sub>MA01</sub> = 0.72) from prose leads, secure high-SNR librators include *Gaia* DR4 `4588757975473548800` (*ω*<sub>mut,0/1</sub> = 256°/94°, SNR<sub>in</sub> = 85.4, ΔBIC<sub>*K*1</sub> = 280, *R*<sub>MA01</sub> = 1.39) and `6532985006309102976` (271°/255°, SNR<sub>in</sub> = 48.8, ΔBIC<sub>*K*1</sub> = 208, *R*<sub>MA01</sub> = 1.97).
 - **Retracted & Remediated Items:** Replaced variable-*N* permutation *Z*-scores with fixed-*N*/*ω*<sub>in</sub> nulls; excluded 95 *e*<sub>in</sub> = 0 boundary hits and `1e10`/`5.73e11` sentinels from OLS and matching; added *e*<sub>out</sub> negative controls; retracted `mh_gspphot` metallicity correlation in favor of null `mh_gspspec`; reported full un-cherry-picked *ε*<sub>GR</sub> ≥ 0.10; and updated Figure 1 to branch-averaged histograms and full 0°–90° folded inclinations.
 
+## Explainer Video
+
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project triple_zlk`.*
+
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — RNAAS-formatted Research Note draft (`1` float, `149`-word abstract, `1,457` total words)
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure (branch-averaged *ω*<sub>mut</sub> histogram, folded Φ<sub>fold</sub> eccentricity step and phase transition, quality amplification vs. controls & non-TP ODE benchmarks)
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/gaia_dr4_triple_3d_orbits.csv.gz`](./data/gaia_dr4_triple_3d_orbits.csv.gz) — Complete catalog of all 1,065 *Gaia* DR4 3D two-orbit multiples with validation criteria, stellar parameters, mutual-plane coordinates under both node branches, and *ε*<sub>GR</sub>
 - [`data/golden_zlk_librators.csv.gz`](./data/golden_zlk_librators.csv.gz) — 20 clean (*e*<sub>in</sub> > 0, `w_err_in < 1000°`, `strict_sample`, ΔBIC<sub>*K*1</sub> ≥ 100) unambiguously ZLK-librating triples with `snr_in`, `D_exact`, `hill_ratio`, and `ma01_ratio` for RV follow-up
 - [`data/summary_stats.json`](./data/summary_stats.json) — Machine-readable record of all statistics, OLS/matching controls, metallicity audit, 5,000-perm nulls, `D_exact`/`D_eff`, robustness splits, and non-TP ODE benchmarks

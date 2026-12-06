@@ -39,37 +39,72 @@ PROJECTS = {
     "gravity": {
         "dir": REPO_ROOT / "gaia-dr4-wide-binary-gravity",
         "html": ENGINE_DIR / "scene_gravity.html",
-        "duration": 97.0,
-        "poster_time": 4.2,
-        "keyframes": [4.5, 19.0, 31.0, 48.5, 65.5, 80.5, 92.5],
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
+    },
+    "desi_fluxcalib": {
+        "dir": REPO_ROOT / "desi-dr1-fluxcalib-halpha-dipole",
+        "html": ENGINE_DIR / "scene_desi_fluxcalib.html",
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
+    },
+    "slivan_resonance": {
+        "dir": REPO_ROOT / "gaia-dr4-asteroid-slivan-resonance",
+        "html": ENGINE_DIR / "scene_slivan_resonance.html",
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
     },
     "spin_orbit": {
         "dir": REPO_ROOT / "gaia-dr4-spin-orbit-tomography",
         "html": ENGINE_DIR / "scene_spin_orbit.html",
-        "duration": 86.0,
-        "poster_time": 4.2,
-        "keyframes": [4.5, 19.0, 36.5, 53.0, 68.5, 81.5],
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
     },
     "chirality": {
         "dir": REPO_ROOT / "gaia-dr4-wide-binary-planet-chirality",
         "html": ENGINE_DIR / "scene_chirality.html",
-        "duration": 86.0,
-        "poster_time": 4.2,
-        "keyframes": [4.5, 20.0, 36.5, 53.5, 68.5, 81.5],
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
     },
     "euclid_agn": {
         "dir": REPO_ROOT / "euclid-dr1-nir-obscured-agn",
         "html": ENGINE_DIR / "scene_euclid_agn.html",
-        "duration": 86.0,
-        "poster_time": 4.2,
-        "keyframes": [4.5, 19.5, 36.5, 53.0, 68.5, 81.5],
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
     },
     "dark_companions": {
         "dir": REPO_ROOT / "gaia-dr4-dark-companions",
         "html": ENGINE_DIR / "scene_dark_companions.html",
-        "duration": 86.0,
-        "poster_time": 4.2,
-        "keyframes": [4.5, 19.5, 36.5, 52.5, 67.5, 81.5],
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
+    },
+    "triple_zlk": {
+        "dir": REPO_ROOT / "gaia-dr4-triple-zlk-libration",
+        "html": ENGINE_DIR / "scene_triple_zlk.html",
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
+    },
+    "red_giant_lsp": {
+        "dir": REPO_ROOT / "gaia-dr4-red-giant-lsp-origin",
+        "html": ENGINE_DIR / "scene_red_giant_lsp.html",
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
+    },
+    "red_giant_tidal_wall": {
+        "dir": REPO_ROOT / "gaia-dr4-red-giant-tidal-wall",
+        "html": ENGINE_DIR / "scene_red_giant_tidal_wall.html",
+        "duration": 76.0,
+        "poster_time": 4.0,
+        "keyframes": [4.0, 17.5, 31.5, 45.0, 58.0, 71.0],
     },
 }
 
@@ -570,12 +605,805 @@ def prepare_spin_orbit_data() -> dict:
     }
 
 
+def prepare_slivan_resonance_data() -> dict:
+    from scipy.optimize import curve_fit
+
+    pdir = PROJECTS["slivan_resonance"]["dir"] / "data"
+    stats = json.loads((pdir / "summary_stats.json").read_text(encoding="utf-8"))
+    g4 = pd.read_csv(pdir / "gaia_dr4_mainbelt_spins.csv.gz")
+    ext = pd.read_csv(pdir / "external_spin_crossval.csv.gz")
+
+    lam_c2_deg = float(stats["theory_laplace_lagrange_s6"]["lambda_C2_deg"])
+    lam_c2 = math.radians(lam_c2_deg)
+
+    g4["sin_i_ecl"] = np.sin(np.deg2rad(g4["i_ecl"]))
+    g4["sin_beta"] = np.sin(np.deg2rad(g4["pole_lat"]))
+    g4["Q"] = g4["abs_P"] * (g4["a_osc"] ** (-3.0)) * ((1.0 - g4["e_osc"] ** 2) ** (-1.5))
+    g4["X"] = g4["Q"] * g4["sin_beta"]
+
+    # Exact 16 major AstDyS/Nesvorny family bounding boxes from 02_analyze_and_make_figure.py
+    major_boxes = [
+        (2.15, 2.34, 0.04, 0.14, 0.08, 0.22),
+        (2.25, 2.49, 0.09, 0.15, 0.06, 0.15),
+        (2.28, 2.49, 0.01, 0.08, 0.10, 0.23),
+        (2.33, 2.48, 0.00, 0.05, 0.12, 0.20),
+        (2.52, 2.75, 0.18, 0.26, 0.10, 0.20),
+        (2.50, 2.68, 0.23, 0.29, 0.05, 0.15),
+        (2.60, 2.72, 0.18, 0.23, 0.13, 0.22),
+        (2.70, 2.82, 0.14, 0.19, 0.10, 0.17),
+        (2.74, 2.82, 0.12, 0.16, 0.17, 0.24),
+        (2.82, 2.96, 0.01, 0.07, 0.01, 0.11),
+        (2.95, 3.09, 0.14, 0.21, 0.03, 0.13),
+        (3.05, 3.25, 0.00, 0.06, 0.09, 0.23),
+        (3.06, 3.25, 0.06, 0.12, 0.08, 0.19),
+        (3.14, 3.20, 0.14, 0.18, 0.04, 0.10),
+        (1.80, 2.02, 0.30, 0.45, 0.00, 0.15),
+        (2.25, 2.45, 0.34, 0.46, 0.15, 0.35),
+    ]
+    in_fam = np.zeros(len(g4), dtype=bool)
+    for a0, a1, si0, si1, e0, e1 in major_boxes:
+        in_fam |= (
+            (g4["a_osc"] >= a0) & (g4["a_osc"] <= a1)
+            & (g4["sin_i_ecl"] >= si0) & (g4["sin_i_ecl"] <= si1)
+            & (g4["e_osc"] >= e0) & (g4["e_osc"] <= e1)
+        )
+    g4["is_bg_box"] = (~in_fam) & (g4["fam"] == -1)
+
+    pro = g4[g4["prograde"] == 1]
+    ret = g4[g4["prograde"] == 0]
+    g4_mo = g4[g4["a_osc"] >= 2.5].copy()
+    pro_mo = g4_mo[g4_mo["prograde"] == 1]
+    ret_mo = g4_mo[g4_mo["prograde"] == 0]
+
+    # 1. Obliquity |beta| step histogram (flags=0, 18 bins, 0..90 deg)
+    b_edges = np.linspace(0.0, 90.0, 19)
+    h_pro, _ = np.histogram(pro["pole_lat"], bins=b_edges, density=True)
+    h_ret, _ = np.histogram(ret["pole_lat"], bins=b_edges, density=True)
+    beta_hist = {
+        "edges": [round(float(x), 1) for x in b_edges],
+        "pro_pct_deg": [round(float(y * 100.0), 4) for y in h_pro],
+        "ret_pct_deg": [round(float(y * 100.0), 4) for y in h_ret],
+    }
+
+    # 2. Fixed-(P in [6,12]h, H_G in [13.5,15.0]) controlled radial Keplerian trend
+    ph_all = g4[(g4["abs_P"] >= 6.0) & (g4["abs_P"] <= 12.0) & (g4["H"] >= 13.5) & (g4["H"] <= 15.0)]
+    ph_p, ph_r = ph_all[ph_all["prograde"] == 1], ph_all[ph_all["prograde"] == 0]
+    a_edges = np.array([2.10, 2.35, 2.50, 2.68, 2.825, 2.958, 3.12, 3.30])
+    rad_ph_rows = []
+    for i in range(len(a_edges) - 1):
+        gp = ph_p[(ph_p["a_osc"] >= a_edges[i]) & (ph_p["a_osc"] < a_edges[i + 1])]
+        gr = ph_r[(ph_r["a_osc"] >= a_edges[i]) & (ph_r["a_osc"] < a_edges[i + 1])]
+        if len(gp) >= 20 and len(gr) >= 20:
+            rad_ph_rows.append({
+                "a_mid": round(float(0.5 * (a_edges[i] + a_edges[i + 1])), 4),
+                "pro_med": round(float(gp["pole_lat"].median()), 2),
+                "pro_se": round(float(1.253 * gp["pole_lat"].std() / np.sqrt(len(gp))), 2),
+                "ret_med": round(float(gr["pole_lat"].median()), 2),
+                "ret_se": round(float(1.253 * gr["pole_lat"].std() / np.sqrt(len(gr))), 2),
+            })
+
+    # 3. Middle/Outer (a >= 2.5 AU) Q resonance spectrum + log-Gaussian fit + DR3 both-pole H2
+    log_edges = np.linspace(np.log10(0.08), np.log10(3.50), 22)
+    q_edges = 10.0 ** log_edges
+    dr4_q_mo = []
+    for i in range(len(q_edges) - 1):
+        gp = pro_mo[(pro_mo["Q"] >= q_edges[i]) & (pro_mo["Q"] < q_edges[i + 1])]
+        gr = ret_mo[(ret_mo["Q"] >= q_edges[i]) & (ret_mo["Q"] < q_edges[i + 1])]
+        if len(gp) >= 30 and len(gr) >= 30:
+            qm = float(np.sqrt(q_edges[i] * q_edges[i + 1]))
+            c2p = np.cos(2.0 * (np.deg2rad(gp["pole_long"]) - lam_c2))
+            c2r = np.cos(2.0 * (np.deg2rad(gr["pole_long"]) - lam_c2))
+            c1p = np.cos(np.deg2rad(gp["pole_long"]) - lam_c2)
+            c1r = np.cos(np.deg2rad(gr["pole_long"]) - lam_c2)
+            dr4_q_mo.append({
+                "q": round(qm, 5),
+                "dC2": round(float(c2p.mean() - c2r.mean()), 4),
+                "se2": round(float(np.sqrt(c2p.var(ddof=1) / len(gp) + c2r.var(ddof=1) / len(gr))), 4),
+                "dC1": round(float(c1p.mean() - c1r.mean()), 4),
+                "se1": round(float(np.sqrt(c1p.var(ddof=1) / len(gp) + c1r.var(ddof=1) / len(gr))), 4),
+            })
+
+    def gauss_log(logx, amp, mu, sig, c0):
+        return c0 + amp * np.exp(-0.5 * ((logx - mu) / sig) ** 2)
+
+    lq_arr = np.log10([r["q"] for r in dr4_q_mo])
+    y2_arr = np.array([r["dC2"] for r in dr4_q_mo])
+    se2_arr = np.array([r["se2"] for r in dr4_q_mo])
+    popt_q, _ = curve_fit(
+        gauss_log, lq_arr, y2_arr,
+        p0=[0.20, np.log10(0.43), 0.14, 0.0],
+        sigma=se2_arr, absolute_sigma=True,
+    )
+    lq_grid = np.linspace(np.log10(0.08), np.log10(3.50), 140)
+    fit_curve_q = [
+        [round(float(10.0 ** lv), 5), round(float(gauss_log(lv, *popt_q)), 4)]
+        for lv in lq_grid
+    ]
+
+    # Corrected DR3 convex unbiased both-pole H2 spectrum vs Q (a >= 2.5 AU)
+    d23 = ext[ext["catalog"] == "DR3_convex_D23"].copy()
+    d23["pro"] = (d23["beta1"] > 0).astype(int)
+    d23["Q"] = d23["P"] * (d23["a_osc"] ** -3) * ((1.0 - d23["e_osc"] ** 2) ** -1.5)
+    d23_mo = d23[d23["a_osc"] >= 2.5].copy()
+    d23_edges = np.array([0.08, 0.16, 0.24, 0.34, 0.45, 0.58, 0.78, 1.15, 2.20, 3.50])
+    dr3_q_mo = []
+    for i in range(len(d23_edges) - 1):
+        sub_b = d23_mo[(d23_mo["Q"] >= d23_edges[i]) & (d23_mo["Q"] < d23_edges[i + 1])]
+        is_p = sub_b["pro"].to_numpy() == 1
+        if is_p.sum() >= 25 and (~is_p).sum() >= 25:
+            l1 = np.deg2rad(sub_b["lambda1"].to_numpy()) * 2.0
+            has2 = np.isfinite(sub_b["lambda2"].to_numpy())
+            l2 = np.deg2rad(np.where(has2, sub_b["lambda2"].to_numpy(), 0.0)) * 2.0
+            c = np.where(has2, 0.5 * (np.cos(l1) + np.cos(l2)), np.cos(l1))
+            s = np.where(has2, 0.5 * (np.sin(l1) + np.sin(l2)), np.sin(l1))
+            cp, sp_v = c[is_p], s[is_p]
+            cr, sr_v = c[~is_p], s[~is_p]
+            dc, ds = float(cp.mean() - cr.mean()), float(sp_v.mean() - sr_v.mean())
+            S = np.cov(cp, sp_v, ddof=1) / len(cp) + np.cov(cr, sr_v, ddof=1) / len(cr)
+            ct, st = math.cos(2.0 * lam_c2), math.sin(2.0 * lam_c2)
+            proj = dc * ct + ds * st
+            se = math.sqrt(max(ct * ct * S[0, 0] + st * st * S[1, 1] + 2.0 * ct * st * S[0, 1], 0.0))
+            dr3_q_mo.append({
+                "q": round(float(np.sqrt(d23_edges[i] * d23_edges[i + 1])), 5),
+                "dC2": round(float(proj), 4),
+                "se2": round(float(se), 4),
+            })
+
+    # 4. Middle/Outer (a >= 2.5 AU) ecliptic longitude 30-deg histograms
+    s6_mid_mo = g4_mo[
+        (g4_mo["X"] >= 0.20) & (g4_mo["X"] <= 0.55)
+        & (g4_mo["pole_lat"] >= 20.0) & (g4_mo["pole_lat"] <= 65.0)
+    ]
+    s6_bg_mo = s6_mid_mo[s6_mid_mo["is_bg_box"]]
+    out_s6_mo = g4_mo[g4_mo["X"] > 0.75]
+    lam_edges = np.linspace(0.0, 360.0, 13)
+    lam_mids = [round(float(m), 1) for m in 0.5 * (lam_edges[:-1] + lam_edges[1:])]
+
+    def pct_hist(vals: np.ndarray) -> dict:
+        h, _ = np.histogram(vals, bins=lam_edges)
+        n = len(vals)
+        p = h / n * 100.0
+        se = np.sqrt(h * (1.0 - h / n)) / n * 100.0
+        return {
+            "n": int(n),
+            "pct": [round(float(v), 3) for v in p],
+            "se": [round(float(v), 3) for v in se],
+        }
+
+    lambda_hist_mo = {
+        "mids": lam_mids,
+        "pro_s6": pct_hist(s6_mid_mo[s6_mid_mo["prograde"] == 1]["pole_long"].to_numpy()),
+        "bg_s6": pct_hist(s6_bg_mo[s6_bg_mo["prograde"] == 1]["pole_long"].to_numpy()),
+        "ret_s6": pct_hist(s6_mid_mo[s6_mid_mo["prograde"] == 0]["pole_long"].to_numpy()),
+        "out_s6": pct_hist(out_s6_mo[out_s6_mo["prograde"] == 1]["pole_long"].to_numpy()),
+    }
+
+    return {
+        "stats": stats,
+        "beta_hist": beta_hist,
+        "radial_ph_bins": rad_ph_rows,
+        "q_spectrum": {
+            "dr4_mo": dr4_q_mo,
+            "dr3_mo": dr3_q_mo,
+            "fit_curve": fit_curve_q,
+            "ablation": stats["resonance_line_Q_vs_X"]["sin_beta_ablation_20bin"],
+        },
+        "lambda_hist_mo": lambda_hist_mo,
+        "inc_mo_bins": stats["inclination_mirror_breaking_mid_outer_ecl"],
+        "yorp_mo_bins": stats["yorp_size_window"]["middle_outer_a_ge_2.5"],
+        "yorp_in_bins": stats["yorp_size_window"]["inner_lt_2.5"],
+    }
+
+
+def prepare_desi_fluxcalib_data() -> dict:
+    from scipy import stats as sp_stats
+    from scipy.optimize import minimize_scalar
+
+    pdir = PROJECTS["desi_fluxcalib"]["dir"] / "data"
+    summary = json.loads((pdir / "summary_stats.json").read_text(encoding="utf-8"))
+    fc48 = pd.read_csv(pdir / "fluxcalib_sky_audit_48petals.csv")
+    df12 = pd.read_csv(pdir / "cframe_12petal_stdstar_and_wd_audit.csv")
+    exgal = pd.read_csv(pdir / "exgal_stack_profiles.csv")
+    wdrv = pd.read_csv(pdir / "desi_wd_rv_dipole_sample.csv.gz")
+    wdms = pd.read_csv(pdir / "desi_wd_x_gaiadr4_wdms.csv")
+    kin = pd.read_csv(pdir / "desi_kinematics_vgr_audit.csv.gz")
+
+    c_kms = 299792.458
+    w_ha, w_hb, w_hg, w_hd, w_he = 6564.614, 4862.683, 4341.684, 4102.892, 3971.202
+
+    # 1. 48-petal FLUXCALIB scatter + dipole fit ribbon
+    fc_dip = summary["fluxcalib_48petals"]["dipole"]
+    nv_line = np.linspace(-0.88, 0.88, 60)
+    y_line = fc_dip["c0"] + fc_dip["dV"] * nv_line
+    y_se = np.sqrt(
+        np.maximum(
+            0.0,
+            fc_dip["se_c0"] ** 2
+            + (fc_dip["se_dV"] * nv_line) ** 2
+            + 2.0 * fc_dip["cov_c0_dV"] * nv_line,
+        )
+    )
+    petals48 = [
+        {
+            "nv": round(float(r["nV"]), 4),
+            "vc": round(float(r["v_cent"]), 2),
+            "vs": round(float(r["v_std_med"]), 2),
+            "prog": str(r["PROGRAM"]),
+            "dip": round(float(r["dip_pct"]), 2),
+        }
+        for _, r in fc48.iterrows()
+    ]
+
+    # Rest-frame v_std_med stacks across H-alpha..H-delta (exact match to 02_analyze_and_make_figure.py)
+    v_rel = np.arange(-300.0, 301.0, 10.0)
+
+    def stack_48(prefix: str, norm_shoulders: bool) -> np.ndarray:
+        v_cols = sorted(
+            [c for c in fc48.columns if c.startswith(prefix)],
+            key=lambda s: int(s.split("_")[-1]),
+        )
+        v_orig = np.array([int(c.split("_")[-1]) for c in v_cols], dtype=float)
+        rows = []
+        for _, row in fc48.dropna(subset=["v_std_med"]).iterrows():
+            prof = row[v_cols].values.astype(float)
+            rows.append(
+                np.interp(v_rel, v_orig - float(row["v_std_med"]), prof, left=np.nan, right=np.nan)
+            )
+        med = np.nanmedian(np.asarray(rows, dtype=float), axis=0)
+        if norm_shoulders:
+            m_sh = (np.abs(v_rel) >= 150.0) & (np.abs(v_rel) <= 260.0)
+            med = med / float(np.nanmedian(med[m_sh]))
+        return np.nan_to_num(med, nan=1.0)
+
+    cr_ha = stack_48("hf_", False)
+    cr_hb = stack_48("hb_hf_", True)
+    cr_hg = stack_48("hg_hf_", True)
+    cr_hd = stack_48("hd_hf_", True)
+
+    # 2. Extragalactic genuine pre-calib sframe vs DESI DR1 cframe profiles
+    def pack_exgal(label: str) -> dict:
+        g = exgal[(exgal["label"] == label) & (exgal["v_kms"].abs() <= 235.0)].sort_values("v_kms")
+        return {
+            "v": [round(float(x), 1) for x in g["v_kms"].values],
+            "sframe": [round(float(x), 2) for x in g["sframe_med_pct"].values],
+            "sframe_se": [round(float(x), 2) for x in g["sframe_se_pct"].values],
+            "cframe": [round(float(x), 2) for x in g["cframe_med_pct"].values],
+            "cframe_se": [round(float(x), 2) for x in g["cframe_se_pct"].values],
+            "pred": [round(float(x), 2) for x in g["fluxcalib_pred_pct"].values],
+            "meta": summary["exgal_stacks"][label],
+        }
+
+    # 3. White dwarf binned dipole series + Gaia DR4 WD+MS
+    wdrv["dRB"] = wdrv["RV_R"] - wdrv["RV_B"]
+    da = wdrv[wdrv["specType"] == "DA"].copy()
+    db = wdrv[wdrv["specType"] == "DB"].copy()
+    w_clean = wdms[
+        (wdms["RV_B_error"] > 0)
+        & (wdms["RV_B_error"] < 30)
+        & (wdms["RV_R_error"] < 30)
+        & (wdms["err_B"].abs() < 100)
+        & (wdms["err_R"].abs() < 100)
+    ].copy()
+
+    def bin_nv(df_in: pd.DataFrame, ycol: str, edges: np.ndarray, xshift: float = 0.0) -> dict:
+        xs, ys, es = [], [], []
+        for lo, hi in zip(edges[:-1], edges[1:]):
+            b = df_in[(df_in["nV"] >= lo) & (df_in["nV"] < hi)].dropna(subset=[ycol, "nV"])
+            if len(b) >= 8:
+                vals = b[ycol].values
+                med = np.median(vals)
+                mad = 1.4826 * np.median(np.abs(vals - med))
+                keep = np.abs(vals - med) < 4.0 * max(mad, 5.0)
+                if keep.sum() >= 5:
+                    xs.append(round(float(b["nV"].values[keep].mean()) + xshift, 4))
+                    ys.append(round(float(vals[keep].mean()), 2))
+                    es.append(round(float(vals[keep].std() / np.sqrt(keep.sum())), 2))
+        return {"x": xs, "y": ys, "se": es}
+
+    edges_da = np.array([-0.85, -0.55, -0.30, -0.10, 0.10, 0.30, 0.55, 0.88])
+    edges_db = np.array([-0.85, -0.35, 0.0, 0.35, 0.88])
+    edges_wm = np.array([-0.85, -0.25, 0.10, 0.40, 0.88])
+
+    # 4. Exact empirical dual-arm forward model (matches 02_analyze_and_make_figure.py)
+    def da_prof(w, w0, v_wd, A1, s1, A2, s2):
+        wc = w0 * (1.0 + v_wd / c_kms)
+        return 1.0 - A1 * np.exp(-0.5 * ((w - wc) / s1) ** 2) - A2 * np.exp(-0.5 * ((w - wc) / s2) ** 2)
+
+    def fit_huber_1(w, f_obs, w0, params, delta=0.05):
+        def loss(v):
+            r = f_obs - da_prof(w, w0, v, *params)
+            ar = np.abs(r)
+            return float(np.sum(np.where(ar <= delta, 0.5 * r * r, delta * (ar - 0.5 * delta))))
+        return float(minimize_scalar(loss, bounds=(-350.0, 350.0), method="bounded").x)
+
+    def fit_huber_b(w_list, f_list, w0_list, params, delta=0.05):
+        def loss(v):
+            r = np.concatenate([f - da_prof(w, w0, v, *params) for w, f, w0 in zip(w_list, f_list, w0_list)])
+            ar = np.abs(r)
+            return float(np.sum(np.where(ar <= delta, 0.5 * r * r, delta * (ar - 0.5 * delta))))
+        return float(minimize_scalar(loss, bounds=(-350.0, 350.0), method="bounded").x)
+
+    m_da = np.abs(da["RV_B"] - da["RV_B"].median()) < 4.0 * max(
+        1.4826 * np.abs(da["RV_B"] - da["RV_B"].median()).median(), 5.0
+    )
+    sl_vw = sp_stats.linregress(da.loc[m_da, "nV"], da.loc[m_da, "RV_B"])
+    sl_fc = sp_stats.linregress(fc48["nV"], fc48["v_std_med"])
+
+    w_a = np.arange(w_ha - 20.0, w_ha + 20.1, 0.8)
+    w_b_list = [
+        np.arange(w_hb - 20.0, w_hb + 20.1, 0.8),
+        np.arange(w_hg - 20.0, w_hg + 20.1, 0.8),
+        np.arange(w_hd - 20.0, w_hd + 20.1, 0.8),
+        np.arange(w_he - 20.0, w_he + 20.1, 0.8),
+    ]
+    w0_b_list = [w_hb, w_hg, w_hd, w_he]
+    vpix_a = c_kms * (w_a - w_ha) / w_ha
+    vpix_b = [c_kms * (w - w0) / w0 for w, w0 in zip(w_b_list, w0_b_list)]
+
+    nv_grid = np.linspace(-0.85, 0.85, 35)
+    dv_grid = np.linspace(-260.0, 280.0, 55)
+    ca_0 = np.interp(vpix_a, v_rel, cr_ha, left=1.0, right=1.0)
+
+    disp_runs, net_runs = [], []
+    for _, row in df12.iterrows():
+        pa = (float(row["ha_A1"]), float(row["ha_s1"]), float(row["ha_A2"]), float(row["ha_s2"]))
+        pb = (float(row["hb_A1"]), float(row["hb_s1"]), float(row["hb_A2"]), float(row["hb_s2"]))
+        disp_runs.append([fit_huber_1(w_a, da_prof(w_a, w_ha, dv, *pa) / ca_0, w_ha, pa) - dv for dv in dv_grid])
+        d_net = []
+        for nv in nv_grid:
+            v_wd = sl_vw.intercept + sl_vw.slope * nv
+            v_cr = sl_fc.intercept + sl_fc.slope * nv
+            ca = np.interp(vpix_a - v_cr, v_rel, cr_ha, left=1.0, right=1.0)
+            cb = np.interp(vpix_b[0] - v_cr, v_rel, cr_hb, left=1.0, right=1.0)
+            cg = np.interp(vpix_b[1] - v_cr, v_rel, cr_hg, left=1.0, right=1.0)
+            cd = np.interp(vpix_b[2] - v_cr, v_rel, cr_hd, left=1.0, right=1.0)
+            dR = fit_huber_1(w_a, da_prof(w_a, w_ha, v_wd, *pa) / ca, w_ha, pa) - v_wd
+            f_b = [
+                da_prof(w_b_list[0], w_hb, v_wd, *pb) / cb,
+                da_prof(w_b_list[1], w_hg, v_wd, *pb) / cg,
+                da_prof(w_b_list[2], w_hd, v_wd, *pb) / cd,
+                da_prof(w_b_list[3], w_he, v_wd, *pb),
+            ]
+            dB = fit_huber_b(w_b_list, f_b, w0_b_list, pb) - v_wd
+            d_net.append(dR - dB)
+        net_runs.append(d_net)
+
+    disp_mat = np.asarray(disp_runs, dtype=float)
+    net_mat = np.asarray(net_runs, dtype=float)
+
+    # 5. Dispersion Gaia bins & direct 12-WD de-artifacting points
+    w_disp = wdms[wdms["err_R"].abs() < 80].copy()
+    w_disp["v_true"] = w_disp["ms_rv"] + w_disp["v_GR"]
+    w_disp["dv_true"] = w_disp["v_true"] - (fc_dip["c0"] + fc_dip["dV"] * w_disp["nV"])
+    dv_edges = np.array([-220, -60, -10, 40, 100, 170, 260])
+    dxs, dys, des = [], [], []
+    for lo, hi in zip(dv_edges[:-1], dv_edges[1:]):
+        s = w_disp[(w_disp["dv_true"] >= lo) & (w_disp["dv_true"] < hi)].dropna(subset=["dv_true", "err_R"])
+        if len(s) >= 8:
+            dxs.append(round(float(s["dv_true"].mean()), 1))
+            dys.append(round(float(s["err_R"].mean()), 2))
+            des.append(round(float(s["err_R"].std() / np.sqrt(len(s))), 2))
+
+    # 6. Kinematics v_GR audit bins (vrad_kin - RV vs true v_GR)
+    diff_rad = kin["vrad_kin"] - kin["RV"]
+    vgr_edges = np.array([12, 22, 30, 40, 55, 75, 110, 175])
+    kx, ky, ke = [], [], []
+    for lo, hi in zip(vgr_edges[:-1], vgr_edges[1:]):
+        m_ = (kin["v_GR"] >= lo) & (kin["v_GR"] < hi)
+        if m_.sum() >= 10:
+            kx.append(round(float(kin.loc[m_, "v_GR"].median()), 1))
+            ky.append(round(float(diff_rad.loc[m_].median()), 2))
+            ke.append(round(float(1.253 * diff_rad.loc[m_].std() / np.sqrt(m_.sum())), 2))
+
+    return {
+        "stats": summary,
+        "petals48": {
+            "points": petals48,
+            "line_nv": [round(float(x), 4) for x in nv_line],
+            "line_y": [round(float(x), 2) for x in y_line],
+            "line_lo": [round(float(x), 2) for x in (y_line - y_se)],
+            "line_hi": [round(float(x), 2) for x in (y_line + y_se)],
+        },
+        "crater_stack": {
+            "v_rel": [round(float(x), 1) for x in v_rel],
+            "ha_pct": [round(float((x - 1.0) * 100.0), 2) for x in cr_ha],
+            "hb_pct": [round(float((x - 1.0) * 100.0), 2) for x in cr_hb],
+        },
+        "exgal": {
+            "rot": pack_exgal("EXP089879_rot"),
+            "anti": pack_exgal("EXP109253_antirot"),
+            "all4": [
+                summary["exgal_stacks"]["EXP089879_rot"],
+                summary["exgal_stacks"]["EXP109253_antirot"],
+                summary["exgal_stacks"]["EXP113397_rot"],
+                summary["exgal_stacks"]["EXP122287_antirot"],
+            ],
+        },
+        "wd_dipole": {
+            "da": bin_nv(da, "dRB", edges_da),
+            "db": bin_nv(db, "dRB", edges_db),
+            "gaia_r": bin_nv(w_clean, "err_R", edges_wm, xshift=0.015),
+            "gaia_b": bin_nv(w_clean, "err_B", edges_wm, xshift=-0.015),
+            "fm_nv": [round(float(x), 4) for x in nv_grid],
+            "fm_med": [round(float(x), 2) for x in np.median(net_mat, axis=0)],
+            "fm_q25": [round(float(x), 2) for x in np.percentile(net_mat, 25, axis=0)],
+            "fm_q75": [round(float(x), 2) for x in np.percentile(net_mat, 75, axis=0)],
+        },
+        "dispersion": {
+            "fm_dv": [round(float(x), 1) for x in dv_grid],
+            "fm_med": [round(float(x), 2) for x in np.median(disp_mat, axis=0)],
+            "fm_q25": [round(float(x), 2) for x in np.percentile(disp_mat, 25, axis=0)],
+            "fm_q75": [round(float(x), 2) for x in np.percentile(disp_mat, 75, axis=0)],
+            "gaia_n": int(len(w_disp)),
+            "gaia_bins": {"x": dxs, "y": dys, "se": des},
+            "direct12": [
+                [round(float(r["dv_clean"]), 1), round(float(r["dHa_cal"]), 2), round(float(r["nV"]), 3)]
+                for _, r in df12.iterrows()
+            ],
+        },
+        "kinematics": {
+            "vgr_bins": {"x": kx, "y": ky, "se": ke},
+        },
+    }
+
+
+def prepare_triple_zlk_data() -> dict:
+    pdir = PROJECTS["triple_zlk"]["dir"] / "data"
+    stats = json.loads((pdir / "summary_stats.json").read_text(encoding="utf-8"))
+    df = pd.read_csv(pdir / "gaia_dr4_triple_3d_orbits.csv.gz")
+
+    zlk_crit = math.degrees(math.acos(math.sqrt(3.0 / 5.0)))
+    # Derive phi_fold_deg, clean_e_in, both_in_zlk, both_out_zlk, c2w_in_inv, c2w_out_inv if not already columns
+    if "phi_fold_deg" not in df.columns:
+        df["phi_fold_deg"] = np.minimum(df["phi_min_deg"], 180.0 - df["phi_min_deg"])
+    if "clean_e_in" not in df.columns:
+        df["clean_e_in"] = (df["e_in"] > 1e-6) & (df["w_err_in_deg"] < 1e4) if "w_err_in_deg" in df.columns else (df["e_in"] > 1e-6)
+    if "both_in_zlk" not in df.columns:
+        p0 = np.minimum(df["phi_mut_0_deg"], 180.0 - df["phi_mut_0_deg"])
+        p1 = np.minimum(df["phi_mut_1_deg"], 180.0 - df["phi_mut_1_deg"])
+        df["both_in_zlk"] = (p0 >= zlk_crit) & (p1 >= zlk_crit)
+        df["both_out_zlk"] = (p0 < zlk_crit) & (p1 < zlk_crit)
+    if "c2w_in_inv" not in df.columns:
+        df["c2w_in_inv"] = 0.5 * (np.cos(2.0 * np.deg2rad(df["w_mut_in_0_deg"])) + np.cos(2.0 * np.deg2rad(df["w_mut_in_1_deg"])))
+        df["c2w_out_inv"] = 0.5 * (np.cos(2.0 * np.deg2rad(df["w_mut_out_0_deg"])) + np.cos(2.0 * np.deg2rad(df["w_mut_out_1_deg"])))
+
+    rng = np.random.default_rng(2026)
+
+    def boot_med_se(arr: np.ndarray) -> float:
+        v = np.asarray(arr, dtype=float)
+        v = v[np.isfinite(v)]
+        if len(v) < 3:
+            return 0.0
+        idx = rng.integers(0, len(v), size=(600, len(v)))
+        return float(np.std(np.median(v[idx], axis=1)))
+
+    # Act 3: Eccentricity step vs folded mutual inclination
+    phi_bins = [(0.0, 12.0), (12.0, 24.0), (24.0, zlk_crit), (zlk_crit, 52.0), (52.0, 68.0), (68.0, 90.01)]
+    df_str = df[df["strict_sample"] == True]
+    ecc_all, ecc_str = [], []
+    for a, b in phi_bins:
+        s1 = df[(df["phi_fold_deg"] >= a) & (df["phi_fold_deg"] < b)]
+        s2 = df_str[(df_str["phi_fold_deg"] >= a) & (df_str["phi_fold_deg"] < b)]
+        ecc_all.append({
+            "x": round(float(s1["phi_fold_deg"].median()), 2),
+            "y": round(float(s1["e_in"].median()), 4),
+            "se": round(boot_med_se(s1["e_in"].values), 4),
+            "n": int(len(s1)),
+        })
+        ecc_str.append({
+            "x": round(float(s2["phi_fold_deg"].median()), 2),
+            "y": round(float(s2["e_in"].median()), 4),
+            "se": round(boot_med_se(s2["e_in"].values), 4),
+            "n": int(len(s2)),
+        })
+    scatter_pts = [
+        [round(float(r["phi_fold_deg"]), 2), round(float(r["e_in"]), 3)]
+        for _, r in df.dropna(subset=["phi_fold_deg", "e_in"]).iterrows()
+    ]
+    phi_grid = np.linspace(zlk_crit, 89.5, 80)
+    emax_curve = {
+        "phi": [round(float(x), 2) for x in phi_grid],
+        "emax": [round(float(math.sqrt(max(0.0, 1.0 - (5.0 / 3.0) * (math.cos(math.radians(x)) ** 2)))), 4) for x in phi_grid],
+    }
+
+    # Act 4: Branch-averaged twin peaks histogram (dbic_k1 >= 50, clean e_in > 0)
+    d50_c = df[(df["dbic_k1"] >= 50.0) & (df["clean_e_in"] == True)]
+    z50 = d50_c[d50_c["both_in_zlk"] == True]
+    c50 = d50_c[d50_c["both_out_zlk"] == True]
+    edges = np.arange(0.0, 361.0, 30.0)
+    centers = 0.5 * (edges[:-1] + edges[1:])
+    w_in_both = np.r_[z50["w_mut_in_0_deg"].values, z50["w_mut_in_1_deg"].values]
+    w_out_both = np.r_[z50["w_mut_out_0_deg"].values, z50["w_mut_out_1_deg"].values]
+    h_in, _ = np.histogram(w_in_both, bins=edges, weights=np.full(len(w_in_both), 0.5))
+    h_out, _ = np.histogram(w_out_both, bins=edges, weights=np.full(len(w_out_both), 0.5))
+
+    # Act 5: Sharp phase transition across Phi_crit (dbic_k1 >= 50, clean e_in > 0)
+    c_bins = [(0.0, 15.0), (15.0, 28.0), (28.0, zlk_crit), (zlk_crit, 52.0), (52.0, 70.0), (70.0, 90.01)]
+    phase_bins = []
+    for a, b in c_bins:
+        s = d50_c[(d50_c["phi_fold_deg"] >= a) & (d50_c["phi_fold_deg"] < b)]
+        phase_bins.append({
+            "x": round(float(s["phi_fold_deg"].median()), 2),
+            "in_y": round(float(s["c2w_in_inv"].mean()), 4),
+            "in_se": round(float(s["c2w_in_inv"].std(ddof=1) / math.sqrt(len(s))), 4),
+            "out_y": round(float(s["c2w_out_inv"].mean()), 4),
+            "out_se": round(float(s["c2w_out_inv"].std(ddof=1) / math.sqrt(len(s))), 4),
+            "n": int(len(s)),
+        })
+    t50 = stats["tiers"]["dbic_ge_50"]
+    ode = stats["ode_benchmark"]["non_tp"]
+    d50_geom = float(t50["mean_D_exact"])
+
+    return {
+        "zlk_crit": round(zlk_crit, 2),
+        "ecc_step": {
+            "scatter": scatter_pts,
+            "all_bins": ecc_all,
+            "strict_bins": ecc_str,
+            "emax_curve": emax_curve,
+        },
+        "twin_peaks": {
+            "centers": [float(c) for c in centers],
+            "h_in": [round(float(v), 2) for v in h_in],
+            "h_out": [round(float(v), 2) for v in h_out],
+            "uniform": round(float(len(z50) / 12.0), 2),
+            "n_zlk": int(len(z50)),
+            "peak_to_trough": round(float(stats["hist_dbic50"]["peak_to_trough"]), 2),
+        },
+        "phase_transition": {
+            "bins": phase_bins,
+            "ode_circ": round(float(ode["circulating"]["c2w_in_zlk"] * d50_geom), 4),
+            "ode_lib": round(float(ode["librating"]["c2w_in_zlk"] * d50_geom), 4),
+            "gr_quench": round(float(stats["gr_quenching_clean"]["ge_010_all"]["c2w_in_inv"]), 4),
+            "gr_quench_n": int(stats["gr_quenching_clean"]["ge_010_all"]["n_zlk"]),
+        },
+    }
+
+
+def prepare_red_giant_lsp_data() -> dict:
+    pdir = PROJECTS["red_giant_lsp"]["dir"] / "data"
+    stats = json.loads((pdir / "summary_stats.json").read_text(encoding="utf-8"))
+    df_p = pd.read_csv(pdir / "gaia_dr4_pulsation_catalog.csv.gz")
+    df_ctrl = pd.read_csv(pdir / "gaia_dr4_control_sb1_rvs.csv.gz")
+    df_lpv = pd.read_csv(pdir / "gaia_dr4_lpv_rv_hysteresis.csv.gz")
+
+    # Act 3: Direct 3D Astrometric Wobble Guillotine (from summary_stats pillar3 bins)
+    p3 = stats["pillar3_astrometric_wobble"]
+    wob_bins = []
+    for b in p3["bins"]:
+        wob_bins.append({
+            "a_mid": round(float(b["a_mid"]), 4),
+            "lsp_pct": round(100.0 * float(b["lsp_frac"]), 2),
+            "lsp_lo": round(100.0 * float(b["lsp_ci"][0]), 2),
+            "lsp_hi": round(100.0 * float(b["lsp_ci"][1]), 2),
+            "lsp_lbl": f"{b['lsp_k']}/{b['lsp_n']}",
+            "acc_pct": round(100.0 * float(b["lsp_frac_incl_acc0"]), 2),
+            "acc_lo": round(100.0 * float(b["lsp_ci_incl_acc0"][0]), 2),
+            "acc_hi": round(100.0 * float(b["lsp_ci_incl_acc0"][1]), 2),
+            "acc_lbl": f"{b['lsp_k_incl_acc0']}",
+            "bin_pct": round(100.0 * float(b["bin_frac"]), 2),
+            "bin_lo": round(100.0 * float(b["bin_ci"][0]), 2),
+            "bin_hi": round(100.0 * float(b["bin_ci"][1]), 2),
+            "bin_lbl": f"{b['bin_k']}/{b['bin_n']}",
+        })
+
+    # Act 4: 155 deg Antipodal Omega Phase-Locking Histogram
+    rg_p = df_p[(df_p["bp_rp"] >= 1.8) & (df_p["period"].between(250.0, 1500.0))]
+    o_lsp = rg_p[(rg_p["chemical_type"] == "O") & (rg_p["semi_amplitude_primary"] < 3.5)]
+    mira_all = rg_p[rg_p["semi_amplitude_primary"] >= 6.0]
+    bins_w = np.linspace(0.0, 360.0, 25)
+    centers_w = 0.5 * (bins_w[:-1] + bins_w[1:])
+    bw = float(bins_w[1] - bins_w[0])
+
+    def norm_h(series: pd.Series) -> list[float]:
+        v = pd.to_numeric(series, errors="coerce").dropna().values % 360.0
+        h, _ = np.histogram(v, bins=bins_w)
+        return [round(float(x / (len(v) * bw / 360.0)), 3) for x in h]
+
+    e_med = float(o_lsp["eccentricity"].median())
+    w_grid = np.linspace(0.0, 360.0, 73)
+    ecl_curve = [round(float(1.0 - e_med * math.sin(math.radians(w))), 3) for w in w_grid]
+
+    # Act 5: Universal Reversed BP-RP Color-Hysteresis vs Period
+    p4 = stats["pillar4_color_hysteresis"]
+
+    def pack_prof(lst: list[dict]) -> list[dict]:
+        return [
+            {
+                "p": round(float(d["p_med"]), 1),
+                "y": round(float(d["median"]), 3),
+                "se": round(max(float(d["median_se"]), 0.15), 3),
+            }
+            for d in lst
+        ]
+
+    # Recompute Mira period bins cleanly from df_lpv (same bins as 02_analyze_and_make_figure.py)
+    df_lpv["dphi_bp_rp"] = ((np.rad2deg((df_lpv["bp_ph"] - df_lpv["rp_ph"]) % (2.0 * np.pi)) + 180.0) % 360.0) - 180.0
+    m1 = df_lpv[df_lpv["match_type"] == "1:1"]
+    o1_mira = m1[(m1["chemical_type"] == "O") & (m1["p_rv"].between(200.0, 650.0)) & (m1["rv_amp"] >= 5.0) & (m1["g_amp"] > 0.30)]
+    c1_mira = m1[(m1["chemical_type"] == "C") & (m1["p_rv"].between(250.0, 650.0)) & (m1["rv_amp"] >= 5.0) & (m1["g_amp"] > 0.30)]
+    rng = np.random.default_rng(20261206)
+
+    def bin_mira(src: pd.DataFrame) -> list[dict]:
+        out_m = []
+        for plo, phi in [(200, 340), (340, 460), (460, 650)]:
+            s = src[src["p_rv"].between(plo, phi)]
+            if len(s) >= 12:
+                vals = s["dphi_bp_rp"].dropna().values
+                meds = np.median(rng.choice(vals, size=(500, len(vals)), replace=True), axis=1)
+                out_m.append({
+                    "p": round(float(s["p_rv"].median()), 1),
+                    "y": round(float(np.median(vals)), 3),
+                    "se": round(float(np.std(meds)), 3),
+                })
+        return out_m
+
+    return {
+        "wobble": {
+            "bins": wob_bins,
+            "n_all": int(p3["n_near_all"]),
+            "n_lsp": int(p3["n_near_lsp"]),
+            "n_bin": int(p3["n_near_bin"]),
+        },
+        "omega": {
+            "centers": [float(c) for c in centers_w],
+            "h_lsp": norm_h(o_lsp["arg_periastron"]),
+            "h_mira": norm_h(mira_all["arg_periastron"]),
+            "h_ctrl": norm_h(df_ctrl["arg_periastron"]),
+            "w_grid": [float(w) for w in w_grid],
+            "ecl_curve": ecl_curve,
+            "lsp_mean": round(float(stats["pillar1_omega"]["o_lsp"]["mean_deg"]), 1),
+            "mira_mean": round(float(stats["pillar1_omega"]["mira_all"]["mean_deg"]), 1),
+        },
+        "hysteresis": {
+            "o_lsp": pack_prof(p4["o_lsp_period_profile"]),
+            "c_lsp": pack_prof(p4["c_lsp_period_profile"]),
+            "seq_e": pack_prof(p4["seqe_period_profile"]),
+            "c_mira": bin_mira(c1_mira),
+            "o_mira": bin_mira(o1_mira),
+        },
+    }
+
+
+def prepare_red_giant_tidal_wall_data() -> dict:
+    pdir = PROJECTS["red_giant_tidal_wall"]["dir"] / "data"
+    stats = json.loads((pdir / "summary_stats.json").read_text(encoding="utf-8"))
+    df = pd.read_csv(pdir / "gaia_dr4_giant_orbits.csv.gz")
+    ms = pd.read_csv(pdir / "gaia_dr4_fg_ms_control.csv.gz")
+    xap = pd.read_csv(pdir / "apogee_dr17_distmass_xmatch.csv.gz")
+
+    def solve_m2(fm: float, sini: float, m1: float = 1.2) -> float:
+        if not (np.isfinite(fm) and np.isfinite(sini) and np.isfinite(m1) and sini > 0.35 and fm > 0 and m1 > 0.4):
+            return float("nan")
+        rhs = fm / (sini ** 3)
+        m2 = max(0.05, (rhs * (m1 ** 2)) ** (1.0 / 3.0))
+        for _ in range(15):
+            f = m2 ** 3 - rhs * ((m1 + m2) ** 2)
+            fp = 3.0 * (m2 ** 2) - 2.0 * rhs * (m1 + m2)
+            if abs(fp) < 1e-12:
+                break
+            m2 = max(0.01, m2 - f / fp)
+        return float(m2)
+
+    def wilson_1sig(k: int, n: int) -> tuple[float, float, float]:
+        p = k / n
+        den = 1.0 + 1.0 / n
+        ctr = (p + 0.5 / n) / den
+        hlf = math.sqrt((p * (1.0 - p) + 0.25 / n) / n) / den
+        return p, max(0.0, ctr - hlf), min(1.0, ctr + hlf)
+
+    df["sini"] = np.sin(np.deg2rad(df["inclination"].values))
+    df["fm_calc"] = 1.0361e-7 * ((1.0 - df["eccentricity"] ** 2) ** 1.5) * (df["semi_amplitude_primary"] ** 3) * df["period"]
+    df["m2_dyn"] = [solve_m2(f, s, 1.2) for f, s in zip(df["fm_calc"].values, df["sini"].values)]
+
+    xap["sini"] = np.sin(np.deg2rad(xap["inclination"].values))
+    xap["fm_calc"] = 1.0361e-7 * ((1.0 - xap["eccentricity"] ** 2) ** 1.5) * (xap["semi_amplitude_primary"] ** 3) * xap["period"]
+    xap["m2_true"] = [solve_m2(f, s, m1) for f, s, m1 in zip(xap["fm_calc"].values, xap["sini"].values, xap["m1_exact"].values)]
+
+    asb = df[(df["solution_type"] == "AstroSpectroSB1") & (df["sini"] > 0.35) & df["m2_dyn"].notna()].copy()
+    gsp = asb[asb["teff_gspspec"].notna() & asb["logg_gspspec"].notna() & asb["mh_gspspec"].notna()].copy()
+    rc_coef = stats["gsp_rgb_ridgeline"]
+    gsp["dteff_gsp"] = gsp["teff_gspspec"] - (
+        rc_coef["intercept"] + rc_coef["slope_logg"] * (gsp["logg_gspspec"] - 2.45) + rc_coef["slope_mh"] * gsp["mh_gspspec"]
+    )
+    spec_rc = gsp[gsp["logg_gspspec"].between(2.20, 2.75) & (gsp["dteff_gsp"] > 80.0) & gsp["mg"].between(-0.1, 0.95)]
+    spec_lr = gsp[gsp["logg_gspspec"].between(2.75, 3.35) & (gsp["dteff_gsp"] < 30.0) & gsp["mg"].between(1.3, 2.6)]
+    spec_rc_old = spec_rc[(spec_rc["w_vel"].abs() > 30.0) | (spec_rc["alphafe_gspspec"] > 0.12)]
+    spec_rc_yng = spec_rc[(spec_rc["w_vel"].abs() < 12.0) & (spec_rc["z_gal"].abs() < 180.0) & (spec_rc["alphafe_gspspec"] < 0.06)]
+    rc_cmd = asb[asb["mg"].between(0.15, 0.75) & asb["bp_rp"].between(1.10, 1.38)]
+
+    asb_ap = xap[(xap["solution_type"] == "AstroSpectroSB1") & (xap["sini"] > 0.35)]
+    off_rc = asb_ap[asb_ap["in_apogee_rc"]]
+
+    # Act 3: Circular fraction f(e < 0.08) vs Period
+    p_edges = np.array([150, 300, 420, 560, 720, 900, 1080, 1320, 1680, 2400])
+
+    def pack_fcirc(sub: pd.DataFrame, edges: np.ndarray) -> list[dict]:
+        rows = []
+        for a, b in zip(edges[:-1], edges[1:]):
+            s = sub[sub["period"].between(a, b)]
+            if len(s) >= 12:
+                k = int((s["eccentricity"] < 0.08).sum())
+                p, lo, hi = wilson_1sig(k, len(s))
+                rows.append({
+                    "p": round(float(math.sqrt(a * b)), 1),
+                    "y": round(100.0 * p, 2),
+                    "lo": round(100.0 * lo, 2),
+                    "hi": round(100.0 * hi, 2),
+                })
+        return rows
+
+    # Act 4: Two-channel survival & circularization budget
+    p2 = stats["pillar2_tidal_wall_and_budget"]
+
+    def pack_budget(b: dict) -> list[dict]:
+        def rerr(k: int, nw: int) -> float:
+            return (k / nw) * math.sqrt(1.0 / max(1, k) + 1.0 / max(1, nw))
+        return [
+            {"v": round(float(b["short_per_wide"]), 3), "se": round(rerr(b["N_short"], b["N_wide"]), 3)},
+            {"v": round(float(b["tr_circ_per_wide"]), 3), "se": round(rerr(b["N_tr_circ"], b["N_wide"]), 3)},
+            {"v": round(float(b["tr_noncirc_per_wide"]), 3), "se": round(rerr(b["N_tr_noncirc"], b["N_wide"]), 3)},
+        ]
+
+    # Act 5: Companion mass vs period & Rappaport (1995) He-WD track
+    rng = np.random.default_rng(7)
+
+    def pack_m2(sub: pd.DataFrame, col: str, edges: np.ndarray, e_lo: float | None = None, e_hi: float | None = None, min_n: int = 12) -> list[dict]:
+        rows = []
+        for a, b in zip(edges[:-1], edges[1:]):
+            s = sub[sub["period"].between(a, b)]
+            if e_lo is not None:
+                s = s[s["eccentricity"] >= e_lo]
+            if e_hi is not None:
+                s = s[s["eccentricity"] < e_hi]
+            v = s[col].dropna().values
+            if len(v) >= min_n:
+                med = float(np.median(v))
+                se = float(np.std(np.median(rng.choice(v, size=(300, len(v)), replace=True), axis=1)))
+                rows.append({"p": round(float(math.sqrt(a * b)), 1), "m": round(med, 4), "se": round(se, 4)})
+        return rows
+
+    ms_grid = np.linspace(0.16, 0.52, 6000)
+    ps_grid = 1.3e5 * (ms_grid ** 6.25) / ((1.0 + 4.0 * (ms_grid ** 4)) ** 1.5)
+    p_rap = np.geomspace(180.0, 1450.0, 80)
+    m_rap = np.interp(p_rap, ps_grid, ms_grid)
+
+    rc_hs = rc_cmd[(rc_cmd["significance"] > 50) & (rc_cmd["eccentricity_error"] < 0.025)]
+
+    return {
+        "cliff": {
+            "old_rc": pack_fcirc(spec_rc_old, p_edges),
+            "apogee_rc": pack_fcirc(off_rc, np.array([180, 380, 650, 950, 1250, 1750, 2800])),
+            "young_rc": pack_fcirc(spec_rc_yng, p_edges),
+            "lower_rgb": pack_fcirc(spec_lr, p_edges),
+        },
+        "budget": {
+            "ap_lrgb": pack_budget(p2["apogee_lrgb_budget"]),
+            "ap_rc": pack_budget(p2["apogee_rc_budget"]),
+            "sp_lrgb": pack_budget(p2["spec_lrgb_budget"]),
+            "sp_rc": pack_budget(p2["spec_rc_budget"]),
+        },
+        "mass_track": {
+            "rappaport_p": [round(float(x), 1) for x in p_rap],
+            "rappaport_m": [round(float(y), 4) for y in m_rap],
+            "lrgb_circ": pack_m2(spec_lr, "m2_dyn", np.array([180, 400, 650, 950, 1300, 2200]), e_hi=0.08, min_n=10),
+            "rc_circ": pack_m2(rc_hs, "m2_dyn", np.array([320, 560, 820, 1080, 1450, 2400]), e_hi=0.06, min_n=15),
+            "rc_ecc": pack_m2(rc_hs, "m2_dyn", np.array([320, 560, 820, 1080, 1450, 2400]), e_lo=0.25, min_n=15),
+        },
+    }
+
+
 DATA_BUILDERS = {
     "gravity": prepare_gravity_data,
+    "desi_fluxcalib": prepare_desi_fluxcalib_data,
+    "slivan_resonance": prepare_slivan_resonance_data,
     "spin_orbit": prepare_spin_orbit_data,
     "chirality": prepare_chirality_data,
     "euclid_agn": prepare_euclid_agn_data,
     "dark_companions": prepare_dark_companions_data,
+    "triple_zlk": prepare_triple_zlk_data,
+    "red_giant_lsp": prepare_red_giant_lsp_data,
+    "red_giant_tidal_wall": prepare_red_giant_tidal_wall_data,
 }
 
 
@@ -741,7 +1569,7 @@ def render_full_video(project: str, payload: dict, fps: int = 30, workers: int =
 def main() -> None:
     ap = argparse.ArgumentParser(description="Render 1080p silent explainer videos for astronomy projects.")
     ap.add_argument("--project", choices=list(PROJECTS.keys()), help="Single project to render")
-    ap.add_argument("--all", action="store_true", help="Render all five explainer videos")
+    ap.add_argument("--all", action="store_true", help="Render all explainer videos")
     ap.add_argument("--keyframes-only", action="store_true", help="Only render act keyframes + poster for fast QA")
     ap.add_argument("--keyframe-dir", type=Path, default=None, help="Directory to write QA keyframe PNGs")
     ap.add_argument("--fps", type=int, default=30, help="Frame rate (default 30)")

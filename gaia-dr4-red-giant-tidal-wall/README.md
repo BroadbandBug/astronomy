@@ -30,6 +30,12 @@ Using four deterministic, public archive tables—**71,631** *Gaia* DR4 giant `A
    - Photometric RC boxes (`M_G ∈ [0.15, 0.75]`, `BP − RP ∈ [1.10, 1.38]`) suffer a `3.7×` metallicity-driven RGB contamination gradient (`13.2%` purity at `[M/H] < −0.35` vs. `48.5%` at `> +0.15`; `54.1%` circ vs. `8.5%` ecc APOGEE-RC purity).
    - In metallicity-unbiased `SPEC-RC` (`4,958`), old primary RC (`|W| > 30 km/s` or `[α/Fe] > +0.12`, `N = 632`) reaches **56.9%** circularity (`66.7%` at `380–650 d`, `0.093` short/wide) vs. **21.9%** (`p = 1.8 × 10⁻²¹`, `0.407` short/wide, `p = 8.3 × 10⁻¹²`) in young thin-disk 2RC-rich stars (`|W| < 12`, `|Z| < 180 pc`, `[α/Fe] < +0.06`, `N = 1,160`). This split holds cleanly at **fixed `[M/H]`** (`[−0.25, +0.05]`: `52.3%` vs. `23.3%`, `p = 1.8 × 10⁻⁸`; `[−0.15, +0.15]`: `46.8%` vs. `17.7%`, `p = 1.4 × 10⁻⁸`) and **`|b| > 20°`** (`60.1%` vs. `31.2%`, `p = 0.034`), with DistMass `M_1` directionally consistent (`53.3%` at `< 1.8 M_☉` vs. `33.3%` at `> 2.0 M_☉`, `p = 0.23`, `N_2RC = 12`). In `apogee-rc-DR17`, periods rise with `[Fe/H]` (`ρ = +0.206`, `p = 2.0 × 10⁻⁴`), shifting circularity from `350–650 d` (`63.3%` vs. `15.4%`, `p = 6.8 × 10⁻³`) to `650–950 d` (`58.3%`).
 
+## Explainer Video
+
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project red_giant_tidal_wall`.*
+
 ## Repository Contents
 
 | Path | Description |
@@ -37,6 +43,7 @@ Using four deterministic, public archive tables—**71,631** *Gaia* DR4 giant `A
 | [paper/rnaas_note.pdf](paper/rnaas_note.pdf) | Compiled 3-page RNAAS-format research note (145-word abstract, 1,479 total words, 1 figure) |
 | [paper/rnaas_note.tex](paper/rnaas_note.tex) | LaTeX source (`aastex631` `rnaas` style) |
 | [figures/rnaas_figure1.pdf](figures/rnaas_figure1.pdf) | Publication 4-panel figure (`.pdf` and `.png`) |
+| [video/explainer.mp4](video/explainer.mp4) | 1080p silent motion-graphics explainer (1:16) and README preview frame ([`video/poster.png`](video/poster.png)) |
 | [scripts/01_fetch_gaia_dr4_and_apogee.py](scripts/01_fetch_gaia_dr4_and_apogee.py) | Reproducible ESA *Gaia* DR4 TAP + NOIRLab APOGEE DR17 (with J2017.5→J2000 PM propagation and `aspcapflag`) + SDSS SAS VAC fetcher producing all four deterministic `.csv.gz` tables |
 | [scripts/02_analyze_and_make_figure.py](scripts/02_analyze_and_make_figure.py) | 100% offline analysis script generating `data/summary_stats.json` and `figures/rnaas_figure1.{pdf,png}` |
 | [data/gaia_dr4_giant_orbits.csv.gz](data/gaia_dr4_giant_orbits.csv.gz) | 71,631 clean *Gaia* DR4 giant `AstroSpectroSB1` + `SB1` orbits joined to `gaia_source`, `ap_rvs`, and `ap_chem` (`cefe_gspspec_calib` masked where raw `cefe_gspspec` is null; `flags_gspspec` preserved) |

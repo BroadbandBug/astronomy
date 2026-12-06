@@ -81,15 +81,15 @@ All $E_3$ exclusions propagate BOTH per-shell free residual triple fractions $f_
 
 ## Explainer Video
 
-[![Watch the 1:37 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
 
-*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:37)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project gravity`.*
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project gravity`.*
 
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — RNAAS-formatted exploratory note ($\le 150$-word abstract, $\le 1500$-word total, 1 figure float)
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 6-panel summary figure
-- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:37) and README preview frame
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/rpo_mass_calibration.csv`](./data/rpo_mass_calibration.csv) — 239 `gaiadr4.resolved_pair_orbit` main-sequence visual binaries for independent Keplerian $M(M_G)$ calibration
 - [`data/dr3_low_accel_forensic_audit.csv`](./data/dr3_low_accel_forensic_audit.csv) — 14,021 primary ($d \le 200\,\mathrm{pc}$) DR3-clean pairs (3,963 in $2\text{--}30\,\mathrm{kAU}$) with DR4 unmasking channels and epoch shifts
 - [`data/dr4_gold_wide_binaries.csv`](./data/dr4_gold_wide_binaries.csv) — 6,746 primary ($d \le 200\,\mathrm{pc}$) *Gaia* DR4 Gold wide binaries (including ICRS coordinates, Galactic latitude, and `ap_rvs` $[\mathrm{Fe/H}]$)

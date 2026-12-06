@@ -45,15 +45,15 @@ tests per-system sky-plane revolution-sense agreement, whose prograde fraction o
 
 ## Explainer Video
 
-[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
 
-*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project chirality`.*
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project chirality`.*
 
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — 3-page RNAAS-formatted exploratory note
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure
-- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:26) and README preview frame
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/allsky_substellar_wide_binaries.csv`](./data/allsky_substellar_wide_binaries.csv) — 787 boundary-complete all-sky bound wide binaries ($s \le 20{,}000\,\mathrm{AU}$) around `strict_sample` $<140\,M_{\mathrm{Jup}}$ hosts with astrometric inclinations
 - [`data/rpo_sign_calibration.csv`](./data/rpo_sign_calibration.csv) — 472 `resolved_pair_orbit` visual binaries used for ground-truth sign calibration (394/395 = 99.75%)
 - [`data/nss_resolved_pair_bound_triples.csv`](./data/nss_resolved_pair_bound_triples.csv) — 4,197 bound `strict_sample` hierarchical triples in `nss_resolved_pair` (+ `supp`) with astrometric inclinations and exact on-sky offsets

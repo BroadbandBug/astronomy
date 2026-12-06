@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic,
+    sceneAlpha, mulberry32, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawStatCard, drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 76.0;
+  const ACCENT = COLORS.rose;
+
+  const CHAPTERS = [
+    { t0: 0,  t1: 10, short: "01 Mystery",   label: "A Fake Signal Hidden Across DESI?" },
+    { t0: 10, t1: 24, short: "02 Cause",     label: "How a Calibration Flaw Spreads" },
+    { t0: 24, t1: 38, short: "03 Galaxies",  label: "Caught Red-Handed on Distant Galaxies" },
+    { t0: 38, t1: 51, short: "04 Stars",     label: "How the Fake Spike Shifts Star Speeds" },
+    { t0: 51, t1: 64, short: "05 Redshift",  label: "A Second Catch: Missing Einstein's Redshift" },
+    { t0: 64, t1: 76, short: "06 The Fix",   label: "Two Easy Fixes for Future Sky Maps" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  const GALAXY_DOTS = (function () {
+    const rng = mulberry32(65646);
+    const out = [];
+    for (let i = 0; i < 230; i++) {
+      const arm = i % 4;
+      const u = Math.pow(rng(), 0.72);
+      const r = 18 + u * 215;
+      const theta = arm * (Math.PI / 2) + r * 0.022 + (rng() - 0.5) * (0.42 + u * 0.35);
+      out.push({
+        r, theta,
+        sz: 0.9 + rng() * 1.9,
+        alpha: 0.14 + (1 - u) * 0.38,
+        tint: rng() < 0.28 ? "#BAE6FD" : rng() < 0.52 ? "#FDE68A" : "#E2E8F0",
+      });
+    }
+    return out;
+  })();
+
+  function drawPoly(ctx, xs, ys, xMap, yMap, color, lw, frac = 1, dash = []) {
+    const n = xs.length;
+    if (n < 2 || frac <= 0) return;
+    const maxIdx = Math.min(n - 1, Math.floor(frac * (n - 1)));
+    const rem = frac * (n - 1) - maxIdx;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(xMap(xs[0]), yMap(ys[0]));
+    for (let i = 1; i <= maxIdx; i++) ctx.lineTo(xMap(xs[i]), yMap(ys[i]));
+    if (maxIdx < n - 1 && rem > 0) {
+      ctx.lineTo(xMap(lerp(xs[maxIdx], xs[maxIdx + 1], rem)), yMap(lerp(ys[maxIdx], ys[maxIdx + 1], rem)));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawErrPt(ctx, px, py, pyTop, pyBot, opts) {
+    const { color, shape = "circle", r = 7, hollow = false, lw = 2.2, cap = 5 } = opts;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(px, pyTop); ctx.lineTo(px, pyBot);
+    ctx.moveTo(px - cap, pyTop); ctx.lineTo(px + cap, pyTop);
+    ctx.moveTo(px - cap, pyBot); ctx.lineTo(px + cap, pyBot);
+    ctx.stroke();
+
+    ctx.fillStyle = hollow ? "#091122" : color;
+    ctx.strokeStyle = hollow ? color : "#070C18";
+    ctx.lineWidth = hollow ? 2.6 : 1.6;
+    ctx.beginPath();
+    if (shape === "circle") {
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+    } else if (shape === "square") {
+      ctx.rect(px - r, py - r, r * 2, r * 2);
+    } else if (shape === "diamond") {
+      ctx.moveTo(px, py - r * 1.25);
+      ctx.lineTo(px + r * 1.15, py);
+      ctx.lineTo(px, py + r * 1.25);
+      ctx.lineTo(px - r * 1.15, py);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 10s): The Mystery ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right-hand schematic: Top-down Milky Way disk & opposing sightlines
+    const cx = 1438, cy = 445;
+    const solarR = 130;
+    const sunX = cx, sunY = cy + solarR;
+
+    ctx.save();
+    const galG = ctx.createRadialGradient(cx, cy, 12, cx, cy, 245);
+    galG.addColorStop(0, "rgba(253, 224, 138, 0.24)");
+    galG.addColorStop(0.30, "rgba(148, 163, 184, 0.10)");
+    galG.addColorStop(0.70, "rgba(56, 189, 248, 0.04)");
+    galG.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = galG;
+    ctx.beginPath(); ctx.arc(cx, cy, 245, 0, Math.PI * 2); ctx.fill();
+
+    const spinOff = -lt * 0.045;
+    for (const d of GALAXY_DOTS) {
+      const ang = d.theta + spinOff;
+      ctx.fillStyle = hexToRgba(d.tint, d.alpha);
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(ang) * d.r, cy + Math.sin(ang) * d.r * 0.84, d.sz, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.24)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath(); ctx.ellipse(cx, cy, solarR / 0.84, solarR, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawGlowStar(ctx, cx, cy, 8.5, "#FFFBEB", "#F59E0B", 0.55);
+    ctx.font = `600 15px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    ctx.fillText("Milky Way Center", cx, cy - 18);
+
+    const coneLen = 256, coneHalf = 0.22;
+    const gRot = ctx.createLinearGradient(sunX, sunY, sunX - coneLen, sunY - 56);
+    gRot.addColorStop(0, hexToRgba(COLORS.cyan, 0.30));
+    gRot.addColorStop(1, hexToRgba(COLORS.cyan, 0.02));
+    ctx.fillStyle = gRot;
+    ctx.beginPath();
+    ctx.moveTo(sunX, sunY);
+    ctx.lineTo(sunX - coneLen, sunY - 56 - coneLen * coneHalf);
+    ctx.lineTo(sunX - coneLen, sunY - 56 + coneLen * coneHalf);
+    ctx.closePath();
+    ctx.fill();
+
+    const gAnti = ctx.createLinearGradient(sunX, sunY, sunX + coneLen, sunY - 56);
+    gAnti.addColorStop(0, hexToRgba(COLORS.amber, 0.30));
+    gAnti.addColorStop(1, hexToRgba(COLORS.amber, 0.02));
+    ctx.fillStyle = gAnti;
+    ctx.beginPath();
+    ctx.moveTo(sunX, sunY);
+    ctx.lineTo(sunX + coneLen, sunY - 56 - coneLen * coneHalf);
+    ctx.lineTo(sunX + coneLen, sunY - 56 + coneLen * coneHalf);
+    ctx.closePath();
+    ctx.fill();
+
+    // Solar orbit arrow
+    drawArrow(ctx, sunX - 18, sunY, sunX - 122, sunY, COLORS.gold, 3.2, 11);
+    ctx.font = `700 15.5px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.gold;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillText("← Sun's orbit around Galaxy", sunX - 124, sunY + 28);
+
+    // Subtle connectors to mini spectrum bubbles
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.32);
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(1184, 294); ctx.lineTo(sunX - 186, sunY - 54); ctx.stroke();
+    ctx.strokeStyle = hexToRgba(COLORS.amber, 0.32);
+    ctx.beginPath(); ctx.moveTo(1692, 294); ctx.lineTo(sunX + 186, sunY - 54); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const pulse = 0.5 + 0.5 * Math.sin(lt * 2.4);
+    for (const [dx, dy] of [[-132, -26], [-172, -48], [-185, -18], [-216, -42]]) {
+      drawGlowStar(ctx, sunX + dx, sunY + dy, 3.6 + pulse * 0.5, "#E0F2FE", COLORS.cyan, 0.35);
+    }
+    for (const [dx, dy] of [[132, -26], [172, -48], [185, -18], [216, -42]]) {
+      drawGlowStar(ctx, sunX + dx, sunY + dy, 3.6 + pulse * 0.5, "#FFEDD5", COLORS.amber, 0.35);
+    }
+
+    drawGlowStar(ctx, sunX, sunY, 9.5, "#FFFBEB", "#F59E0B", 0.7);
+    ctx.font = `700 16px ${FONT_SANS}`;
+    ctx.fillStyle = "#FEF3C7";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Sun + DESI", sunX + 16, sunY + 2);
+
+    function drawMiniBubble(x, y, w, h, title, sub, vShift, color) {
+      drawGlassCard(ctx, x, y, w, h, { r: 12, fill: "rgba(9, 15, 29, 0.90)", accent: color, accentSide: "top", shadow: false });
+      ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = color; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(title, x + 16, y + 12);
+      ctx.font = `500 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText(sub, x + 16, y + 34);
+
+      const sx0 = x + 16, sw = w - 32, sy0 = y + 60, sh = h - 74;
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(sx0, sy0 + 12); ctx.lineTo(sx0 + sw, sy0 + 12); ctx.stroke();
+
+      const restX = sx0 + sw * 0.5;
+      ctx.strokeStyle = "rgba(203, 213, 225, 0.35)"; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(restX, sy0 + 2); ctx.lineTo(restX, sy0 + sh); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const dipX = restX + vShift * sw;
+      ctx.strokeStyle = ACCENT; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const px = sx0 + (i / 60) * sw;
+        const d = (px - dipX) / 14.5;
+        const py = sy0 + 12 + 34 * Math.exp(-0.5 * d * d);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    drawMiniBubble(1056, 168, 256, 126, "Looking Ahead", "Calibration dip shifts blue", -0.22, COLORS.cyan);
+    drawMiniBubble(1564, 168, 260, 126, "Looking Behind", "Calibration dip shifts red", +0.23, COLORS.amber);
+
+    // Compact bottom caption under galaxy (above poster badge)
+    ctx.font = `600 17px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("Nearby reference stars lag our orbit — dragging a ghost dip across the sky", cx, 728);
+    ctx.restore();
+
+    // Left hero title block
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "DESI SKY SURVEY · CALIBRATION AUDIT", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.5), color: ACCENT,
+      font: `700 15.5px ${FONT_MONO}`, h: 36,
+    });
+
+    ctx.font = `800 66px ${FONT_SANS}`;
+    ctx.fillStyle = COLORS.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText("A Fake Signal", 80, 238);
+    ctx.fillText("Hidden Across", 80, 314);
+    ctx.fillStyle = ACCENT;
+    ctx.fillText("DESI Spectra?", 80, 390);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.85, 1.95));
+    ctx.save();
+    ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Calibrating a giant sky map with rotating Milky Way stars left a moving ghost spike in its light spectra — and bent measured star speeds.",
+      80, 492, 860,
+      { size: 25.5, color: COLORS.inkSoft, lineHeight: 1.46 }
+    );
+    ctx.restore();
+
+    // 3 crisp headline chips (low text, high scanability)
+    const p3 = easeOutCubic(subP(lt, 1.75, 2.95));
+    ctx.save();
+    ctx.globalAlpha *= p3;
+    const chips = [
+      { v: "48 / 48", l: "Camera checks affected", c: ACCENT },
+      { v: "21σ", l: "Fake white-dwarf tilt", c: COLORS.cyan },
+      { v: "1 fix", l: "Simple software mask", c: COLORS.teal },
+    ];
+    chips.forEach((ch, idx) => {
+      const x = 80 + idx * 304;
+      drawGlassCard(ctx, x, 678, 282, 134, { accent: ch.c, accentSide: "top", r: 14 });
+      ctx.font = `800 42px ${FONT_SANS}`; ctx.fillStyle = ch.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(ch.v, x + 22, 700);
+      ctx.font = `600 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText(ch.l, x + 22, 760);
+    });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:16", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (10 - 24s): How a Calibration Flaw Spreads ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 10.0;
+
+    drawSceneHeading(
+      ctx,
+      "How a Tiny Calibration Flaw Spreads Everywhere",
+      "DESI measures camera sensitivity using ~9 nearby reference stars — assuming computer models match them",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const cardY = 246, cardH = 640;
+    const c1x = 80, c2x = 685, c3x = 1290, cw = 550;
+
+    // --- Step 1 ---
+    const p1 = easeOutCubic(subP(lt, 0.4, 1.5));
+    ctx.save();
+    ctx.globalAlpha *= p1;
+    drawGlassCard(ctx, c1x, cardY, cw, cardH, { accent: COLORS.cyan, accentSide: "top", r: 18 });
+    drawPill(ctx, c1x + 28, cardY + 26, "STEP 1 · REFERENCE STARS", {
+      bg: hexToRgba(COLORS.cyan, 0.14), border: hexToRgba(COLORS.cyan, 0.45), color: COLORS.cyan,
+      font: `700 14.5px ${FONT_MONO}`, h: 32,
+    });
+    ctx.font = `700 28px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Deeper Real Hydrogen Dip", c1x + 28, cardY + 76);
+
+    const s1x = c1x + 32, s1y = cardY + 138, s1w = cw - 64, s1h = 300;
+    drawGlassCard(ctx, s1x, s1y, s1w, s1h, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const mid1X = s1x + s1w * 0.50, base1Y = s1y + 52;
+    const drawLteY = (dx) => base1Y + 102 * Math.exp(-0.5 * Math.pow(dx / 46, 2)) + 36 * Math.exp(-0.5 * Math.pow(dx / 120, 2));
+    const drawRealY = (dx) => drawLteY(dx) + 56 * Math.exp(-0.5 * Math.pow(dx / 19, 2));
+
+    ctx.fillStyle = hexToRgba(ACCENT, 0.28);
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(s1x + 20, s1x + s1w - 20, i / 120);
+      if (i === 0) ctx.moveTo(px, drawLteY(px - mid1X)); else ctx.lineTo(px, drawLteY(px - mid1X));
+    }
+    for (let i = 120; i >= 0; i--) {
+      const px = lerp(s1x + 20, s1x + s1w - 20, i / 120);
+      ctx.lineTo(px, drawRealY(px - mid1X));
+    }
+    ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = COLORS.inkSoft; ctx.lineWidth = 2.6; ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(s1x + 20, s1x + s1w - 20, i / 120);
+      if (i === 0) ctx.moveTo(px, drawLteY(px - mid1X)); else ctx.lineTo(px, drawLteY(px - mid1X));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(s1x + 20, s1x + s1w - 20, i / 120);
+      if (i === 0) ctx.moveTo(px, drawRealY(px - mid1X)); else ctx.lineTo(px, drawRealY(px - mid1X));
+    }
+    ctx.stroke();
+
+    ctx.font = `600 15.5px ${FONT_SANS}`; ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "left"; ctx.fillText("--- Computer model", s1x + 20, s1y + 16);
+    ctx.fillStyle = COLORS.cyan; ctx.textAlign = "right"; ctx.fillText("— Real star light", s1x + s1w - 20, s1y + 16);
+    ctx.font = `700 17px ${FONT_MONO}`; ctx.fillStyle = ACCENT; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("Real star is ~11% darker here", mid1X, s1y + s1h - 16);
+
+    drawWrappedText(
+      ctx,
+      "Real stars absorb slightly more red hydrogen light than simplified models expect — and the software doesn't mask it.",
+      c1x + 28, cardY + 468, cw - 56,
+      { size: 21, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    // Arrow 1 -> 2
+    const pArr1 = easeOutCubic(subP(lt, 1.8, 2.5));
+    if (pArr1 > 0) {
+      ctx.save(); ctx.globalAlpha *= pArr1;
+      drawArrow(ctx, c1x + cw + 8, cardY + 290, c2x - 8, cardY + 290, ACCENT, 3.8, 14);
+      ctx.restore();
+    }
+
+    // --- Step 2 ---
+    const p2 = easeOutCubic(subP(lt, 2.0, 3.2));
+    ctx.save();
+    ctx.globalAlpha *= p2;
+    drawGlassCard(ctx, c2x, cardY, cw, cardH, { accent: ACCENT, accentSide: "top", r: 18 });
+    drawPill(ctx, c2x + 28, cardY + 26, "STEP 2 · CALIBRATION FLIP", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.45), color: ACCENT,
+      font: `700 14.5px ${FONT_MONO}`, h: 32,
+    });
+    ctx.font = `700 28px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Hole Flips Into a Fake Spike", c2x + 28, cardY + 76);
+
+    const s2x = c2x + 32, s2y = cardY + 138, s2w = cw - 64, s2h = 300;
+    drawGlassCard(ctx, s2x, s2y, s2w, s2h, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const mid2X = s2x + s2w * 0.50, zero2Y = s2y + 150;
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.24)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(s2x + 18, zero2Y); ctx.lineTo(s2x + s2w - 18, zero2Y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Dip below
+    ctx.strokeStyle = ACCENT; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(s2x + 20, s2x + s2w - 20, i / 120);
+      const d = (px - mid2X) / 22;
+      const py = zero2Y + 86 * Math.exp(-0.5 * d * d);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Fake emission spike above
+    ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(s2x + 20, s2x + s2w - 20, i / 120);
+      const d = (px - mid2X) / 22;
+      const py = zero2Y - 94 * Math.exp(-0.5 * d * d);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.font = `700 16.5px ${FONT_SANS}`; ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.amber; ctx.textBaseline = "top";
+    ctx.fillText("↑ Fake +11% spike added to every target", mid2X, s2y + 16);
+    ctx.fillStyle = ACCENT; ctx.textBaseline = "bottom";
+    ctx.fillText("↓ −11% hole carved into calibration", mid2X, s2y + s2h - 16);
+
+    drawWrappedText(
+      ctx,
+      "Dividing every telescope spectrum by that dip stamps a fake bright hydrogen spike onto every galaxy, quasar, and star.",
+      c2x + 28, cardY + 468, cw - 56,
+      { size: 21, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    // Arrow 2 -> 3
+    const pArr2 = easeOutCubic(subP(lt, 3.6, 4.3));
+    if (pArr2 > 0) {
+      ctx.save(); ctx.globalAlpha *= pArr2;
+      drawArrow(ctx, c2x + cw + 8, cardY + 290, c3x - 8, cardY + 290, COLORS.amber, 3.8, 14);
+      ctx.restore();
+    }
+
+    // --- Step 3 ---
+    const p3 = easeOutCubic(subP(lt, 3.8, 5.0));
+    ctx.save();
+    ctx.globalAlpha *= p3;
+    drawGlassCard(ctx, c3x, cardY, cw, cardH, { accent: COLORS.amber, accentSide: "top", r: 18 });
+    drawPill(ctx, c3x + 28, cardY + 26, "STEP 3 · MILKY WAY MOTION", {
+      bg: hexToRgba(COLORS.amber, 0.14), border: hexToRgba(COLORS.amber, 0.45), color: COLORS.amber,
+      font: `700 14.5px ${FONT_MONO}`, h: 32,
+    });
+    ctx.font = `700 28px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("The Spike Moves Across the Sky", c3x + 28, cardY + 76);
+
+    const s3x = c3x + 32, s3y = cardY + 138, s3w = cw - 64, s3h = 300;
+    drawGlassCard(ctx, s3x, s3y, s3w, s3h, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const mid3X = s3x + s3w * 0.50, base3Y = s3y + 218;
+    const sweep = Math.sin(clamp01(subP(lt, 4.2, 13.0)) * Math.PI * 1.4 - 0.5) * 95;
+    const spX = mid3X + sweep;
+
+    // Rest vertical dashed line
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.30)"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(mid3X, s3y + 52); ctx.lineTo(mid3X, s3y + s3h - 44); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Ghost positions (left = blue, right = amber)
+    for (const [offX, col] of [[-95, COLORS.cyan], [+95, COLORS.amber]]) {
+      ctx.strokeStyle = hexToRgba(col, 0.35); ctx.lineWidth = 2.2; ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const px = lerp(s3x + 20, s3x + s3w - 20, i / 100);
+        const d = (px - (mid3X + offX)) / 20;
+        const py = base3Y - 122 * Math.exp(-0.5 * d * d);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // Live animated spike
+    const activeCol = sweep < 0 ? COLORS.cyan : COLORS.amber;
+    ctx.strokeStyle = activeCol; ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(s3x + 20, s3x + s3w - 20, i / 120);
+      const d = (px - spX) / 20;
+      const py = base3Y - 126 * Math.exp(-0.5 * d * d);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.font = `700 15.5px ${FONT_SANS}`; ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left"; ctx.fillText("← Looking ahead", s3x + 20, s3y + 18);
+    ctx.fillStyle = COLORS.amber; ctx.textAlign = "right"; ctx.fillText("Looking behind →", s3x + s3w - 20, s3y + 18);
+    ctx.font = `600 15.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    ctx.fillText("Shifts ~140 km/s across the sky", mid3X, s3y + s3h - 16);
+
+    drawWrappedText(
+      ctx,
+      "Because reference stars orbit the Milky Way, the fake spike slides blueward ahead of our orbit and redward behind it.",
+      c3x + 28, cardY + 468, cw - 56,
+      { size: 21, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (24 - 38s): Caught Red-Handed on Distant Galaxies ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 24.0;
+    const exRot = data.exgal.rot;
+    const exAnti = data.exgal.anti;
+    const off = -23.0;
+
+    drawSceneHeading(
+      ctx,
+      "Caught Red-Handed on Distant Galaxies",
+      "Distant galaxies shouldn't glow at our Galaxy's hydrogen color — yet a fake spike appears right after calibration",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (v) => rect.x + ((v + 245) / 490) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 37) / 60) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Real Galaxy Stacks: Before vs. After Calibration (2 Opposite Sky Directions)",
+      xTicks: [
+        { v: -200, label: "−200" }, { v: -100, label: "−100" }, { v: 0, label: "0" },
+        { v: 100, label: "+100" }, { v: 200, label: "+200" },
+      ],
+      yTicks: [
+        { v: -30, label: "−30%" }, { v: -20, label: "−20%" }, { v: -10, label: "−10%" },
+        { v: 0, label: "0%" }, { v: 10, label: "+10%" }, { v: 20, label: "+20%" },
+      ],
+      xMap, yMap,
+      xLabelParts: [{ t: "Velocity shift near red hydrogen line (km/s)" }],
+      yLabelParts: [{ t: "Extra light added to galaxy spectrum (%)" }],
+      cardPad: { l: 88, r: 28, t: 54, b: 68 },
+    });
+
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.26)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(rect.x, yMap(0)); ctx.lineTo(rect.x + rect.w, yMap(0));
+    ctx.moveTo(rect.x, yMap(off)); ctx.lineTo(rect.x + rect.w, yMap(off));
+    ctx.moveTo(xMap(0), rect.y); ctx.lineTo(xMap(0), rect.y + rect.h);
+    ctx.stroke(); ctx.setLineDash([]);
+
+    function drawStack(ex, yOff, cCol, pSf, pCf, pPred) {
+      if (pSf > 0) {
+        ctx.save(); ctx.globalAlpha *= pSf;
+        const ys = ex.sframe.map((v) => v + yOff);
+        drawPoly(ctx, ex.v, ys, xMap, yMap, COLORS.inkMuted, 2.2, pSf);
+        for (let i = 0; i < ex.v.length; i++) {
+          drawErrPt(ctx, xMap(ex.v[i]), yMap(ys[i]), yMap(ys[i] + ex.sframe_se[i]), yMap(ys[i] - ex.sframe_se[i]), {
+            color: COLORS.inkMuted, shape: "circle", r: 4.5, lw: 1.5, cap: 3.5,
+          });
+        }
+        ctx.restore();
+      }
+      if (pCf > 0) {
+        ctx.save(); ctx.globalAlpha *= pCf;
+        const ys = ex.cframe.map((v) => v + yOff);
+        drawPoly(ctx, ex.v, ys, xMap, yMap, cCol, 3.0, pCf);
+        for (let i = 0; i < ex.v.length; i++) {
+          drawErrPt(ctx, xMap(ex.v[i]), yMap(ys[i]), yMap(ys[i] + ex.cframe_se[i]), yMap(ys[i] - ex.cframe_se[i]), {
+            color: cCol, shape: "square", r: 5.2, lw: 1.8, cap: 4,
+          });
+        }
+        ctx.restore();
+      }
+      if (pPred > 0) {
+        ctx.save(); ctx.globalAlpha *= pPred;
+        drawPoly(ctx, ex.v, ex.pred.map((v) => v + yOff), xMap, yMap, COLORS.ink, 2.4, pPred, [7, 5]);
+        ctx.restore();
+      }
+    }
+
+    const pSf = easeOutCubic(subP(lt, 0.8, 2.2));
+    const pCf1 = easeOutCubic(subP(lt, 1.9, 3.5));
+    const pCf2 = easeOutCubic(subP(lt, 3.0, 4.6));
+    const pPred = easeOutCubic(subP(lt, 4.2, 5.6));
+
+    drawStack(exRot, 0, COLORS.cyan, pSf, pCf1, pPred);
+    drawStack(exAnti, off, COLORS.amber, pSf, pCf2, pPred);
+
+    // Clean, large callouts
+    const pAnn = easeOutCubic(subP(lt, 4.8, 6.0));
+    if (pAnn > 0) {
+      ctx.save(); ctx.globalAlpha *= pAnn;
+      const rx = xMap(exRot.meta.pk_v_kms), ry = yMap(exRot.meta.cframe_pk_pct);
+      drawArrow(ctx, rx + 115, ry - 18, rx + 14, ry - 4, COLORS.cyan, 2.4, 9);
+      drawGlassCard(ctx, rx + 122, ry - 46, 326, 56, { r: 10, fill: "rgba(7, 13, 26, 0.92)", accent: COLORS.cyan, accentSide: "left", shadow: false });
+      ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("+12% fake spike (looking ahead)", rx + 140, ry - 18);
+
+      const ax = xMap(exAnti.meta.pk_v_kms), ay = yMap(exAnti.meta.cframe_pk_pct + off);
+      drawArrow(ctx, ax - 108, ay - 22, ax - 14, ay - 5, COLORS.amber, 2.4, 9);
+      drawGlassCard(ctx, ax - 456, ay - 50, 340, 56, { r: 10, fill: "rgba(7, 13, 26, 0.92)", accent: COLORS.amber, accentSide: "left", shadow: false });
+      ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("+13% fake spike (looking behind)", ax - 438, ay - 22);
+      ctx.restore();
+    }
+
+    // Simple 3-line legend bottom-left
+    drawGlassCard(ctx, rect.x + 16, rect.y + rect.h - 112, 412, 96, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 16px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.beginPath(); ctx.arc(rect.x + 36, rect.y + rect.h - 88, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText("Before calibration (flat)", rect.x + 54, rect.y + rect.h - 88);
+    ctx.fillStyle = COLORS.cyan; ctx.fillRect(rect.x + 31, rect.y + rect.h - 66, 10, 10);
+    ctx.fillStyle = COLORS.amber; ctx.fillRect(rect.x + 44, rect.y + rect.h - 66, 10, 10);
+    ctx.fillStyle = COLORS.ink;
+    ctx.fillText("After calibration (shifted fake spike)", rect.x + 64, rect.y + rect.h - 61);
+    ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(rect.x + 28, rect.y + rect.h - 34); ctx.lineTo(rect.x + 56, rect.y + rect.h - 34); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Predicted from calibration hole", rect.x + 64, rect.y + rect.h - 34);
+
+    ctx.font = `500 13.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right"; ctx.textBaseline = "top";
+    ctx.fillText("bottom stack shifted −23% for clarity", rect.x + rect.w - 14, yMap(-31.2));
+    ctx.restore();
+
+    // Right side: 3 big, airy stat blocks (no cramped tables!)
+    const blocks = [
+      { v: "1,127", title: "Distant Galaxies Tested", desc: "Completely flat before calibration; fake spikes appear in all 4 sky regions after.", c: COLORS.cyan, t0: 2.2 },
+      { v: "48 / 48", title: "Camera Checks Affected", desc: "Every tested calibration across all 10 DESI cameras shows the same −11% hole.", c: ACCENT, t0: 3.4 },
+      { v: "93%", title: "Match to Star Speeds", desc: "The hole's sky position tracks each field's reference stars almost one-for-one.", c: COLORS.teal, t0: 4.6 },
+    ];
+    blocks.forEach((b, idx) => {
+      const bp = easeOutCubic(subP(lt, b.t0, b.t0 + 1.2));
+      if (bp <= 0) return;
+      const by = 238 + idx * 242;
+      ctx.save(); ctx.globalAlpha *= bp;
+      drawGlassCard(ctx, 1300, by, 540, 220, { accent: b.c, accentSide: "left", r: 16 });
+      ctx.font = `800 50px ${FONT_SANS}`; ctx.fillStyle = b.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(b.v, 1334, by + 20);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(b.title, 1334, by + 84);
+      drawWrappedText(ctx, b.desc, 1334, by + 120, 480, { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.40 });
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (38 - 51s): How the Fake Spike Shifts Star Speeds ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 38.0;
+    const wd = data.wd_dipole;
+
+    drawSceneHeading(
+      ctx,
+      "How the Fake Spike Shifts Star Speeds",
+      "When the fake bump lands off-center on a white dwarf's hydrogen line, it shoves the measured speed sideways",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1030, h: 590 };
+    const xMap = (v) => rect.x + ((v + 0.85) / 1.73) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 18) / 46) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Real White Dwarf Speed Error Across the Milky Way",
+      xTicks: [
+        { v: -0.75, label: "Looking\nbehind" }, { v: 0, label: "Sideways" }, { v: 0.75, label: "Looking\nahead" },
+      ],
+      yTicks: [
+        { v: -15, label: "−15" }, { v: -5, label: "−5" }, { v: 0, label: "0" },
+        { v: 10, label: "+10" }, { v: 20, label: "+20" },
+      ],
+      xMap, yMap,
+      xLabelParts: [{ t: "Direction along Milky Way rotation" }],
+      yLabelParts: [{ t: "Measured speed error (km/s)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 82 },
+    });
+
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.25)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 5]);
+    ctx.beginPath();
+    ctx.moveTo(rect.x, yMap(0)); ctx.lineTo(rect.x + rect.w, yMap(0));
+    ctx.moveTo(xMap(0), rect.y); ctx.lineTo(xMap(0), rect.y + rect.h);
+    ctx.stroke(); ctx.setLineDash([]);
+
+    // Helium control (grey hollow squares)
+    const pDB = easeOutCubic(subP(lt, 1.8, 3.2));
+    if (pDB > 0) {
+      ctx.save(); ctx.globalAlpha *= pDB;
+      drawPoly(ctx, wd.db.x, wd.db.y, xMap, yMap, COLORS.inkMuted, 2.2, pDB, [6, 5]);
+      for (let i = 0; i < wd.db.x.length; i++) {
+        drawErrPt(ctx, xMap(wd.db.x[i]), yMap(wd.db.y[i]), yMap(wd.db.y[i] + wd.db.se[i]), yMap(wd.db.y[i] - wd.db.se[i]), {
+          color: COLORS.inkSoft, shape: "square", r: 6.5, hollow: true,
+        });
+      }
+      ctx.restore();
+    }
+
+    // Hydrogen white dwarfs (cyan circles)
+    const pDA = easeOutCubic(subP(lt, 0.7, 2.2));
+    if (pDA > 0) {
+      ctx.save(); ctx.globalAlpha *= pDA;
+      drawPoly(ctx, wd.da.x, wd.da.y, xMap, yMap, COLORS.cyan, 3.2, pDA);
+      for (let i = 0; i < wd.da.x.length; i++) {
+        drawErrPt(ctx, xMap(wd.da.x[i]), yMap(wd.da.y[i]), yMap(wd.da.y[i] + wd.da.se[i]), yMap(wd.da.y[i] - wd.da.se[i]), {
+          color: COLORS.cyan, shape: "circle", r: 7.5,
+        });
+      }
+      ctx.restore();
+    }
+
+    // Independent Gaia binary check (amber diamonds)
+    const pGaia = easeOutCubic(subP(lt, 3.0, 4.4));
+    if (pGaia > 0) {
+      ctx.save(); ctx.globalAlpha *= pGaia;
+      for (let i = 0; i < wd.gaia_r.x.length; i++) {
+        drawErrPt(ctx, xMap(wd.gaia_r.x[i]), yMap(wd.gaia_r.y[i]), yMap(wd.gaia_r.y[i] + wd.gaia_r.se[i]), yMap(wd.gaia_r.y[i] - wd.gaia_r.se[i]), {
+          color: COLORS.amber, shape: "diamond", r: 8.2,
+        });
+      }
+      ctx.restore();
+    }
+
+    // Simple 3-item legend upper-left
+    drawGlassCard(ctx, rect.x + 18, rect.y + 16, 488, 114, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    const leg = [
+      { shape: "circle", col: COLORS.cyan, hol: false, txt: "Hydrogen white dwarfs (5,505): +15 km/s tilt (21σ)" },
+      { shape: "square", col: COLORS.inkSoft, hol: true, txt: "Helium control stars (822): nearly flat (+3 km/s)" },
+      { shape: "diamond", col: COLORS.amber, hol: false, txt: "Independent Gaia binary check (299): +21 km/s (7.5σ)" },
+    ];
+    leg.forEach((it, idx) => {
+      const ly = rect.y + 40 + idx * 32;
+      drawErrPt(ctx, rect.x + 40, ly, ly, ly, { color: it.col, shape: it.shape, r: 5.8, hollow: it.hol, lw: 0, cap: 0 });
+      ctx.font = `${idx !== 1 ? "700" : "500"} 16px ${FONT_SANS}`;
+      ctx.fillStyle = it.col; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(it.txt, rect.x + 60, ly);
+    });
+    ctx.restore();
+
+    // Right Top: Visual sketch of why an off-center spike shoves a star's measured speed
+    const pSk = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save();
+    ctx.globalAlpha *= pSk;
+    const sk = { x: 1245, y: 238, w: 595, h: 334 };
+    drawGlassCard(ctx, sk.x, sk.y, sk.w, sk.h, { accent: COLORS.cyan, accentSide: "top", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why It Pushes Measured Speeds", sk.x + 26, sk.y + 22);
+
+    const bx = sk.x + 28, by = sk.y + 68, bw = sk.w - 56, bh = 186;
+    drawGlassCard(ctx, bx, by, bw, bh, { r: 12, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const midX = bx + bw * 0.54, baseY = by + 30, spX = midX - 46;
+    const cleanY = (px) => baseY + 86 * Math.exp(-0.5 * Math.pow((px - midX) / 56, 2)) + 30 * Math.exp(-0.5 * Math.pow((px - midX) / 136, 2));
+    const obsY = (px) => cleanY(px) - 44 * Math.exp(-0.5 * Math.pow((px - spX) / 19, 2));
+
+    ctx.strokeStyle = COLORS.inkMuted; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(bx + 18, bx + bw - 18, i / 120);
+      if (i === 0) ctx.moveTo(px, cleanY(px)); else ctx.lineTo(px, cleanY(px));
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.strokeStyle = COLORS.amber; ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const px = lerp(bx + 18, bx + bw - 18, i / 120);
+      if (i === 0) ctx.moveTo(px, obsY(px)); else ctx.lineTo(px, obsY(px));
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = COLORS.inkMuted; ctx.lineWidth = 1.6; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(midX, by + 26); ctx.lineTo(midX, by + bh - 24); ctx.stroke();
+    ctx.strokeStyle = COLORS.amber;
+    ctx.beginPath(); ctx.moveTo(midX + 28, by + 26); ctx.lineTo(midX + 28, by + bh - 24); ctx.stroke();
+    ctx.setLineDash([]);
+    drawArrow(ctx, midX + 3, by + 62, midX + 26, by + 62, COLORS.amber, 2.8, 8);
+
+    ctx.font = `600 15px ${FONT_SANS}`; ctx.textBaseline = "top";
+    ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.fillText("Fake spike eats left side", bx + 18, by + 12);
+    ctx.fillStyle = COLORS.amber; ctx.textAlign = "right"; ctx.fillText("Center shoved right →", bx + bw - 18, by + 12);
+
+    ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "left";
+    ctx.fillText("Helium stars lack this line — so they stay clean.", sk.x + 26, sk.y + 276);
+    ctx.restore();
+
+    // Right Bottom: Impact on Milky Way Rotation Bars
+    const pImp = easeOutCubic(subP(lt, 3.6, 5.4));
+    ctx.save();
+    ctx.globalAlpha *= pImp;
+    const im = { x: 1245, y: 598, w: 595, h: 352 };
+    drawGlassCard(ctx, im.x, im.y, im.w, im.h, { accent: COLORS.amber, accentSide: "left", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Real Galactic Rotation Nearly Erased", im.x + 28, im.y + 22);
+    ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Measured Milky Way rotation signal in white dwarfs:", im.x + 28, im.y + 56);
+
+    const rotBars = [
+      { lbl: "Blue light (mostly clean)", val: 19.3, txt: "−19.3 km/s", col: COLORS.teal },
+      { lbl: "Published average speed", val: 11.8, txt: "−11.8 km/s  (halved)", col: COLORS.amber },
+      { lbl: "Red light (hydrogen line)", val: 3.6, txt: "−3.6 km/s  (wiped out)", col: ACCENT },
+    ];
+    const rGrow = easeOutCubic(subP(lt, 4.0, 6.2));
+    rotBars.forEach((rb, idx) => {
+      const ry = im.y + 102 + idx * 78;
+      ctx.font = `600 17px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(rb.lbl, im.x + 28, ry);
+      ctx.font = `700 17px ${FONT_MONO}`; ctx.fillStyle = rb.col; ctx.textAlign = "right";
+      ctx.fillText(rb.txt, im.x + im.w - 28, ry);
+
+      roundRectPath(ctx, im.x + 28, ry + 28, im.w - 56, 22, 6);
+      ctx.fillStyle = "rgba(148, 163, 184, 0.12)"; ctx.fill();
+      roundRectPath(ctx, im.x + 28, ry + 28, Math.max(8, (rb.val / 22) * (im.w - 56) * rGrow), 22, 6);
+      ctx.fillStyle = hexToRgba(rb.col, 0.85); ctx.fill();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (51 - 64s): Bonus Catch — Missing Einstein's Redshift ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 51.0;
+    const kin = data.kinematics;
+
+    drawSceneHeading(
+      ctx,
+      "A Second Catch: Missing Einstein's Redshift",
+      "Ultra-dense white dwarfs stretch light redward — forgetting to subtract it makes heavy stars look wildly fast",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // Left clean real chart (15,481 white dwarfs)
+    const rect = { x: 165, y: 292, w: 945, h: 590 };
+    const xMap = (v) => rect.x + ((v - 10) / 160) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 175) / 215) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Check Across 15,481 White Dwarfs in the Kinematics Catalog",
+      xTicks: [
+        { v: 20, label: "20" }, { v: 60, label: "60" }, { v: 100, label: "100" }, { v: 140, label: "140" },
+      ],
+      yTicks: [
+        { v: -150, label: "−150" }, { v: -100, label: "−100" }, { v: -50, label: "−50" }, { v: 0, label: "0" },
+      ],
+      xMap, yMap,
+      xLabelParts: [{ t: "Expected Einstein gravitational redshift (km/s)" }],
+      yLabelParts: [{ t: "Catalog speed minus raw speed (km/s)" }],
+      cardPad: { l: 86, r: 28, t: 54, b: 68 },
+    });
+
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.25)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(0)); ctx.lineTo(rect.x + rect.w, yMap(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Clipped expected diagonal
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+    const pExp = easeOutCubic(subP(lt, 1.0, 2.8));
+    drawPoly(ctx, [12, 168], [-12, -168], xMap, yMap, COLORS.amber, 3.2, pExp, [9, 6]);
+    ctx.restore();
+
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.amber; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("Where stars SHOULD sit if Einstein's shift were subtracted", xMap(60), yMap(-48));
+
+    // Observed flat teal dots
+    const pKb = easeOutCubic(subP(lt, 2.2, 3.8));
+    if (pKb > 0) {
+      ctx.save(); ctx.globalAlpha *= pKb;
+      const kb = kin.vgr_bins;
+      drawPoly(ctx, kb.x, kb.y, xMap, yMap, COLORS.teal, 3.2, pKb);
+      for (let i = 0; i < kb.x.length; i++) {
+        drawErrPt(ctx, xMap(kb.x[i]), yMap(kb.y[i]), yMap(kb.y[i] + Math.max(kb.se[i], 2.0)), yMap(kb.y[i] - Math.max(kb.se[i], 2.0)), {
+          color: COLORS.teal, shape: "circle", r: 7.2,
+        });
+      }
+      ctx.restore();
+    }
+
+    drawGlassCard(ctx, rect.x + 22, rect.y + rect.h - 104, 412, 82, { r: 12, fill: "rgba(7, 12, 24, 0.92)", accent: COLORS.teal, accentSide: "left", shadow: false });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Actual catalog: 0% subtracted", rect.x + 40, rect.y + rect.h - 90);
+    ctx.font = `500 16.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("Flat slope −0.0012 (expected −1.0)", rect.x + 40, rect.y + rect.h - 56);
+    ctx.restore();
+
+    // Right side: Dramatic speed comparison for the 80 heaviest white dwarfs
+    const pR = easeOutCubic(subP(lt, 2.6, 4.4));
+    ctx.save();
+    ctx.globalAlpha *= pR;
+    const rc = { x: 1165, y: 238, w: 675, h: 712 };
+    drawGlassCard(ctx, rc.x, rc.y, rc.w, rc.h, { accent: COLORS.amber, accentSide: "top", r: 18 });
+
+    drawPill(ctx, rc.x + 32, rc.y + 28, "80 HEAVIEST WHITE DWARFS (> 1 SUN'S MASS)", {
+      bg: hexToRgba(COLORS.amber, 0.14), border: hexToRgba(COLORS.amber, 0.45), color: COLORS.amber,
+      font: `700 14.5px ${FONT_MONO}`, h: 32,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("2.6× Speed Illusion", rc.x + 32, rc.y + 78);
+
+    const bGrow = easeOutCubic(subP(lt, 3.2, 5.4));
+    const bx = rc.x + 32, bwMax = rc.w - 64;
+
+    // Bar 1: Published
+    ctx.font = `700 20px ${FONT_SANS}`; ctx.fillStyle = ACCENT;
+    ctx.fillText("Published median 3D speed", bx, rc.y + 150);
+    ctx.font = `800 38px ${FONT_MONO}`; ctx.textAlign = "right";
+    ctx.fillText("101 km/s", bx + bwMax, rc.y + 138);
+    roundRectPath(ctx, bx, rc.y + 190, bwMax, 38, 8);
+    ctx.fillStyle = "rgba(148, 163, 184, 0.12)"; ctx.fill();
+    roundRectPath(ctx, bx, rc.y + 190, Math.max(10, (100.8 / 112) * bwMax * bGrow), 38, 8);
+    ctx.fillStyle = hexToRgba(ACCENT, 0.88); ctx.fill();
+    ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "left";
+    ctx.fillText("51% appear faster than 100 km/s", bx, rc.y + 240);
+
+    // Bar 2: Corrected
+    ctx.font = `700 20px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal;
+    ctx.fillText("True speed (after Einstein shift)", bx, rc.y + 318);
+    ctx.font = `800 38px ${FONT_MONO}`; ctx.textAlign = "right";
+    ctx.fillText("39 km/s", bx + bwMax, rc.y + 306);
+    roundRectPath(ctx, bx, rc.y + 358, bwMax, 38, 8);
+    ctx.fillStyle = "rgba(148, 163, 184, 0.12)"; ctx.fill();
+    roundRectPath(ctx, bx, rc.y + 358, Math.max(10, (38.7 / 112) * bwMax * bGrow), 38, 8);
+    ctx.fillStyle = hexToRgba(COLORS.teal, 0.88); ctx.fill();
+    ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "left";
+    ctx.fillText("Only 5% actually exceed 100 km/s", bx, rc.y + 408);
+
+    // Punchline box
+    drawGlassCard(ctx, bx, rc.y + 480, bwMax, 196, { r: 14, fill: "rgba(7, 13, 26, 0.86)", accent: COLORS.teal, accentSide: "left", shadow: false });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("False Halo Visitors Disappear", bx + 26, rc.y + 504);
+    drawWrappedText(
+      ctx,
+      "All 4 ultra-heavy white dwarfs flagged as rare galactic-halo visitors drop from 170–225 km/s down to 16–47 km/s — completely ordinary disk stars.",
+      bx + 26, rc.y + 544, bwMax - 52,
+      { size: 19.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (64 - 76s): Two Easy Fixes ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 64.0;
+
+    drawSceneHeading(
+      ctx,
+      "Two Easy Fixes for Future Sky Maps",
+      "Exploratory, unreviewed analysis — with straightforward fixes for both the DESI pipeline and current users",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    drawStatCard(ctx, 80, 246, 562, 168, {
+      value: "48 / 48",
+      label: "Camera Checks Affected",
+      sub: "−11% hydrogen dip across the sky",
+      color: ACCENT, p: subP(lt, 0.4, 1.4),
+    });
+    drawStatCard(ctx, 679, 246, 562, 168, {
+      value: "+15 km/s",
+      label: "Fake White-Dwarf Tilt",
+      sub: "21σ in DESI · confirmed by Gaia",
+      color: COLORS.cyan, p: subP(lt, 0.8, 1.8),
+    });
+    drawStatCard(ctx, 1278, 246, 562, 168, {
+      value: "101 → 39",
+      label: "Heavy-Star Speed (km/s)",
+      sub: "After subtracting Einstein's redshift",
+      color: COLORS.amber, p: subP(lt, 1.2, 2.2),
+    });
+
+    const pMid = easeOutCubic(subP(lt, 1.8, 3.0));
+    ctx.save();
+    ctx.globalAlpha *= pMid;
+
+    drawGlassCard(ctx, 80, 448, 862, 276, { accent: COLORS.teal, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("How to Fix It", 120, 478);
+    drawWrappedText(
+      ctx,
+      "Mask the hydrogen core in each reference star before calibrating future DESI reductions (or use sharper star models).",
+      120, 526, 788,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "For current DESI data, astronomers can divide out the calibration dip directly — and subtract Einstein's redshift before measuring star motions.",
+      120, 616, 788,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+
+    drawGlassCard(ctx, 972, 448, 868, 276, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Honest Limits", 1012, 478);
+    drawWrappedText(
+      ctx,
+      "This exploratory, unreviewed note builds on earlier localized DESI calibration reports using public DESI DR1 and Gaia DR4 data.",
+      1012, 526, 794,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Our simple forward model reproduces ~75% of the white-dwarf speed tilt, and cool white dwarfs also show a separate constant offset.",
+      1012, 616, 794,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 2.8, 4.0));
+    ctx.save();
+    ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 764, 1760, 140, { fill: "rgba(10, 18, 34, 0.88)", accent: ACCENT, accentSide: "top", r: 16 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Full Paper, Data Tables & Reproducible Code", 120, 796);
+    ctx.font = `600 22px ${FONT_MONO}`; ctx.fillStyle = ACCENT;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  desi-dr1-fluxcalib-halpha-dipole/", 120, 844);
+    ctx.font = `500 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · DESI DR1 & ESA Gaia DR4", 1802, 848);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 6564);
+
+    const a1 = sceneAlpha(t, 0, 10.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 9.9, 24.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 23.9, 38.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 37.9, 51.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 50.9, 64.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 63.9, 76.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "DESI DR1 · SKY SURVEY AUDIT",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 76.0;
+  const ACCENT = COLORS.blue;
+
+  const CHAPTERS = [
+    { t0: 0,  t1: 10, short: "01 Mystery",   label: "When Three Stars Dance in 3D" },
+    { t0: 10, t1: 24, short: "02 The Dance", label: "How a Tilted Third Star Squeezes the Inner Orbit" },
+    { t0: 24, t1: 38, short: "03 The Jump",  label: "Sharp Eccentricity Jump Past the 39.2° Tipping Point" },
+    { t0: 38, t1: 51, short: "04 Twin Peaks",label: "Inner Orbits Lock onto Twin 90° & 270° Pockets" },
+    { t0: 51, t1: 64, short: "05 Onset & GR",label: "Abrupt Onset at 39.2° — and Einstein's Gravity Brake" },
+    { t0: 64, t1: 76, short: "06 Takeaway",  label: "Summary & Honest Limits" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  function drawPoly(ctx, xs, ys, xMap, yMap, color, lw, frac = 1, dash = []) {
+    const n = xs.length;
+    if (n < 2 || frac <= 0) return;
+    const maxIdx = Math.min(n - 1, Math.floor(frac * (n - 1)));
+    const rem = frac * (n - 1) - maxIdx;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(xMap(xs[0]), yMap(ys[0]));
+    for (let i = 1; i <= maxIdx; i++) ctx.lineTo(xMap(xs[i]), yMap(ys[i]));
+    if (maxIdx < n - 1 && rem > 0) {
+      ctx.lineTo(xMap(lerp(xs[maxIdx], xs[maxIdx + 1], rem)), yMap(lerp(ys[maxIdx], ys[maxIdx + 1], rem)));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawErrPt(ctx, px, py, yHi, yLo, opts = {}) {
+    const col = opts.color || COLORS.blue;
+    const r = opts.r || 7;
+    const shape = opts.shape || "circle";
+    const hollow = !!opts.hollow;
+    ctx.save();
+    if (yHi !== yLo) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(px, yHi); ctx.lineTo(px, yLo);
+      ctx.moveTo(px - 6, yHi); ctx.lineTo(px + 6, yHi);
+      ctx.moveTo(px - 6, yLo); ctx.lineTo(px + 6, yLo);
+      ctx.stroke();
+    }
+    ctx.fillStyle = hollow ? "#060A14" : col;
+    ctx.strokeStyle = hollow ? col : "#060A14";
+    ctx.lineWidth = hollow ? 2.4 : 1.6;
+    if (shape === "square") {
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      ctx.strokeRect(px - r, py - r, r * 2, r * 2);
+    } else if (shape === "diamond") {
+      ctx.beginPath();
+      ctx.moveTo(px, py - r - 1.5); ctx.lineTo(px + r + 1.5, py);
+      ctx.lineTo(px, py + r + 1.5); ctx.lineTo(px - r - 1.5, py); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Animated 3D-tilted nested triple star visual
+  function drawTripleSystem(ctx, cx, cy, scale, lt, steep = true) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // Outer companion orbit (tilted steeply vs nearly flat)
+    const outRot = steep ? -0.62 : -0.10;
+    const outRx = 265, outRy = steep ? 128 : 96;
+    ctx.strokeStyle = hexToRgba(COLORS.gold, steep ? 0.55 : 0.40);
+    ctx.lineWidth = 2.4; ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.ellipse(0, 0, outRx, outRy, outRot, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Outer third star
+    const oa = -0.55 - lt * 0.42;
+    const olx = outRx * Math.cos(oa), oly = outRy * Math.sin(oa);
+    const ox = olx * Math.cos(outRot) - oly * Math.sin(outRot);
+    const oy = olx * Math.sin(outRot) + oly * Math.cos(outRot);
+    drawGlowStar(ctx, ox, oy, 11.5, "#FFFBEB", COLORS.gold, 0.72);
+
+    // Inner binary orbit: breathes between round and eccentric when steep, locked near 90 deg
+    const breath = steep ? (0.48 + 0.24 * Math.sin(lt * 1.15)) : 0.14;
+    const inA = 112;
+    const inB = inA * Math.sqrt(1 - breath * breath);
+    const inRot = steep ? (0.14 * Math.sin(lt * 1.15)) : (lt * 0.55);
+    const focX = steep ? (inA * breath * 0.55) : 0;
+
+    // 90°/270° libration pocket arc when steep
+    if (steep) {
+      ctx.strokeStyle = hexToRgba(COLORS.blue, 0.35);
+      ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(-140, 0); ctx.lineTo(140, 0); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.save();
+    ctx.rotate(inRot);
+    ctx.strokeStyle = hexToRgba(COLORS.blue, 0.80);
+    ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.ellipse(focX, 0, inA, inB, 0, 0, Math.PI * 2); ctx.stroke();
+
+    const ia = lt * 2.1;
+    const ix1 = focX + inA * Math.cos(ia), iy1 = inB * Math.sin(ia);
+    drawGlowStar(ctx, -focX * 0.45, 0, 12.5, "#E0F2FE", COLORS.cyan, 0.75);
+    drawGlowStar(ctx, ix1, iy1, 8.0, "#DBEAFE", COLORS.blue, 0.65);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 10s): The Mystery ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right animated 3D nested triple visual
+    drawTripleSystem(ctx, 1435, 430, 0.96, lt, true);
+
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillText("Steeply Tilted Outer Star (> 39.2°)", 1435, 214);
+    ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("Inner Pair Stretches & Locks at 90° / 270°", 1435, 654);
+
+    drawGlassCard(ctx, 1130, 696, 610, 56, { r: 12, fill: "rgba(10, 17, 32, 0.84)", shadow: false });
+    ctx.font = `700 16.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Kozai–Lidov resonance caught directly in 3D space", 1435, 724);
+
+    // Left hero title block
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.15));
+    ctx.save(); ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 · 3D TRIPLE STARS", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.5), color: ACCENT,
+      font: `700 15.5px ${FONT_MONO}`, h: 36,
+    });
+    ctx.font = `800 66px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("When Three Stars", 80, 238);
+    ctx.fillText("Dance in", 80, 314);
+    ctx.fillStyle = ACCENT;
+    ctx.fillText("3D Space", 80, 390);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.85, 1.95));
+    ctx.save(); ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Gaia DR4 maps 1,065 triple-star systems in full 3D — catching a 60-year-old gravitational resonance directly in the act.",
+      80, 492, 860,
+      { size: 25.5, color: COLORS.inkSoft, lineHeight: 1.46 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 1.75, 2.95));
+    ctx.save(); ctx.globalAlpha *= p3;
+    const chips = [
+      { v: "1,065", l: "3D triple systems", c: ACCENT },
+      { v: "39.2°", l: "Critical tilt angle", c: COLORS.gold },
+      { v: "−4.9σ", l: "Twin 90°/270° peaks", c: COLORS.teal },
+    ];
+    chips.forEach((ch, idx) => {
+      const x = 80 + idx * 304;
+      drawGlassCard(ctx, x, 678, 282, 134, { accent: ch.c, accentSide: "top", r: 14 });
+      ctx.font = `800 42px ${FONT_SANS}`; ctx.fillStyle = ch.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(ch.v, x + 22, 700);
+      ctx.font = `600 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText(ch.l, x + 22, 760);
+    });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:16", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (10 - 24s): How a Tilted Third Star Squeezes the Inner Orbit ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 10.0;
+
+    drawSceneHeading(
+      ctx,
+      "How a Tilted Third Star Squeezes the Inner Orbit",
+      "Below a 39.2° tilt, inner pairs stay calm and round — above 39.2°, gravity pumps them into locked ovals",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const cardY = 246, cardH = 660, cw = 855;
+    const leftX = 80, rightX = 985;
+
+    // Left: Flat triples (< 39.2 deg)
+    const pL = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save(); ctx.globalAlpha *= pL;
+    drawGlassCard(ctx, leftX, cardY, cw, cardH, { accent: COLORS.teal, accentSide: "top", r: 18 });
+    drawPill(ctx, leftX + 32, cardY + 28, "FLAT TRIPLES · TILT < 39.2°", {
+      bg: hexToRgba(COLORS.teal, 0.14), border: hexToRgba(COLORS.teal, 0.48), color: COLORS.teal,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Calm, Round & Free-Spinning", leftX + 32, cardY + 78);
+
+    const bx1 = leftX + 32, by1 = cardY + 136, bw1 = cw - 64, bh1 = 356;
+    drawGlassCard(ctx, bx1, by1, bw1, bh1, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    drawTripleSystem(ctx, bx1 + bw1 * 0.5, by1 + bh1 * 0.42, 0.68, lt, false);
+    drawPill(ctx, bx1 + bw1 * 0.5, by1 + bh1 - 42, "CLOSEST POINT ROTATES THROUGH ALL 360°", {
+      align: "center", bg: hexToRgba(COLORS.teal, 0.14), border: hexToRgba(COLORS.teal, 0.45), color: COLORS.teal,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+
+    drawWrappedText(
+      ctx,
+      "When the outer star orbits near the same plane, the inner binary stays gently rounded and its closest approach slowly drifts around the entire circle.",
+      leftX + 32, cardY + 520, cw - 64,
+      { size: 21.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    // Right: Steep triples (> 39.2 deg)
+    const pR = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pR;
+    drawGlassCard(ctx, rightX, cardY, cw, cardH, { accent: COLORS.gold, accentSide: "top", r: 18 });
+    drawPill(ctx, rightX + 32, cardY + 28, "STEEP TRIPLES · TILT > 39.2°", {
+      bg: hexToRgba(COLORS.gold, 0.14), border: hexToRgba(COLORS.gold, 0.48), color: COLORS.gold,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Stretched & Locked at 90° / 270°", rightX + 32, cardY + 78);
+
+    const bx2 = rightX + 32, by2 = cardY + 136, bw2 = cw - 64, bh2 = 356;
+    drawGlassCard(ctx, bx2, by2, bw2, bh2, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    drawTripleSystem(ctx, bx2 + bw2 * 0.5, by2 + bh2 * 0.42, 0.68, lt, true);
+    drawPill(ctx, bx2 + bw2 * 0.5, by2 + bh2 - 42, "KOZAI–LIDOV TRAP → ROCKS AROUND 90° OR 270°", {
+      align: "center", bg: hexToRgba(COLORS.gold, 0.16), border: hexToRgba(COLORS.gold, 0.52), color: COLORS.gold,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+
+    drawWrappedText(
+      ctx,
+      "Tilt past 39.2° and the outer star's gravity trades tilt for stretch — pumping the inner orbit into an oval while trapping its alignment at 90° or 270°.",
+      rightX + 32, cardY + 520, cw - 64,
+      { size: 21.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (24 - 38s): Sharp Eccentricity Jump at 39.2 deg ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 24.0;
+    const es = data.ecc_step;
+
+    drawSceneHeading(
+      ctx,
+      "Inner Orbits Jump Into Ovals Right at 39.2°",
+      "Across 1,065 3D Gaia DR4 triples, inner orbital stretchiness leaps sharply across the exact theoretical tipping point",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (phi) => rect.x + (phi / 90.0) * rect.w;
+    const yMap = (e) => rect.y + rect.h - (e / 1.0) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Inner Orbit Stretchiness vs. 3D Tilt Between Orbits (1,065 Gaia DR4 Triples)",
+      xTicks: [0, 15, 30, 45, 60, 75, 90].map((v) => ({ v, label: `${v}°` })),
+      yTicks: [0, 0.2, 0.4, 0.6, 0.8, 1.0].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap, yMap,
+      xLabelParts: [{ t: "3D mutual tilt between inner & outer orbits (0° = flat, 90° = perpendicular)" }],
+      yLabelParts: [{ t: "Inner orbit stretchiness (0 = circle, 1 = extreme oval)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Shaded ZLK instability zone (>= 39.23 deg)
+    const xCrit = xMap(data.zlk_crit);
+    ctx.fillStyle = hexToRgba(COLORS.gold, 0.08);
+    ctx.fillRect(xCrit, rect.y, rect.x + rect.w - xCrit, rect.h);
+    ctx.strokeStyle = hexToRgba(COLORS.gold, 0.85); ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(xCrit, rect.y); ctx.lineTo(xCrit, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Critical Tilt = 39.2° (ZLK Zone →)", xCrit + 14, rect.y + 14);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    // Background 1,065 individual triples
+    const pBg = easeOutCubic(subP(lt, 0.5, 1.8));
+    if (pBg > 0) {
+      ctx.fillStyle = `rgba(148, 163, 184, ${0.22 * pBg})`;
+      for (const [phi, e] of es.scatter) {
+        ctx.beginPath(); ctx.arc(xMap(phi), yMap(e), 3.1, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Theoretical Kozai-Lidov maximum eccentricity envelope
+    const pEnv = easeOutCubic(subP(lt, 1.2, 2.8));
+    if (pEnv > 0) {
+      drawPoly(ctx, es.emax_curve.phi, es.emax_curve.emax, xMap, yMap, hexToRgba(COLORS.rose, 0.78), 2.4, pEnv, [7, 5]);
+    }
+
+    // Strict-sample median (teal dashed squares)
+    const pStr = easeOutCubic(subP(lt, 1.8, 3.4));
+    if (pStr > 0) {
+      ctx.save(); ctx.globalAlpha *= pStr;
+      drawPoly(ctx, es.strict_bins.map((b) => b.x + 1.0), es.strict_bins.map((b) => b.y), xMap, yMap, COLORS.teal, 2.6, pStr, [5, 4]);
+      for (const b of es.strict_bins) {
+        drawErrPt(ctx, xMap(b.x + 1.0), yMap(b.y), yMap(b.y + b.se), yMap(b.y - b.se), { color: COLORS.teal, shape: "square", r: 6.2 });
+      }
+      ctx.restore();
+    }
+
+    // All-triples median (bright blue solid circles)
+    const pAll = easeOutCubic(subP(lt, 2.4, 4.2));
+    if (pAll > 0) {
+      ctx.save(); ctx.globalAlpha *= pAll;
+      drawPoly(ctx, es.all_bins.map((b) => b.x), es.all_bins.map((b) => b.y), xMap, yMap, COLORS.blue, 3.6, pAll);
+      for (const b of es.all_bins) {
+        drawErrPt(ctx, xMap(b.x), yMap(b.y), yMap(b.y + b.se), yMap(b.y - b.se), { color: COLORS.blue, shape: "circle", r: 7.5 });
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Legend upper-left (empty space above flat triples!)
+    drawGlassCard(ctx, rect.x + 16, rect.y + 16, 404, 114, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 15.5px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    drawErrPt(ctx, rect.x + 38, rect.y + 39, rect.y + 39, rect.y + 39, { color: COLORS.blue, shape: "circle", r: 6 });
+    ctx.fillStyle = COLORS.blue; ctx.fillText("All 1,065 3D Gaia triples (median)", rect.x + 56, rect.y + 39);
+    drawErrPt(ctx, rect.x + 38, rect.y + 72, rect.y + 72, rect.y + 72, { color: COLORS.teal, shape: "square", r: 5.5 });
+    ctx.fillStyle = COLORS.teal; ctx.fillText("Strict DPAC subset (710 triples)", rect.x + 56, rect.y + 72);
+    ctx.strokeStyle = COLORS.rose; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(rect.x + 26, rect.y + 104); ctx.lineTo(rect.x + 50, rect.y + 104); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.rose; ctx.fillText("Theoretical Kozai–Lidov ceiling", rect.x + 56, rect.y + 104);
+    ctx.restore();
+
+    // Right side: 3 big clean stat blocks
+    const blocks = [
+      { v: "0.25 → 0.37", title: "Sudden Stretch Step", desc: "Clean inner orbits jump sharply past 39.2° (p = 1.4×10⁻⁹) and hold after 7D covariate matching.", c: ACCENT, t0: 2.0 },
+      { v: "0.42 vs 0.33", title: "Deep Inside the Trap", desc: "Systems sitting inside the theoretical resonance boundary stretch even further than those outside.", c: COLORS.gold, t0: 3.2 },
+      { v: "Null Control", title: "Outer Orbit Flat", desc: "Outer-orbit stretchiness shows zero regression step (p = 0.33) — ruling out measurement bias.", c: COLORS.teal, t0: 4.4 },
+    ];
+    blocks.forEach((b, idx) => {
+      const bp = easeOutCubic(subP(lt, b.t0, b.t0 + 1.2));
+      if (bp <= 0) return;
+      const by = 238 + idx * 242;
+      ctx.save(); ctx.globalAlpha *= bp;
+      drawGlassCard(ctx, 1300, by, 540, 220, { accent: b.c, accentSide: "left", r: 16 });
+      ctx.font = `800 44px ${FONT_SANS}`; ctx.fillStyle = b.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(b.v, 1334, by + 20);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(b.title, 1334, by + 82);
+      drawWrappedText(ctx, b.desc, 1334, by + 118, 480, { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.40 });
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (38 - 51s): Twin Peaks at 90 and 270 deg ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 38.0;
+    const tp = data.twin_peaks;
+
+    drawSceneHeading(
+      ctx,
+      "Twin Peaks Locked Right at 90° and 270°",
+      "Inside the tilted zone, inner orbits pile up at the exact two angles predicted by Kozai–Lidov theory",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (deg) => rect.x + (deg / 360.0) * rect.w;
+    const yMap = (cnt) => rect.y + rect.h - (cnt / 24.0) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: `Inner Orbit Orientation in Steep Triples (122 Clean High-Quality ZLK Systems)`,
+      xTicks: [0, 60, 90, 120, 180, 240, 270, 300, 360].map((v) => ({ v, label: `${v}°` })),
+      yTicks: [0, 5, 10, 15, 20].map((v) => ({ v, label: String(v) })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Inner orbit alignment angle relative to the outer plane (0°–360°)" }],
+      yLabelParts: [{ t: "Triples per 30° angle bin" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Shaded 90° & 270° ZLK pocket zones
+    for (const wk of [90, 270]) {
+      ctx.fillStyle = hexToRgba(COLORS.gold, 0.11);
+      ctx.fillRect(xMap(wk - 30), rect.y, xMap(wk + 30) - xMap(wk - 30), rect.h);
+      ctx.strokeStyle = hexToRgba(COLORS.gold, 0.78); ctx.lineWidth = 2.0; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(xMap(wk), rect.y + 42); ctx.lineTo(xMap(wk), rect.y + rect.h); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `800 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(`${wk}° Pocket`, xMap(wk), rect.y + 14);
+    }
+
+    // Uniform baseline
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.48)"; ctx.lineWidth = 1.8; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(tp.uniform)); ctx.lineTo(rect.x + rect.w, yMap(tp.uniform)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Bars (inner orbit)
+    const barGrow = easeOutCubic(subP(lt, 0.9, 3.2));
+    const bw = (30.0 / 360.0) * rect.w - 8;
+    for (let i = 0; i < tp.centers.length; i++) {
+      const deg = tp.centers[i];
+      const v = tp.h_in[i];
+      const isPeak = (deg >= 60 && deg <= 120) || (deg >= 240 && deg <= 300);
+      const bh = (yMap(0) - yMap(v)) * barGrow;
+      roundRectPath(ctx, xMap(deg) - bw / 2, yMap(0) - bh, bw, bh, 5);
+      ctx.fillStyle = isPeak ? hexToRgba(COLORS.blue, 0.85) : hexToRgba(COLORS.blue, 0.36);
+      ctx.fill();
+    }
+
+    // Red stepped outer-orbit negative control on the exact same systems
+    const pCtrl = easeOutCubic(subP(lt, 2.2, 3.8));
+    if (pCtrl > 0) {
+      ctx.save(); ctx.globalAlpha *= pCtrl;
+      ctx.strokeStyle = COLORS.rose; ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      for (let i = 0; i < tp.centers.length; i++) {
+        const x0 = xMap(i * 30), x1 = xMap((i + 1) * 30), y = yMap(tp.h_out[i]);
+        if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Legend centered cleanly in the open 120°-240° trough above the low middle bars
+    const lx = xMap(180) - 186, ly = rect.y + 16;
+    drawGlassCard(ctx, lx, ly, 372, 108, { r: 12, fill: "rgba(7, 12, 24, 0.94)", shadow: false });
+    ctx.font = `600 15px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = COLORS.blue; ctx.fillRect(lx + 18, ly + 20, 16, 12);
+    ctx.fillStyle = COLORS.ink; ctx.fillText("Inner orbits (locked at 90° & 270°)", lx + 44, ly + 26);
+    ctx.strokeStyle = COLORS.rose; ctx.lineWidth = 2.8;
+    ctx.beginPath(); ctx.moveTo(lx + 18, ly + 56); ctx.lineTo(lx + 34, ly + 56); ctx.stroke();
+    ctx.fillStyle = COLORS.rose; ctx.fillText("Outer orbits on same stars (flat)", lx + 44, ly + 56);
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.6)"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(lx + 18, ly + 86); ctx.lineTo(lx + 34, ly + 86); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.inkSoft; ctx.fillText("Random flat expectation (10.2/bin)", lx + 44, ly + 86);
+    ctx.restore();
+
+    // Right side: 2 big clean cards
+    const pC1 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 344, { accent: ACCENT, accentSide: "left", r: 16 });
+    ctx.font = `800 50px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("2.03 : 1", 1336, 264);
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Twin 90° & 270° Peaks", 1336, 330);
+    drawWrappedText(
+      ctx,
+      "Twice as many inner orbits cluster near 90° and 270° as at 0° and 180° — hitting −4.9σ against 5,000 random orbit shuffles.",
+      1336, 374, 474,
+      { size: 20.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.6, 5.0));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 610, 540, 340, { accent: COLORS.rose, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Same Stars, Flat Controls", 1336, 640);
+    drawWrappedText(
+      ctx,
+      "Measuring the outer orbit of the exact same triples (red line, p = 0.22), raw sky angles (p = 0.69), or flat triples (p = 0.73) produces zero peaks.",
+      1336, 692, 474,
+      { size: 20.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (51 - 64s): Sharp Onset at 39.2 deg & Einstein's Gravity Brake ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 51.0;
+    const pt = data.phase_transition;
+
+    drawSceneHeading(
+      ctx,
+      "Abrupt Onset at 39.2° — Stopped by Einstein",
+      "The orientation lock switches on right above 39.2° — and disappears where General Relativity speeds up precession",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (phi) => rect.x + (phi / 90.0) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 0.58) / 0.82) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Orientation Lock Strength vs. 3D Tilt Angle (Negative = Locked at 90° / 270°)",
+      xTicks: [0, 15, 30, 45, 60, 75, 90].map((v) => ({ v, label: `${v}°` })),
+      yTicks: [-0.5, -0.4, -0.3, -0.2, -0.1, 0.0, 0.1, 0.2].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap, yMap,
+      xLabelParts: [{ t: "3D mutual tilt between inner & outer orbits (deg)" }],
+      yLabelParts: [{ t: "90°/270° lock signal (0 = random, negative = locked)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // ZLK window shading
+    const xCrit = xMap(data.zlk_crit);
+    ctx.fillStyle = hexToRgba(COLORS.gold, 0.08);
+    ctx.fillRect(xCrit, rect.y, rect.x + rect.w - xCrit, rect.h);
+    ctx.strokeStyle = hexToRgba(COLORS.gold, 0.85); ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(xCrit, rect.y); ctx.lineTo(xCrit, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("ZLK Window (≥ 39.2°)", xCrit + 14, rect.y + 14);
+
+    // Zero baseline + exact ODE librating/circulating lines
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.40)"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(0)); ctx.lineTo(rect.x + rect.w, yMap(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = hexToRgba(COLORS.violet, 0.80); ctx.lineWidth = 2.2; ctx.setLineDash([8, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(pt.ode_lib)); ctx.lineTo(rect.x + rect.w, yMap(pt.ode_lib)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.violet; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("Pure Kozai–Lidov Trapping (ODE model)", rect.x + 16, yMap(pt.ode_lib) - 6);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    // Outer-orbit negative control (hollow red squares)
+    const pOut = easeOutCubic(subP(lt, 1.0, 2.6));
+    if (pOut > 0) {
+      ctx.save(); ctx.globalAlpha *= pOut;
+      drawPoly(ctx, pt.bins.map((b) => b.x + 1.4), pt.bins.map((b) => b.out_y), xMap, yMap, COLORS.rose, 2.4, pOut, [5, 4]);
+      for (const b of pt.bins) {
+        drawErrPt(ctx, xMap(b.x + 1.4), yMap(b.out_y), yMap(b.out_y + b.out_se), yMap(b.out_y - b.out_se), { color: COLORS.rose, shape: "square", r: 6.0, hollow: true });
+      }
+      ctx.restore();
+    }
+
+    // Inner-orbit signal (solid blue circles)
+    const pIn = easeOutCubic(subP(lt, 2.0, 4.0));
+    if (pIn > 0) {
+      ctx.save(); ctx.globalAlpha *= pIn;
+      drawPoly(ctx, pt.bins.map((b) => b.x), pt.bins.map((b) => b.in_y), xMap, yMap, COLORS.blue, 3.6, pIn);
+      for (const b of pt.bins) {
+        drawErrPt(ctx, xMap(b.x), yMap(b.in_y), yMap(b.in_y + b.in_se), yMap(b.in_y - b.in_se), { color: COLORS.blue, shape: "circle", r: 7.5 });
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Legend lower-left (wide open space well below the 0-39 deg points!)
+    drawGlassCard(ctx, rect.x + 18, rect.y + 332, 376, 84, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 15.5px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    drawErrPt(ctx, rect.x + 40, rect.y + 356, rect.y + 356, rect.y + 356, { color: COLORS.blue, shape: "circle", r: 6 });
+    ctx.fillStyle = COLORS.blue; ctx.fillText("Inner orbit (locks past 39.2°)", rect.x + 58, rect.y + 356);
+    drawErrPt(ctx, rect.x + 40, rect.y + 390, rect.y + 390, rect.y + 390, { color: COLORS.rose, shape: "square", r: 5.5, hollow: true });
+    ctx.fillStyle = COLORS.rose; ctx.fillText("Outer-orbit control (stays flat)", rect.x + 58, rect.y + 390);
+    ctx.restore();
+
+    // Right side: 2 big clean cards
+    const pC1 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 344, { accent: COLORS.violet, accentSide: "left", r: 16 });
+    ctx.font = `800 46px ${FONT_SANS}`; ctx.fillStyle = COLORS.violet; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("65% – 96%", 1336, 264);
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Trapped in High-SNR Triples", 1336, 330);
+    drawWrappedText(
+      ctx,
+      "Once astrometry's 180° mirror dilution is accounted for, most sharp inclined triples in Gaia DR4 sit locked inside the Kozai–Lidov pocket — strengthening to 31/33 negative at top SNR.",
+      1336, 374, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.6, 5.0));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 610, 540, 340, { accent: COLORS.gold, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Einstein's Gravity Turns It Off", 1336, 640);
+    drawWrappedText(
+      ctx,
+      "In 37 compact triples where General Relativity precesses the inner orbit faster than the outer star pulls it, the 90°/270° lock vanishes completely (+0.06, p = 0.40).",
+      1336, 692, 474,
+      { size: 20.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (64 - 76s): Summary & Honest Limits ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 64.0;
+
+    drawSceneHeading(
+      ctx,
+      "3D Kozai–Lidov Resonance Caught Across 1,065 Triples",
+      "Exploratory, unreviewed 3D orbital analysis of ESA Gaia DR4 hierarchical multiple stars",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const pTop = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save(); ctx.globalAlpha *= pTop;
+    const tops = [
+      { v: "1,065", title: "3D Gaia DR4 Triples", sub: "966 clean boundary-free orbits", c: ACCENT },
+      { v: "−4.9σ", title: "Twin 90° & 270° Lock", sub: "Switches on sharply at 39.2°", c: COLORS.gold },
+      { v: "Null",  title: "5 Negative Controls", sub: "Outer orbit, sky, flat & GR-damped", c: COLORS.teal },
+    ];
+    tops.forEach((m, idx) => {
+      const x = 80 + idx * 598;
+      drawGlassCard(ctx, x, 244, 564, 174, { accent: m.c, accentSide: "top", r: 16 });
+      ctx.font = `800 46px ${FONT_SANS}`; ctx.fillStyle = m.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(m.v, x + 28, 266);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(m.title, x + 28, 326);
+      ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillText(m.sub, x + 28, 362);
+    });
+    ctx.restore();
+
+    const pMid = easeOutCubic(subP(lt, 1.6, 2.8));
+    ctx.save(); ctx.globalAlpha *= pMid;
+    drawGlassCard(ctx, 80, 448, 864, 276, { accent: ACCENT, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Big Picture", 120, 478);
+    drawWrappedText(
+      ctx,
+      "Gaia DR4 catches the 3D Kozai–Lidov resonance directly across hundreds of triple stars — exposing both the 39.2° tipping point and twin 90°/270° pockets.",
+      120, 526, 788,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Tight pairs where General Relativity outruns the third star's pull lose the lock cleanly, showing Einstein's gravity acting as a natural brake.",
+      120, 624, 788,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+
+    drawGlassCard(ctx, 972, 448, 868, 276, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Honest Limits", 1012, 478);
+    drawWrappedText(
+      ctx,
+      "Pure sky orbits keep a 180° mirror ambiguity per orbit, and Gaia's sensitivity favors surviving moderate-eccentricity librators over raw birth fractions.",
+      1012, 526, 794,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Spectroscopic velocity follow-up of our 20 golden targets can break the mirror symmetry; an earlier photometric metallicity hint was retracted as starlight blending.",
+      1012, 624, 794,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 2.8, 4.0));
+    ctx.save(); ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 764, 1760, 140, { fill: "rgba(10, 18, 34, 0.88)", accent: ACCENT, accentSide: "top", r: 16 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Full Paper, 1,065-Triple Catalog & Reproducible Code", 120, 796);
+    ctx.font = `600 22px ${FONT_MONO}`; ctx.fillStyle = ACCENT;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-triple-zlk-libration/", 120, 844);
+    ctx.font = `500 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4", 1802, 848);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 808);
+
+    const a1 = sceneAlpha(t, 0, 10.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 9.9, 24.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 23.9, 38.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 37.9, 51.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 50.9, 64.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 63.9, 76.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 · 3D TRIPLE STARS",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

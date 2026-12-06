@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 76.0;
+  const ACCENT = COLORS.rose;
+
+  const CHAPTERS = [
+    { t0: 0,  t1: 10, short: "01 Mystery",   label: "A 100-Year Mystery Inside Dying Red Giants" },
+    { t0: 10, t1: 24, short: "02 Two Ideas", label: "Hidden Dusty Companion vs. Giant Boiling Cells" },
+    { t0: 24, t1: 38, short: "03 No Wobble", label: "Zero Sky Wobble Rules Out Companions" },
+    { t0: 38, t1: 51, short: "04 Speed Lock",label: "155° Opposite Speed Pattern (Not Random Orbits)" },
+    { t0: 51, t1: 64, short: "05 Color Lag", label: "Blue & Red Light Fall Out of Step Across 36,794 Stars" },
+    { t0: 64, t1: 76, short: "06 Takeaway",  label: "Summary & Honest Limits" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  function drawPoly(ctx, xs, ys, xMap, yMap, color, lw, frac = 1, dash = []) {
+    const n = xs.length;
+    if (n < 2 || frac <= 0) return;
+    const maxIdx = Math.min(n - 1, Math.floor(frac * (n - 1)));
+    const rem = frac * (n - 1) - maxIdx;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(xMap(xs[0]), yMap(ys[0]));
+    for (let i = 1; i <= maxIdx; i++) ctx.lineTo(xMap(xs[i]), yMap(ys[i]));
+    if (maxIdx < n - 1 && rem > 0) {
+      ctx.lineTo(xMap(lerp(xs[maxIdx], xs[maxIdx + 1], rem)), yMap(lerp(ys[maxIdx], ys[maxIdx + 1], rem)));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawErrPt(ctx, px, py, yHi, yLo, opts = {}) {
+    const col = opts.color || COLORS.rose;
+    const r = opts.r || 7;
+    const shape = opts.shape || "circle";
+    ctx.save();
+    if (yHi !== yLo) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(px, yHi); ctx.lineTo(px, yLo);
+      ctx.moveTo(px - 6, yHi); ctx.lineTo(px + 6, yHi);
+      ctx.moveTo(px - 6, yLo); ctx.lineTo(px + 6, yLo);
+      ctx.stroke();
+    }
+    ctx.fillStyle = col;
+    ctx.strokeStyle = "#060A14";
+    ctx.lineWidth = 1.6;
+    if (shape === "square") {
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      ctx.strokeRect(px - r, py - r, r * 2, r * 2);
+    } else if (shape === "diamond") {
+      ctx.beginPath();
+      ctx.moveTo(px, py - r - 1.5); ctx.lineTo(px + r + 1.5, py);
+      ctx.lineTo(px, py + r + 1.5); ctx.lineTo(px - r - 1.5, py); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (shape === "triangle") {
+      ctx.beginPath();
+      ctx.moveTo(px, py - r - 2); ctx.lineTo(px + r + 1.5, py + r); ctx.lineTo(px - r - 1.5, py + r); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Animated boiling convective red giant
+  function drawBoilingRedGiant(ctx, cx, cy, R, lt) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const pulse = 1.0 + 0.035 * Math.sin(lt * 1.4);
+    const rNow = R * pulse;
+
+    // Outer warm atmospheric corona
+    const halo = ctx.createRadialGradient(0, 0, rNow * 0.65, 0, 0, rNow * 1.75);
+    halo.addColorStop(0, "rgba(251, 113, 133, 0.42)");
+    halo.addColorStop(0.55, "rgba(225, 29, 72, 0.14)");
+    halo.addColorStop(1, "rgba(225, 29, 72, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(0, 0, rNow * 1.75, 0, Math.PI * 2); ctx.fill();
+
+    // Main star body clipped so giant convective granules stay inside
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, rNow, 0, Math.PI * 2); ctx.clip();
+
+    const base = ctx.createRadialGradient(-rNow * 0.18, -rNow * 0.2, rNow * 0.1, 0, 0, rNow);
+    base.addColorStop(0, "#FDE68A");
+    base.addColorStop(0.35, "#FB923C");
+    base.addColorStop(0.75, "#E11D48");
+    base.addColorStop(1, "#7F1D1D");
+    ctx.fillStyle = base;
+    ctx.fillRect(-rNow, -rNow, rNow * 2, rNow * 2);
+
+    // 7 giant boiling convective super-cells slowly brightening & cooling
+    const cells = [
+      { a: 0.4, d: 0.36, s: 0.46, ph: 0.0 },
+      { a: 1.5, d: 0.48, s: 0.42, ph: 1.1 },
+      { a: 2.6, d: 0.44, s: 0.50, ph: 2.3 },
+      { a: 3.8, d: 0.50, s: 0.44, ph: 3.4 },
+      { a: 5.0, d: 0.40, s: 0.48, ph: 4.7 },
+      { a: 0.9, d: 0.72, s: 0.38, ph: 5.5 },
+      { a: 4.3, d: 0.14, s: 0.40, ph: 2.0 },
+    ];
+    for (const c of cells) {
+      const ang = c.a + lt * 0.08;
+      const px = Math.cos(ang) * rNow * c.d;
+      const py = Math.sin(ang) * rNow * c.d;
+      const bright = 0.5 + 0.5 * Math.sin(lt * 1.3 + c.ph);
+      const cr = rNow * c.s * (0.85 + 0.2 * bright);
+      const g = ctx.createRadialGradient(px, py, 0, px, py, cr);
+      if (bright > 0.48) {
+        g.addColorStop(0, `rgba(254, 243, 199, ${0.52 * bright})`);
+        g.addColorStop(0.55, `rgba(251, 146, 60, ${0.28 * bright})`);
+        g.addColorStop(1, "rgba(251, 146, 60, 0)");
+      } else {
+        g.addColorStop(0, `rgba(69, 10, 10, ${0.46 * (1 - bright)})`);
+        g.addColorStop(1, "rgba(69, 10, 10, 0)");
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, cr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle crisp limb highlight
+    ctx.strokeStyle = "rgba(254, 205, 211, 0.35)";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.arc(0, 0, rNow, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 10s): The Mystery ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right animated giant boiling red giant (steady center of mass!)
+    drawBoilingRedGiant(ctx, 1435, 438, 142, lt);
+
+    // Crosshair showing steady center of mass (zero sideways wobble)
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.45); ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(1435 - 195, 438); ctx.lineTo(1435 + 195, 438);
+    ctx.moveTo(1435, 438 - 195); ctx.lineTo(1435, 438 + 195);
+    ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.gold;
+    ctx.fillText("Giant Slow Convective Cells Boiling Inside", 1435, 224);
+    ctx.fillStyle = COLORS.cyan;
+    ctx.fillText("Center of Mass Stays Put → Zero Binary Wobble", 1435, 650);
+
+    drawGlassCard(ctx, 1130, 696, 610, 56, { r: 12, fill: "rgba(10, 17, 32, 0.84)", shadow: false });
+    ctx.font = `700 16.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Four independent Gaia DR4 tests settle a century-old debate", 1435, 724);
+
+    // Left hero title block
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.15));
+    ctx.save(); ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 · RED-GIANT MYSTERY", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.5), color: ACCENT,
+      font: `700 15.5px ${FONT_MONO}`, h: 36,
+    });
+    ctx.font = `800 66px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Do Dying", 80, 238);
+    ctx.fillText("Red Giants", 80, 314);
+    ctx.fillStyle = ACCENT;
+    ctx.fillText("Slowly Dim?", 80, 390);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.85, 1.95));
+    ctx.save(); ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "For a century, astronomers debated whether red giants' 1–4 year dimming cycles come from an orbiting dusty companion or giant boiling cells inside the star. Gaia DR4 settles it.",
+      80, 492, 860,
+      { size: 24.5, color: COLORS.inkSoft, lineHeight: 1.46 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 1.75, 2.95));
+    ctx.save(); ctx.globalAlpha *= p3;
+    const chips = [
+      { v: "36,794", l: "Red giants measured", c: ACCENT },
+      { v: "0 / 36", l: "Show orbital wobble", c: COLORS.cyan },
+      { v: "−7.1°",  l: "Reversed color lag",  c: COLORS.gold },
+    ];
+    chips.forEach((ch, idx) => {
+      const x = 80 + idx * 304;
+      drawGlassCard(ctx, x, 678, 282, 134, { accent: ch.c, accentSide: "top", r: 14 });
+      ctx.font = `800 42px ${FONT_SANS}`; ctx.fillStyle = ch.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(ch.v, x + 22, 700);
+      ctx.font = `600 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText(ch.l, x + 22, 760);
+    });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:16", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (10 - 24s): Two Competing Theories ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 10.0;
+
+    drawSceneHeading(
+      ctx,
+      "Two Competing Theories — and Four Decisive Tests",
+      "A dusty orbiting partner and internal convective boiling leave opposite fingerprints in Gaia DR4",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const cardY = 246, cardH = 660, cw = 855;
+    const leftX = 80, rightX = 985;
+
+    // Left: Dusty Companion Hypothesis
+    const pL = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save(); ctx.globalAlpha *= pL;
+    drawGlassCard(ctx, leftX, cardY, cw, cardH, { accent: COLORS.cyan, accentSide: "top", r: 18 });
+    drawPill(ctx, leftX + 32, cardY + 28, "THEORY A · DUSTY COMPANION", {
+      bg: hexToRgba(COLORS.cyan, 0.14), border: hexToRgba(COLORS.cyan, 0.48), color: COLORS.cyan,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Must Make the Star Wobble", leftX + 32, cardY + 78);
+
+    const bx1 = leftX + 32, by1 = cardY + 136, bw1 = cw - 64, bh1 = 356;
+    drawGlassCard(ctx, bx1, by1, bw1, bh1, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const cx1 = bx1 + bw1 * 0.5, cy1 = by1 + 162;
+    const a1 = lt * 1.1;
+    // Star's reflex wobble circle
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.55); ctx.lineWidth = 2.0; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.ellipse(cx1, cy1, 46, 26, 0, 0, Math.PI * 2); ctx.stroke();
+    // Companion + dusty trail orbit
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.32)"; ctx.lineWidth = 2.0;
+    ctx.beginPath(); ctx.ellipse(cx1, cy1, 210, 96, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    const sx1 = cx1 - Math.cos(a1) * 46, sy1 = cy1 - Math.sin(a1) * 26;
+    const px1 = cx1 + Math.cos(a1) * 210, py1 = cy1 + Math.sin(a1) * 96;
+    drawBoilingRedGiant(ctx, sx1, sy1, 52, lt);
+    // Dusty companion cloud
+    const dg = ctx.createRadialGradient(px1, py1, 4, px1, py1, 36);
+    dg.addColorStop(0, "rgba(180, 120, 80, 0.85)");
+    dg.addColorStop(0.6, "rgba(120, 75, 50, 0.35)");
+    dg.addColorStop(1, "rgba(120, 75, 50, 0)");
+    ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(px1, py1, 36, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#92400E"; ctx.beginPath(); ctx.arc(px1, py1, 8, 0, Math.PI * 2); ctx.fill();
+
+    drawPill(ctx, cx1, by1 + bh1 - 42, "PREDICTS: SIDEWAYS WOBBLE + RANDOM ANGLES + 0° COLOR LAG", {
+      align: "center", bg: hexToRgba(COLORS.cyan, 0.14), border: hexToRgba(COLORS.cyan, 0.45), color: COLORS.cyan,
+      font: `700 13.5px ${FONT_MONO}`, h: 30,
+    });
+
+    drawWrappedText(
+      ctx,
+      "A partner heavy enough to tug the giant back and forth at 2 km/s must also tug it sideways on the sky — and a thin dust cloud dims blue and red light at the exact same time.",
+      leftX + 32, cardY + 520, cw - 64,
+      { size: 21.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    // Right: Giant Boiling Convective Cells
+    const pR = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pR;
+    drawGlassCard(ctx, rightX, cardY, cw, cardH, { accent: ACCENT, accentSide: "top", r: 18 });
+    drawPill(ctx, rightX + 32, cardY + 28, "THEORY B · GIANT BOILING CELLS", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.48), color: ACCENT,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("No Wobble, Locked Phase & Color Lag", rightX + 32, cardY + 78);
+
+    const bx2 = rightX + 32, by2 = cardY + 136, bw2 = cw - 64, bh2 = 356;
+    drawGlassCard(ctx, bx2, by2, bw2, bh2, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const cx2 = bx2 + bw2 * 0.5, cy2 = by2 + 162;
+    drawBoilingRedGiant(ctx, cx2, cy2, 92, lt);
+    // Outward / inward gas arrows
+    drawArrow(ctx, cx2 + 115, cy2 - 22, cx2 + 168, cy2 - 22, COLORS.gold, 3.2, 11);
+    drawArrow(ctx, cx2 - 115, cy2 + 22, cx2 - 168, cy2 + 22, COLORS.rose, 3.2, 11);
+    ctx.font = `700 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left";
+    ctx.fillText("Hot rising gas", cx2 + 178, cy2 - 28);
+    ctx.fillStyle = COLORS.rose; ctx.textAlign = "right";
+    ctx.fillText("Cool sinking gas", cx2 - 178, cy2 + 16);
+
+    drawPill(ctx, cx2, by2 + bh2 - 42, "PREDICTS: ZERO WOBBLE + LOCKED SHAPE + RED LEADS BLUE", {
+      align: "center", bg: hexToRgba(ACCENT, 0.16), border: hexToRgba(ACCENT, 0.52), color: ACCENT,
+      font: `700 13.5px ${FONT_MONO}`, h: 30,
+    });
+
+    drawWrappedText(
+      ctx,
+      "Giant convective plumes boiling inside the star's outer envelope never move its center of mass — and cooling gas makes red light peak ~2 weeks before blue light.",
+      rightX + 32, cardY + 520, cw - 64,
+      { size: 21.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (24 - 38s): Zero Sky Wobble (0 / 33) ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 24.0;
+    const wb = data.wobble;
+
+    drawSceneHeading(
+      ctx,
+      "Test 1: Zero Sky Wobble Rules Out Companions",
+      "Real red-giant binaries wobble 97.5% of the time — period-locked dimming giants show 0 of 36 orbital wobbles",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const lxMin = Math.log10(0.032), lxMax = Math.log10(0.42);
+    const xMap = (a) => rect.x + ((Math.log10(Math.max(a, 0.02)) - lxMin) / (lxMax - lxMin)) * rect.w;
+    const yMap = (pct) => rect.y + rect.h - ((pct + 5.0) / 114.0) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: `Measured Sky Wobble Fraction vs. Predicted Binary Wobble (${wb.n_all.toLocaleString()} Nearby Cool Giants)`,
+      xTicks: [0.04, 0.06, 0.10, 0.15, 0.25, 0.40].map((v) => ({ v, label: `${v.toFixed(2)}` })),
+      yTicks: [0, 20, 40, 60, 80, 100].map((v) => ({ v, label: `${v}%` })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Predicted sideways sky wobble if a companion existed (milli-arcseconds, log scale)" }],
+      yLabelParts: [{ t: "Share showing real Gaia sky wobble (%)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Shaded >= 0.10 mas decisive zone
+    const x010 = xMap(0.10);
+    ctx.fillStyle = hexToRgba(COLORS.cyan, 0.07);
+    ctx.fillRect(x010, rect.y, rect.x + rect.w - x010, rect.h);
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.45); ctx.lineWidth = 2.0; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(x010, rect.y); ctx.lineTo(x010, rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `700 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Easy-to-Detect Wobble Zone (≥ 0.10 mas)", x010 + 14, rect.y + 14);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    // Real cool-AGB binaries (cyan circles)
+    const pBin = easeOutCubic(subP(lt, 0.8, 2.6));
+    if (pBin > 0) {
+      ctx.save(); ctx.globalAlpha *= pBin;
+      drawPoly(ctx, wb.bins.map((b) => b.a_mid), wb.bins.map((b) => b.bin_pct), xMap, yMap, COLORS.cyan, 3.6, pBin);
+      for (const b of wb.bins) {
+        drawErrPt(ctx, xMap(b.a_mid), yMap(b.bin_pct), yMap(b.bin_hi), yMap(b.bin_lo), { color: COLORS.cyan, shape: "circle", r: 8.0 });
+        ctx.font = `700 15.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.fillText(b.bin_lbl, xMap(b.a_mid), yMap(b.bin_lo) + 10);
+      }
+      ctx.restore();
+    }
+
+    // Conservative incl. JerkColour_0 accelerations (violet dashed triangles)
+    const pAcc = easeOutCubic(subP(lt, 1.8, 3.4));
+    if (pAcc > 0) {
+      ctx.save(); ctx.globalAlpha *= pAcc;
+      drawPoly(ctx, wb.bins.map((b) => b.a_mid * 1.07), wb.bins.map((b) => b.acc_pct), xMap, yMap, COLORS.violet, 2.4, pAcc, [6, 5]);
+      for (const b of wb.bins) {
+        drawErrPt(ctx, xMap(b.a_mid * 1.07), yMap(b.acc_pct), yMap(b.acc_hi), yMap(b.acc_lo), { color: COLORS.violet, shape: "triangle", r: 6.0 });
+      }
+      ctx.restore();
+    }
+
+    // Period-locked LSPs orbital wobble (crimson squares — pinned dead flat at 0%!)
+    const pLsp = easeOutCubic(subP(lt, 2.2, 4.0));
+    if (pLsp > 0) {
+      ctx.save(); ctx.globalAlpha *= pLsp;
+      drawPoly(ctx, wb.bins.map((b) => b.a_mid), wb.bins.map((b) => b.lsp_pct), xMap, yMap, ACCENT, 3.6, pLsp);
+      for (const b of wb.bins) {
+        drawErrPt(ctx, xMap(b.a_mid), yMap(b.lsp_pct), yMap(b.lsp_hi), yMap(b.lsp_lo), { color: ACCENT, shape: "square", r: 7.5 });
+        const nDenom = b.lsp_lbl.split("/")[1];
+        const sOrb = b.lsp_lbl;
+        const sAcc = ` (${b.acc_lbl}/${nDenom})`;
+        ctx.font = `700 15px ${FONT_MONO}`; ctx.textBaseline = "bottom";
+        const wOrb = ctx.measureText(sOrb).width;
+        const wAcc = ctx.measureText(sAcc).width;
+        const xStart = xMap(b.a_mid) - (wOrb + wAcc) / 2;
+        const yLbl = yMap(Math.max(b.lsp_hi, b.acc_hi)) - 10;
+        ctx.textAlign = "left";
+        ctx.fillStyle = ACCENT;
+        ctx.fillText(sOrb, xStart, yLbl);
+        ctx.fillStyle = COLORS.violet;
+        ctx.fillText(sAcc, xStart + wOrb, yLbl);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Legend middle-right (wide-open dark gap between 32% and 70%!)
+    const lx = rect.x + rect.w - 462, ly = rect.y + 236;
+    drawGlassCard(ctx, lx, ly, 446, 114, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 15.5px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    drawErrPt(ctx, lx + 24, ly + 25, ly + 25, ly + 25, { color: COLORS.cyan, shape: "circle", r: 6.2 });
+    ctx.fillStyle = COLORS.cyan; ctx.fillText(`Real cool-giant binaries (${wb.n_bin} stars)`, lx + 44, ly + 25);
+    drawErrPt(ctx, lx + 24, ly + 58, ly + 58, ly + 58, { color: COLORS.violet, shape: "triangle", r: 5.8 });
+    ctx.fillStyle = COLORS.violet; ctx.fillText(`LSPs incl. clean accelerations (${wb.n_lsp})`, lx + 44, ly + 58);
+    drawErrPt(ctx, lx + 24, ly + 90, ly + 90, ly + 90, { color: ACCENT, shape: "square", r: 6 });
+    ctx.fillStyle = ACCENT; ctx.fillText(`LSPs orbital wobble only (${wb.n_lsp} stars)`, lx + 44, ly + 90);
+    ctx.restore();
+
+    // Right side: 3 big clean stat blocks
+    const blocks = [
+      { v: "0 / 36", title: "Nearby Orbital Wobbles", desc: "0/36 orbital (3/36 incl. accelerations) vs. 874/896 (97.5%) of real binaries (p = 5.2×10⁻⁵⁰).", c: ACCENT, t0: 2.0 },
+      { v: "< 6.4%", title: "Max Binary Share", desc: "Unsaturated stars give 1/74 orbital (4/74 incl. acc.) vs. 925/954 — bounding binaries < 6.4% (< 12.3%).", c: COLORS.cyan, t0: 3.2 },
+      { v: "Matched", title: "LPV & 4D Controls", desc: "Same-catalog LPV stars (0/40 vs. 15/20) and 4D-matched boxes (0/24 vs. 33/38) confirm the gulf.", c: COLORS.gold, t0: 4.4 },
+    ];
+    blocks.forEach((b, idx) => {
+      const bp = easeOutCubic(subP(lt, b.t0, b.t0 + 1.2));
+      if (bp <= 0) return;
+      const by = 238 + idx * 242;
+      ctx.save(); ctx.globalAlpha *= bp;
+      drawGlassCard(ctx, 1300, by, 540, 220, { accent: b.c, accentSide: "left", r: 16 });
+      ctx.font = `800 46px ${FONT_SANS}`; ctx.fillStyle = b.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(b.v, 1334, by + 20);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(b.title, 1334, by + 82);
+      drawWrappedText(ctx, b.desc, 1334, by + 118, 480, { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.40 });
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (38 - 51s): 155° Opposite Speed Pattern ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 38.0;
+    const om = data.omega;
+
+    drawSceneHeading(
+      ctx,
+      "Test 2: Locked 155° Opposite to Pulsing Stars",
+      "Real orbits point randomly around the sky — dimming red giants all lock at 238°, opposite to pulsing Miras at 83°",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (deg) => rect.x + (deg / 360.0) * rect.w;
+    const yMap = (d) => rect.y + rect.h - (d / 5.0) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Apparent Orbit Angle Distribution (1.0 = Perfectly Random Orbits)",
+      xTicks: [0, 60, 120, 180, 240, 300, 360].map((v) => ({ v, label: `${v}°` })),
+      yTicks: [0, 1, 2, 3, 4, 5].map((v) => ({ v, label: `${v}×` })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Apparent orbit orientation angle ω (deg)" }],
+      yLabelParts: [{ t: "Star density relative to random (1×)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    // Flat real binary control (grey dashed)
+    const pCtrl = easeOutCubic(subP(lt, 0.6, 1.8));
+    if (pCtrl > 0) {
+      ctx.save(); ctx.globalAlpha *= pCtrl;
+      ctx.strokeStyle = COLORS.inkMuted; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      for (let i = 0; i < om.centers.length; i++) {
+        const x0 = xMap(i * 15), x1 = xMap((i + 1) * 15), y = yMap(om.h_ctrl[i]);
+        if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Maximal eclipse bias curve (amber dotted — far too weak!)
+    const pEcl = easeOutCubic(subP(lt, 1.0, 2.2));
+    if (pEcl > 0) {
+      drawPoly(ctx, om.w_grid, om.ecl_curve, xMap, yMap, COLORS.gold, 2.4, pEcl, [3, 5]);
+    }
+
+    // Pulsing Mira stars (cyan stepped curve at 82.9 deg)
+    const pMira = easeOutCubic(subP(lt, 1.4, 2.8));
+    if (pMira > 0) {
+      ctx.save(); ctx.globalAlpha *= pMira;
+      ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3.0;
+      ctx.beginPath();
+      for (let i = 0; i < om.centers.length; i++) {
+        const x0 = xMap(i * 15), x1 = xMap((i + 1) * 15), y = yMap(om.h_mira[i]);
+        if (i === 0) ctx.moveTo(x0, y); else ctx.lineTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.55); ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(xMap(om.mira_mean), rect.y); ctx.lineTo(xMap(om.mira_mean), rect.y + rect.h); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // O-rich LSPs (filled crimson stepped histogram at 237.7 deg!)
+    const pLsp = easeOutCubic(subP(lt, 2.2, 4.0));
+    if (pLsp > 0) {
+      ctx.save(); ctx.globalAlpha *= pLsp;
+      ctx.fillStyle = hexToRgba(ACCENT, 0.28);
+      ctx.strokeStyle = ACCENT; ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(xMap(0), yMap(0));
+      for (let i = 0; i < om.centers.length; i++) {
+        const x0 = xMap(i * 15), x1 = xMap((i + 1) * 15), y = yMap(om.h_lsp[i]);
+        ctx.lineTo(x0, y); ctx.lineTo(x1, y);
+      }
+      ctx.lineTo(xMap(360), yMap(0)); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = hexToRgba(ACCENT, 0.72); ctx.lineWidth = 2.0; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(xMap(om.lsp_mean), rect.y); ctx.lineTo(xMap(om.lsp_mean), rect.y + rect.h); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Direct peak labels in open space
+    ctx.font = `800 17px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.cyan;
+    ctx.fillText(`Pulsing Miras (${om.mira_mean}°)`, xMap(108), rect.y + 84);
+    ctx.fillStyle = ACCENT;
+    ctx.fillText(`Dimming LSPs (${om.lsp_mean}° · p = 4×10⁻⁹⁹)`, xMap(182), rect.y + 190);
+
+    // Legend upper-right (100% open space above 200-360 deg!)
+    const lx = rect.x + rect.w - 434, ly = rect.y + 16;
+    drawGlassCard(ctx, lx, ly, 418, 134, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 15px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = ACCENT; ctx.fillRect(lx + 18, ly + 22, 18, 12);
+    ctx.fillStyle = COLORS.ink; ctx.fillText("Dimming LSP giants (1,235 stars)", lx + 46, ly + 28);
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(lx + 18, ly + 56); ctx.lineTo(lx + 36, ly + 56); ctx.stroke();
+    ctx.fillStyle = COLORS.cyan; ctx.fillText("Radial pulsing Miras (169 stars)", lx + 46, ly + 56);
+    ctx.strokeStyle = COLORS.inkMuted; ctx.lineWidth = 2.2; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(lx + 18, ly + 86); ctx.lineTo(lx + 36, ly + 86); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.inkSoft; ctx.fillText("Normal binary controls (6,738 · flat)", lx + 46, ly + 86);
+    ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 2.4; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(lx + 18, ly + 114); ctx.lineTo(lx + 36, ly + 114); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.gold; ctx.fillText("Max behind-star bias (270°, too weak)", lx + 46, ly + 114);
+    ctx.restore();
+
+    // Right side: 2 big clean cards
+    const pC1 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 344, { accent: ACCENT, accentSide: "left", r: 16 });
+    ctx.font = `800 48px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("155° Apart", 1336, 264);
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Time-Reversed Speed Wave", 1336, 330);
+    drawWrappedText(
+      ctx,
+      "Ordinary binaries scatter uniformly (p = 0.80). Dimming LSPs lock at 238° — beating maximal behind-star bias by ΔBIC = +223 and sitting opposite to pulsing Miras.",
+      1336, 374, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.6, 5.0));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 610, 540, 340, { accent: COLORS.teal, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Confirmed Without Orbit Fits", 1336, 640);
+    drawWrappedText(
+      ctx,
+      "Bypassing orbit fits completely, Gaia's raw speed skewness is strongly negative (p = 8×10⁻²⁰; verified in 15,078 non-NSS stars, p = 3×10⁻¹⁴) while real binaries stay dead zero.",
+      1336, 692, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (51 - 64s): Reversed Blue-vs-Red Color Hysteresis ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 51.0;
+    const hy = data.hysteresis;
+
+    drawSceneHeading(
+      ctx,
+      "Test 3: Blue & Red Light Fall Out of Step",
+      "Across 36,794 red giants, red light leads blue by 2 weeks in dimming LSPs — impossible for a simple dust eclipse",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (p) => rect.x + ((p - 180.0) / 1100.0) * rect.w;
+    const yMap = (deg) => rect.y + rect.h - ((deg + 12.0) / 24.5) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Blue-vs-Red Timing Shift Across 36,794 Gaia DR4 Red Giants",
+      xTicks: [200, 400, 600, 800, 1000, 1200].map((v) => ({ v, label: `${v} d` })),
+      yTicks: [-10, -5, 0, 5, 10].map((v) => ({ v, label: `${v > 0 ? "+" : ""}${v}°` })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Dimming / pulsation period (days)" }],
+      yLabelParts: [{ t: "Blue vs. red timing shift (+ blue leads, − red leads)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Zero dust-eclipse baseline
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.50)"; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(0)); ctx.lineTo(rect.x + rect.w, yMap(0)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText("0° = Uniform thin-screen dust", rect.x + rect.w - 14, yMap(0) - 6);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    function plotProf(arr, col, shape, p, dash = []) {
+      if (p <= 0 || !arr.length) return;
+      ctx.save(); ctx.globalAlpha *= p;
+      drawPoly(ctx, arr.map((d) => d.p), arr.map((d) => d.y), xMap, yMap, col, dash.length ? 2.4 : 3.2, p, dash);
+      for (const d of arr) {
+        drawErrPt(ctx, xMap(d.p), yMap(d.y), yMap(d.y + d.se), yMap(d.y - d.se), { color: col, shape, r: 6.5 });
+      }
+      ctx.restore();
+    }
+
+    plotProf(hy.seq_e, COLORS.inkMuted, "square", easeOutCubic(subP(lt, 0.8, 2.0)), [6, 5]);
+    plotProf(hy.c_mira, COLORS.blue, "triangle", easeOutCubic(subP(lt, 1.4, 2.8)));
+    plotProf(hy.o_mira, COLORS.teal, "triangle", easeOutCubic(subP(lt, 1.8, 3.0)));
+    plotProf(hy.c_lsp, COLORS.amber, "diamond", easeOutCubic(subP(lt, 2.4, 3.8)));
+    plotProf(hy.o_lsp, ACCENT, "circle", easeOutCubic(subP(lt, 2.8, 4.4)));
+    ctx.restore();
+
+    // Direction cues in open areas
+    ctx.font = `700 15px ${FONT_SANS}`; ctx.textAlign = "left";
+    ctx.fillStyle = COLORS.blue; ctx.fillText("▲ Blue leads (pulsation shock)", rect.x + 16, rect.y + 18);
+    ctx.fillStyle = ACCENT; ctx.fillText("▼ Red leads (cooling convective cells)", rect.x + 16, rect.y + rect.h - 24);
+
+    // Legend upper-right (100% open space above 600-1200 d!)
+    const lx = rect.x + rect.w - 398, ly = rect.y + 16;
+    drawGlassCard(ctx, lx, ly, 382, 160, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    const leg = [
+      { col: COLORS.blue, shape: "triangle", txt: "Carbon pulsing Miras (509)" },
+      { col: COLORS.teal, shape: "triangle", txt: "Oxygen pulsing Miras (512)" },
+      { col: COLORS.inkMuted, shape: "square", txt: "Ellipsoidal binaries (7,043 · flat)" },
+      { col: COLORS.amber, shape: "diamond", txt: "Carbon LSP giants (744)" },
+      { col: ACCENT, shape: "circle", txt: "Oxygen LSP giants (16,224)" },
+    ];
+    leg.forEach((it, idx) => {
+      const yy = ly + 22 + idx * 29;
+      drawErrPt(ctx, lx + 24, yy, yy, yy, { color: it.col, shape: it.shape, r: 5.5 });
+      ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = it.col; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(it.txt, lx + 44, yy);
+    });
+    ctx.restore();
+
+    // Right side: 2 big clean cards
+    const pC1 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 344, { accent: ACCENT, accentSide: "left", r: 16 });
+    ctx.font = `800 48px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("+12 to 16 d", 1336, 264);
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Red Leads Blue in Both Types", 1336, 330);
+    drawWrappedText(
+      ctx,
+      "Across both oxygen- and carbon-rich red giants, Gaia's red band leads green, which leads blue (p < 10⁻³⁰⁰) — completely opposite to normal pulsing Miras.",
+      1336, 374, 474,
+      { size: 20.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.6, 5.0));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 610, 540, 340, { accent: COLORS.gold, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Dust Clouds Fail This Test", 1336, 640);
+    drawWrappedText(
+      ctx,
+      "Uniform dust gives 0° lag, and thick-head cometary dust clouds lose their lag on tiny dips — yet LSP lag stays full-strength (−7.02°) even on < 0.08 mag dips.",
+      1336, 692, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (64 - 76s): Summary & Honest Limits ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 64.0;
+
+    drawSceneHeading(
+      ctx,
+      "Boiling Convective Cells Solve the Red-Giant Mystery",
+      "Exploratory, unreviewed four-pillar all-sky analysis of ESA Gaia DR4 red giants",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const pTop = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save(); ctx.globalAlpha *= pTop;
+    const tops = [
+      { v: "0 / 36",      title: "Show Orbital Wobble", sub: "3/36 incl. acc. vs. 97.5% real binaries", c: COLORS.cyan },
+      { v: "p = 4×10⁻⁹⁹", title: "155° Phase Lock",     sub: "Time-reversed vs. pulsing Miras", c: ACCENT },
+      { v: "−7.1°",       title: "Reversed Color Lag",  sub: "36,794 giants · −7.02° even on tiny dips", c: COLORS.gold },
+    ];
+    tops.forEach((m, idx) => {
+      const x = 80 + idx * 598;
+      drawGlassCard(ctx, x, 244, 564, 174, { accent: m.c, accentSide: "top", r: 16 });
+      ctx.font = `800 44px ${FONT_SANS}`; ctx.fillStyle = m.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(m.v, x + 28, 266);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(m.title, x + 28, 326);
+      ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillText(m.sub, x + 28, 362);
+    });
+    ctx.restore();
+
+    const pMid = easeOutCubic(subP(lt, 1.6, 2.8));
+    ctx.save(); ctx.globalAlpha *= pMid;
+    drawGlassCard(ctx, 80, 448, 864, 276, { accent: ACCENT, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Big Picture", 120, 478);
+    drawWrappedText(
+      ctx,
+      "Four independent Gaia DR4 tests — zero wobble, 155° phase-locking, negative speed skewness, and a reversed color loop — point to one answer.",
+      120, 526, 788,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "The century-old Long Secondary Periods in red giants are driven predominantly by giant internal convective modes, not orbiting dusty companions.",
+      120, 624, 788,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+
+    drawGlassCard(ctx, 972, 448, 868, 276, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Honest Limits", 1012, 478);
+    drawWrappedText(
+      ctx,
+      "Our astrometric bound (< 6.4% orbital, < 12.3% incl. accelerations) still leaves room for a minority of individual giants with real dusty companions.",
+      1012, 526, 794,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Interferometric imaging and 3D convective models of our 51 nearby benchmark giants can map these giant boiling cells directly.",
+      1012, 624, 794,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 2.8, 4.0));
+    ctx.save(); ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 764, 1760, 140, { fill: "rgba(10, 18, 34, 0.88)", accent: ACCENT, accentSide: "top", r: 16 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Full Paper, 36,794-Star Catalog & Reproducible Code", 120, 796);
+    ctx.font = `600 22px ${FONT_MONO}`; ctx.fillStyle = ACCENT;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-red-giant-lsp-origin/", 120, 844);
+    ctx.font = `500 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4", 1802, 848);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 909);
+
+    const a1 = sceneAlpha(t, 0, 10.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 9.9, 24.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 23.9, 38.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 37.9, 51.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 50.9, 64.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 63.9, 76.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 · RED-GIANT LSPs",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

@@ -29,6 +29,12 @@ Using four deterministic, all-sky *Gaia* DR4 tables—all 4,428 `Pulsation*` orb
    - Short SRVs give `+0.63°`; Sequence E ellipsoidal binaries (`N = 7,043`) average `−0.73°`, drifting to `−2.72°` at `1,000–1,450 d` (`−1.39°` at `P ≥ 500, A_RV > 8`), still well above Sequence D (`−9.22°`). Matched O-Mira (`G < 13.5, BP − RP ∈ [3.5, 5.0], 300–500 d`: `−5.79°`, `N = 1,609` vs. `+2.94°`, `N = 35`, `p = 6.0 × 10⁻⁵`) and C-Mira (`−7.13°` vs. `+5.95°`) boxes, bright (`G_BP < 11`: `−6.40°`), and high-latitude (`|b| ≥ 35°`: `−4.54°`) controls hold.
    - Uniform thin-screen extinction yields `Δφ ≡ 0°`. While partially covering thick-head + thin-tail cometary dust clouds (Soszyński et al. 2021) yield negative lags via optical-depth saturation (`−7.66°` in a `κ_BP / κ_RP = 2.8` toy), saturation vanishes as `A_G → 0`. Instead, O-LSP `Δφ` remains full-strength at tiny amplitudes (**`−7.02°`** at `A_G < 0.08 mag`, `N = 4,620` vs. `−7.51°` at `0.25–0.50 mag`), scales from `−1.51°` to `−11.19°` with `BP − RP` at fixed `P = 500–650 d`, and follows chemistry in `A_BP / A_RP` (`2.03` O vs. `1.32` C), establishing non-adiabatic oscillatory convective modes.
 
+## Explainer Video
+
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project red_giant_lsp`.*
+
 ## Repository Contents
 
 | Path | Description |
@@ -36,6 +42,7 @@ Using four deterministic, all-sky *Gaia* DR4 tables—all 4,428 `Pulsation*` orb
 | [paper/rnaas_note.pdf](paper/rnaas_note.pdf) | Compiled 3-page RNAAS-format research note (148-word abstract, 1,467 total words, 1 figure) |
 | [paper/rnaas_note.tex](paper/rnaas_note.tex) | LaTeX source (`aastex631` `rnaas` style) |
 | [figures/rnaas_figure1.pdf](figures/rnaas_figure1.pdf) | Publication 4-panel figure (`.pdf` and `.png`) |
+| [video/explainer.mp4](video/explainer.mp4) | 1080p silent motion-graphics explainer (1:16) and README preview frame ([`video/poster.png`](video/poster.png)) |
 | [scripts/01_fetch_and_build_tables.py](scripts/01_fetch_and_build_tables.py) | Reproducible ESAC *Gaia* DR4 TAP fetcher producing all four deterministic `.csv.gz` tables (including `nss_acceleration_astro` parallax recovery) |
 | [scripts/02_analyze_and_make_figure.py](scripts/02_analyze_and_make_figure.py) | 100% offline analysis script generating `data/summary_stats.json`, benchmark target table, and `figures/rnaas_figure1.{pdf,png}` |
 | [data/gaia_dr4_pulsation_catalog.csv.gz](data/gaia_dr4_pulsation_catalog.csv.gz) | All 4,428 `Pulsation*` orbits in *Gaia* DR4 joined to `gaia_source`, `all_source_rvs`, and multiband `vari_long_period_variable` |

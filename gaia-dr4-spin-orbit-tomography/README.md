@@ -67,15 +67,15 @@ Across **2,604** unique `strict_sample` `white_dwarf_candidate` binaries (0/2,60
 
 ## Explainer Video
 
-[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
 
-*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project spin_orbit`.*
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project spin_orbit`.*
 
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — RNAAS-formatted exploratory note
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure
-- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:26) and README preview frame
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/gaia_dr4_ms_spin_orbit.csv.gz`](./data/gaia_dr4_ms_spin_orbit.csv.gz) — 383,432 unique *Gaia* DR4 `Orbital` + `AstroSpectroSB1` rotators (`is_eb` vetted)
 - [`data/kepler_gaia_dr4_spin_orbit.csv`](./data/kepler_gaia_dr4_spin_orbit.csv) — 2,851 cross-matched NASA *Kepler* (Santos et al. 2021) × *Gaia* DR4 astrometric binaries
 - [`data/wd_ms_post_mt_spin_orbit.csv`](./data/wd_ms_post_mt_spin_orbit.csv) — 2,604 unique `strict_sample` `white_dwarf_candidate` WD+MS binaries with rotation, raw $G$/$G_{\mathrm{BP}}$/$G_{\mathrm{RP}}$ epoch RMS, and RVS parameters

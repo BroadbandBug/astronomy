@@ -26,15 +26,15 @@ We search all 9,227 *Gaia* DR4 `Orbital` and `AstroSpectroSB1` astrometric orbit
 
 ## Explainer Video
 
-[![Watch the 1:26 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
 
-*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:26)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project dark_companions`.*
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project dark_companions`.*
 
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — 3-page RNAAS-formatted exploratory note
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure
-- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:26) and README preview frame
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/gaia_dr4_vetted_candidates.csv`](./data/gaia_dr4_vetted_candidates.csv) — 1,170 vetted dark-companion candidates with Tier 1/2 flags and literature cross-matches
 - [`data/dpac_gaia_dr4_bh26_benchmark.csv`](./data/dpac_gaia_dr4_bh26_benchmark.csv) — 26 DPAC DR4 black-hole benchmark systems
 - [`data/epoch_rv_verification.csv`](./data/epoch_rv_verification.csv) — ephemeris-locked RV fits and $<1\,\mathrm{d}$ jump checks

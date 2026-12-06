@@ -5,7 +5,7 @@
 
 **Surveys:** DESI DR1 (`fluxcalib-r/b`, `cframe-r/b`, genuine pre-calibration `sframe-r`, `STDSTAR_FIBERMAP`, unbiased `BGS/LRG/ELG/QSO` stacks) × DESI DR1 White Dwarf Catalogue (Swan et al. 2026) × ESA *Gaia* DR4 (`gaia_source` RVs, El-Badry et al. 2021 `WD+MS` wide binaries)
 
-**Key artifacts:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Figure 1 (PNG)](./figures/rnaas_figure1.png) · [Figure 1 (PDF)](./figures/rnaas_figure1.pdf) · [48-Petal Sky Audit (CSV)](./data/fluxcalib_sky_audit_48petals.csv) · [12-Petal Deep Audit (CSV)](./data/cframe_12petal_stdstar_and_wd_audit.csv) · [Extragalactic Stacks (CSV)](./data/exgal_stack_profiles.csv) · [WD Dipole Sample (CSV.GZ)](./data/desi_wd_rv_dipole_sample.csv.gz) · [Multi-Epoch Barycentric Null (CSV.GZ)](./data/desi_wd_multiepoch_bary_audit.csv.gz) · [Gaia DR4 WD+MS Sample (CSV)](./data/desi_wd_x_gaiadr4_wdms.csv) · [Kinematics Audit (CSV.GZ)](./data/desi_kinematics_vgr_audit.csv.gz) · [Summary Stats (JSON)](./data/summary_stats.json)
+**Key artifacts:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Figure 1 (PNG)](./figures/rnaas_figure1.png) · [Figure 1 (PDF)](./figures/rnaas_figure1.pdf) · [Explainer Video (MP4)](./video/explainer.mp4) · [48-Petal Sky Audit (CSV)](./data/fluxcalib_sky_audit_48petals.csv) · [12-Petal Deep Audit (CSV)](./data/cframe_12petal_stdstar_and_wd_audit.csv) · [Extragalactic Stacks (CSV)](./data/exgal_stack_profiles.csv) · [WD Dipole Sample (CSV.GZ)](./data/desi_wd_rv_dipole_sample.csv.gz) · [Multi-Epoch Barycentric Null (CSV.GZ)](./data/desi_wd_multiepoch_bary_audit.csv.gz) · [Gaia DR4 WD+MS Sample (CSV)](./data/desi_wd_x_gaiadr4_wdms.csv) · [Kinematics Audit (CSV.GZ)](./data/desi_kinematics_vgr_audit.csv.gz) · [Summary Stats (JSON)](./data/summary_stats.json)
 
 ## Overview
 
@@ -24,10 +24,17 @@ Prior DESI studies noted localized throughput residuals around Balmer lines from
 
 ![Figure 1](./figures/rnaas_figure1.png)
 
+## Explainer Video
+
+[![Watch the 1:16 silent explainer video](./video/poster.png)](./video/explainer.mp4)
+
+*[Watch / download 1080p silent explainer MP4 (`video/explainer.mp4`, 1:16)](./video/explainer.mp4) · Rendered reproducibly via `python ../tools/explainers/render_explainers.py --project desi_fluxcalib`.*
+
 ## Repository Contents
 
 - [`paper/rnaas_note.pdf`](./paper/rnaas_note.pdf) · [`paper/rnaas_note.tex`](./paper/rnaas_note.tex) — 3-page RNAAS-formatted exploratory note
 - [`figures/rnaas_figure1.png`](./figures/rnaas_figure1.png) · [`figures/rnaas_figure1.pdf`](./figures/rnaas_figure1.pdf) — 4-panel summary figure
+- [`video/explainer.mp4`](./video/explainer.mp4) · [`video/poster.png`](./video/poster.png) — 1080p silent motion-graphics explainer (1:16) and README preview frame
 - [`data/fluxcalib_sky_audit_48petals.csv`](./data/fluxcalib_sky_audit_48petals.csv) — 48 stratified main-survey `fluxcalib-r/b` + `stdstars` Balmer and control-window measurements
 - [`data/cframe_12petal_stdstar_and_wd_audit.csv`](./data/cframe_12petal_stdstar_and_wd_audit.csv) — 12 deep `cframe`+`fluxcalib` petals with `STDSTAR_FIBERMAP` velocities and dual-arm Hα/Hβ/Hδ fits
 - [`data/exgal_stack_profiles.csv`](./data/exgal_stack_profiles.csv) — genuine pre-calibration `sframe` vs. `cframe` extragalactic (`BGS/LRG/ELG/QSO`) continuum stacks across 4 opposing exposures

@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 76.0;
+  const ACCENT = COLORS.amber;
+
+  const CHAPTERS = [
+    { t0: 0,  t1: 10, short: "01 Mystery",   label: "How Dying Red Giants Swallow Close Partners" },
+    { t0: 10, t1: 24, short: "02 Two Paths", label: "Two Everyday Channels — No Exotic Tides Needed" },
+    { t0: 24, t1: 38, short: "03 The Cliff", label: "A 40-Fold Circularity Cliff at 1,050 Days" },
+    { t0: 38, t1: 51, short: "04 Budget",    label: "92% of Close Partners Swallowed at the Peak" },
+    { t0: 51, t1: 64, short: "05 Mass Flip", label: "Partner Mass Flips Right at 1,050 Days" },
+    { t0: 64, t1: 76, short: "06 Takeaway",  label: "Summary & Honest Limits" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  function drawPoly(ctx, xs, ys, xMap, yMap, color, lw, frac = 1, dash = []) {
+    const n = xs.length;
+    if (n < 2 || frac <= 0) return;
+    const maxIdx = Math.min(n - 1, Math.floor(frac * (n - 1)));
+    const rem = frac * (n - 1) - maxIdx;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(xMap(xs[0]), yMap(ys[0]));
+    for (let i = 1; i <= maxIdx; i++) ctx.lineTo(xMap(xs[i]), yMap(ys[i]));
+    if (maxIdx < n - 1 && rem > 0) {
+      ctx.lineTo(xMap(lerp(xs[maxIdx], xs[maxIdx + 1], rem)), yMap(lerp(ys[maxIdx], ys[maxIdx + 1], rem)));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawErrPt(ctx, px, py, yHi, yLo, opts = {}) {
+    const col = opts.color || COLORS.amber;
+    const r = opts.r || 7;
+    const shape = opts.shape || "circle";
+    ctx.save();
+    if (yHi !== yLo) {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.moveTo(px, yHi); ctx.lineTo(px, yLo);
+      ctx.moveTo(px - 5.5, yHi); ctx.lineTo(px + 5.5, yHi);
+      ctx.moveTo(px - 5.5, yLo); ctx.lineTo(px + 5.5, yLo);
+      ctx.stroke();
+    }
+    ctx.fillStyle = col;
+    ctx.strokeStyle = "#060A14";
+    ctx.lineWidth = 1.6;
+    if (shape === "square") {
+      ctx.fillRect(px - r, py - r, r * 2, r * 2);
+      ctx.strokeRect(px - r, py - r, r * 2, r * 2);
+    } else if (shape === "diamond") {
+      ctx.beginPath();
+      ctx.moveTo(px, py - r - 1.5); ctx.lineTo(px + r + 1.5, py);
+      ctx.lineTo(px, py + r + 1.5); ctx.lineTo(px - r - 1.5, py); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else if (shape === "triangle") {
+      ctx.beginPath();
+      ctx.moveTo(px, py - r - 2); ctx.lineTo(px + r + 1.5, py + r); ctx.lineTo(px - r - 1.5, py + r); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Swelling orange-red giant with tidal zones
+  function drawTidalGiant(ctx, cx, cy, R, lt) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const swell = 1.0 + 0.04 * Math.sin(lt * 1.3);
+    const rG = R * swell;
+
+    // 1,050-day tidal wall ring
+    ctx.strokeStyle = hexToRgba(COLORS.rose, 0.72); ctx.lineWidth = 2.4; ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.arc(0, 0, R * 2.15, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Safe outer eccentric orbit (> 1,050 d)
+    ctx.strokeStyle = hexToRgba(COLORS.inkSoft, 0.35); ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.ellipse(R * 0.42, 0, R * 2.95, R * 2.25, -0.18, 0, Math.PI * 2); ctx.stroke();
+
+    // Circularized tidal trench orbit (380-950 d)
+    ctx.strokeStyle = hexToRgba(COLORS.teal, 0.75); ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.78, 0, Math.PI * 2); ctx.stroke();
+
+    // Engulfment danger zone (< 380 d)
+    const danger = ctx.createRadialGradient(0, 0, rG * 0.8, 0, 0, R * 1.35);
+    danger.addColorStop(0, "rgba(251, 113, 133, 0.28)");
+    danger.addColorStop(1, "rgba(251, 113, 133, 0)");
+    ctx.fillStyle = danger; ctx.beginPath(); ctx.arc(0, 0, R * 1.35, 0, Math.PI * 2); ctx.fill();
+
+    // Glowing bloated red giant body
+    const g = ctx.createRadialGradient(-rG * 0.2, -rG * 0.2, rG * 0.1, 0, 0, rG);
+    g.addColorStop(0, "#FEF3C7");
+    g.addColorStop(0.35, "#FB923C");
+    g.addColorStop(0.75, "#EA580C");
+    g.addColorStop(1, "#7C2D12");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, rG, 0, Math.PI * 2); ctx.fill();
+
+    // Orbiting circular trench partner (teal glow)
+    const aT = -0.7 - lt * 0.75;
+    drawGlowStar(ctx, Math.cos(aT) * R * 1.78, Math.sin(aT) * R * 1.78, 8.5, "#F0FDFA", COLORS.teal, 0.65);
+
+    // Orbiting outer eccentric partner (gold glow)
+    const aO = 2.4 - lt * 0.35;
+    const ox = R * 0.42 + Math.cos(aO) * R * 2.95;
+    const oy = Math.sin(aO) * R * 2.25;
+    drawGlowStar(ctx, ox * Math.cos(-0.18) - oy * Math.sin(-0.18), ox * Math.sin(-0.18) + oy * Math.cos(-0.18), 8.0, "#FFFBEB", COLORS.gold, 0.6);
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 10s): The Mystery ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    drawTidalGiant(ctx, 1435, 444, 78, lt);
+
+    ctx.font = `700 15.5px ${FONT_SANS}`; ctx.textAlign = "center";
+    ctx.fillStyle = COLORS.rose;
+    ctx.fillText("1,050-Day Helium-Flash Tidal Wall", 1435, 212);
+    ctx.fillStyle = COLORS.teal;
+    ctx.fillText("380–950 d Rounded Into Circles  ·  < 380 d Swallowed", 1435, 650);
+
+    drawGlassCard(ctx, 1130, 696, 610, 56, { r: 12, fill: "rgba(10, 17, 32, 0.84)", shadow: false });
+    ctx.font = `700 16.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("Resolving the red-giant circular-orbit 'cool island'", 1435, 724);
+
+    // Left hero title block
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.15));
+    ctx.save(); ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 × APOGEE DR17", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.5), color: ACCENT,
+      font: `700 15.5px ${FONT_MONO}`, h: 36,
+    });
+    ctx.font = `800 66px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("The Red-Giant", 80, 238);
+    ctx.fillText("Helium-Flash", 80, 314);
+    ctx.fillStyle = ACCENT;
+    ctx.fillText("Tidal Wall", 80, 390);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.85, 1.95));
+    ctx.save(); ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Across 71,631 Gaia DR4 giant orbits and 2,612 APOGEE spectra, a puzzling island of circular giant orbits splits cleanly into two ordinary stellar lifecycles.",
+      80, 492, 860,
+      { size: 25, color: COLORS.inkSoft, lineHeight: 1.46 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 1.75, 2.95));
+    ctx.save(); ctx.globalAlpha *= p3;
+    const chips = [
+      { v: "71,631",    l: "Gaia DR4 giant orbits", c: ACCENT },
+      { v: "92%",       l: "Close 1RC pairs engulfed", c: COLORS.rose },
+      { v: "40× Cliff", l: "Drop at 1,050 days",    c: COLORS.teal },
+    ];
+    chips.forEach((ch, idx) => {
+      const x = 80 + idx * 304;
+      drawGlassCard(ctx, x, 678, 282, 134, { accent: ch.c, accentSide: "top", r: 14 });
+      ctx.font = `800 40px ${FONT_SANS}`; ctx.fillStyle = ch.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(ch.v, x + 22, 700);
+      ctx.font = `600 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText(ch.l, x + 22, 760);
+    });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:16", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (10 - 24s): Two Everyday Pathways ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 10.0;
+
+    drawSceneHeading(
+      ctx,
+      "Two Everyday Pathways — No Exotic Tides Needed",
+      "Earlier studies wondered how compact lower red giants could already be circular — Gaia DR4 + APOGEE uncover both pieces",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const cardY = 246, cardH = 660, cw = 855;
+    const leftX = 80, rightX = 985;
+
+    // Left: Channel 1 — Pre-Tip Evolved Blue Stragglers + He WDs
+    const pL = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save(); ctx.globalAlpha *= pL;
+    drawGlassCard(ctx, leftX, cardY, cw, cardH, { accent: COLORS.cyan, accentSide: "top", r: 18 });
+    drawPill(ctx, leftX + 32, cardY + 28, "CHANNEL 1 · BEFORE THE FLASH (~20–36%)", {
+      bg: hexToRgba(COLORS.cyan, 0.14), border: hexToRgba(COLORS.cyan, 0.48), color: COLORS.cyan,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Old Mass-Transfer Survivors", leftX + 32, cardY + 78);
+
+    const bx1 = leftX + 32, by1 = cardY + 136, bw1 = cw - 64, bh1 = 356;
+    drawGlassCard(ctx, bx1, by1, bw1, bh1, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const cx1 = bx1 + bw1 * 0.5, cy1 = by1 + 174;
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.65); ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.ellipse(cx1, cy1, 170, 82, 0, 0, Math.PI * 2); ctx.stroke();
+    const a1 = -0.3 - lt * 0.9;
+    const g1x = cx1 - Math.cos(a1) * 66, g1y = cy1 - Math.sin(a1) * 32;
+    const w1x = cx1 + Math.cos(a1) * 170, w1y = cy1 + Math.sin(a1) * 82;
+    // Lower RGB giant (smooth warm glowing sphere, no oversized spike cross)
+    const gg = ctx.createRadialGradient(g1x - 7, g1y - 7, 3, g1x, g1y, 34);
+    gg.addColorStop(0, "#FFFBEB"); gg.addColorStop(0.42, "#FBBF24"); gg.addColorStop(0.80, "#EA580C"); gg.addColorStop(1, "rgba(234, 88, 12, 0)");
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(g1x, g1y, 34, 0, Math.PI * 2); ctx.fill();
+    // Tiny bright-blue Helium White Dwarf
+    drawGlowStar(ctx, w1x, w1y, 7.5, "#FFFFFF", COLORS.cyan, 0.78);
+    ctx.font = `700 15.5px ${FONT_SANS}`; ctx.textBaseline = "top";
+    ctx.fillStyle = COLORS.gold; ctx.textAlign = "left";
+    ctx.fillText("● Rejuvenated Giant (+37 K, +N)", bx1 + 24, by1 + 20);
+    ctx.fillStyle = COLORS.cyan; ctx.textAlign = "right";
+    ctx.fillText("✦ Helium White Dwarf (~0.45 suns)", bx1 + bw1 - 24, by1 + 20);
+
+    drawPill(ctx, cx1, by1 + bh1 - 42, "ORBIT ALREADY ROUNDED WHEN PARTNER DIED FIRST", {
+      align: "center", bg: hexToRgba(COLORS.cyan, 0.14), border: hexToRgba(COLORS.cyan, 0.45), color: COLORS.cyan,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+
+    drawWrappedText(
+      ctx,
+      "Long ago, the partner bloated first, dumped nitrogen-rich gas onto today's star, rounded the orbit, and shrank into a dim helium white dwarf — ~10% of pre-tip giants, and 20%–36% of circular RC pairs.",
+      leftX + 32, cardY + 520, cw - 64,
+      { size: 21, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    // Right: Channel 2 — RGB-Tip Helium Flash Tidal Wall
+    const pR = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pR;
+    drawGlassCard(ctx, rightX, cardY, cw, cardH, { accent: COLORS.rose, accentSide: "top", r: 18 });
+    drawPill(ctx, rightX + 32, cardY + 28, "CHANNEL 2 · AT THE HELIUM FLASH (~64–80%)", {
+      bg: hexToRgba(COLORS.rose, 0.14), border: hexToRgba(COLORS.rose, 0.48), color: COLORS.rose,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Swallowed Inside, Rounded at the Edge", rightX + 32, cardY + 78);
+
+    const bx2 = rightX + 32, by2 = cardY + 136, bw2 = cw - 64, bh2 = 356;
+    drawGlassCard(ctx, bx2, by2, bw2, bh2, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    drawTidalGiant(ctx, bx2 + bw2 * 0.5, by2 + 158, 48, lt);
+
+    drawPill(ctx, bx2 + bw2 * 0.5, by2 + bh2 - 42, "< 380 d ENGULFED · 380–950 d CIRCULARIZED · > 1,050 d UNTOUCHED", {
+      align: "center", bg: hexToRgba(COLORS.rose, 0.16), border: hexToRgba(COLORS.rose, 0.52), color: COLORS.rose,
+      font: `700 13px ${FONT_MONO}`, h: 30,
+    });
+
+    drawWrappedText(
+      ctx,
+      "When an old giant swells to its peak before core helium ignition, tides swallow 92% of tight 1RC companions and snap 380–950 day orbits into circles — ending sharply at 1,050 days.",
+      rightX + 32, cardY + 520, cw - 64,
+      { size: 21, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (24 - 38s): The Razor-Sharp 1,050-Day Circularity Cliff ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 24.0;
+    const cl = data.cliff;
+
+    drawSceneHeading(
+      ctx,
+      "A 40-Fold Circularity Cliff Right at 1,050 Days",
+      "Old red giants that survive the helium flash peak at 52%–67% circular — then plunge vertically past 1,050 days",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const lxMin = Math.log10(150), lxMax = Math.log10(2800);
+    const xMap = (p) => rect.x + ((Math.log10(Math.max(p, 100)) - lxMin) / (lxMax - lxMin)) * rect.w;
+    const yMap = (pct) => rect.y + rect.h - ((pct + 2.0) / 78.0) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Share of Circular Giant Orbits (e < 0.08) vs. Orbit Period",
+      xTicks: [200, 400, 700, 1050, 1600, 2500].map((v) => ({ v, label: `${v} d` })),
+      yTicks: [0, 15, 30, 45, 60, 75].map((v) => ({ v, label: `${v}%` })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Orbit period (days, log scale)" }],
+      yLabelParts: [{ t: "Share with circular orbits (%)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Shaded 380-1,050 d circular trench + vertical 1,050 d helium-flash wall
+    ctx.fillStyle = hexToRgba(COLORS.gold, 0.08);
+    ctx.fillRect(xMap(380), rect.y, xMap(1050) - xMap(380), rect.h);
+    ctx.strokeStyle = hexToRgba(COLORS.rose, 0.85); ctx.lineWidth = 2.6; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(xMap(1050), rect.y); ctx.lineTo(xMap(1050), rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `800 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("He-Flash Wall (1,050 d)", xMap(1050) + 12, rect.y + 186);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    function plotCurve(arr, col, shape, p, dash = []) {
+      if (p <= 0 || !arr.length) return;
+      ctx.save(); ctx.globalAlpha *= p;
+      drawPoly(ctx, arr.map((d) => d.p), arr.map((d) => d.y), xMap, yMap, col, dash.length ? 2.6 : 3.4, p, dash);
+      for (const d of arr) {
+        drawErrPt(ctx, xMap(d.p), yMap(d.y), yMap(d.hi), yMap(d.lo), { color: col, shape, r: 6.8 });
+      }
+      ctx.restore();
+    }
+
+    plotCurve(cl.lower_rgb, COLORS.blue, "triangle", easeOutCubic(subP(lt, 0.8, 2.0)));
+    plotCurve(cl.young_rc, COLORS.amber, "diamond", easeOutCubic(subP(lt, 1.4, 2.8)), [6, 5]);
+    plotCurve(cl.apogee_rc, COLORS.teal, "square", easeOutCubic(subP(lt, 2.2, 3.6)));
+    plotCurve(cl.old_rc, COLORS.rose, "circle", easeOutCubic(subP(lt, 2.8, 4.4)));
+    ctx.restore();
+
+    // Legend upper-right (100% open dark space above 1,050-2,800 d!)
+    const lx = rect.x + rect.w - 404, ly = rect.y + 16;
+    drawGlassCard(ctx, lx, ly, 388, 134, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    const leg = [
+      { col: COLORS.rose, shape: "circle", txt: "Old Red Clump (hit helium flash)" },
+      { col: COLORS.teal, shape: "square", txt: "Official APOGEE Red Clump (40× drop)" },
+      { col: COLORS.amber, shape: "diamond", txt: "Young thin-disk giants (skip flash)" },
+      { col: COLORS.blue, shape: "triangle", txt: "Pre-tip lower giants (He-WD floor)" },
+    ];
+    leg.forEach((it, idx) => {
+      const yy = ly + 22 + idx * 30;
+      drawErrPt(ctx, lx + 24, yy, yy, yy, { color: it.col, shape: it.shape, r: 5.8 });
+      ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = it.col; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(it.txt, lx + 44, yy);
+    });
+    ctx.restore();
+
+    // Right side: 3 big clean stat blocks
+    const blocks = [
+      { v: "52% → 1.3%", title: "40-Fold Cliff at 1,050 d", desc: "Official APOGEE Red Clump circularity plunges from 42/81 to 1/78 right past 1,050 days (p = 1.2×10⁻¹⁴).", c: COLORS.teal, t0: 2.0 },
+      { v: "57% vs 22%", title: "Old vs. Young Giants", desc: "Old helium-flash giants peak at 57% circular vs. 22% in young giants — holding at fixed metallicity (52% vs 23%).", c: COLORS.rose, t0: 3.2 },
+      { v: "ΔBIC = +67", title: "Two-Component Mixture", desc: "Precision Red Clump orbits split sharply into a circular excess (e < 0.04) plus an eccentric continuum (~0.32).", c: ACCENT, t0: 4.4 },
+    ];
+    blocks.forEach((b, idx) => {
+      const bp = easeOutCubic(subP(lt, b.t0, b.t0 + 1.2));
+      if (bp <= 0) return;
+      const by = 238 + idx * 242;
+      ctx.save(); ctx.globalAlpha *= bp;
+      drawGlassCard(ctx, 1300, by, 540, 220, { accent: b.c, accentSide: "left", r: 16 });
+      ctx.font = `800 44px ${FONT_SANS}`; ctx.fillStyle = b.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(b.v, 1334, by + 20);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(b.title, 1334, by + 82);
+      drawWrappedText(ctx, b.desc, 1334, by + 118, 480, { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.40 });
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (38 - 51s): Two-Channel Survival & Engulfment Budget ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 38.0;
+    const bg = data.budget;
+
+    drawSceneHeading(
+      ctx,
+      "Crossing the Peak Swallows 92% of Close Partners",
+      "Comparing clean pre-tip vs. post-tip binaries on identical period windows accounts for every star",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (i) => rect.x + ((i + 0.5) / 3.0) * rect.w;
+    const yMap = (v) => rect.y + rect.h - (v / 2.20) * rect.h;
+
+    const cats = ["Close Orbits\n(30–380 days)", "Trench Circular\n(380–950 d · round)", "Trench Oval\n(380–950 d · eccentric)"];
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Unified Pre-Tip vs. Post-Tip Survival Budget (Per Wide Binary 1,250–3,000 d)",
+      xTicks: cats.map((label, i) => ({ v: i, label })),
+      yTicks: [0, 0.4, 0.8, 1.2, 1.6].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Orbit period & shape group" }],
+      yLabelParts: [{ t: "Binaries per untouched wide binary (1,250–3,000 d)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 84 },
+    });
+
+    const barGrow = easeOutCubic(subP(lt, 0.9, 3.4));
+    const series = [
+      { arr: bg.ap_lrgb, col: COLORS.blue,     off: -1.5 },
+      { arr: bg.ap_rc,   col: COLORS.teal,     off: -0.5 },
+      { arr: bg.sp_lrgb, col: COLORS.inkSoft,  off: +0.5 },
+      { arr: bg.sp_rc,   col: COLORS.rose,     off: +1.5 },
+    ];
+    const bw = 54;
+    for (let g = 0; g < 3; g++) {
+      const xc = xMap(g);
+      for (const s of series) {
+        const it = s.arr[g];
+        const bx = xc + s.off * (bw + 6) - bw / 2;
+        const bh = (yMap(0) - yMap(it.v)) * barGrow;
+        roundRectPath(ctx, bx, yMap(0) - bh, bw, bh, 5);
+        ctx.fillStyle = hexToRgba(s.col, 0.80);
+        ctx.fill();
+
+        if (barGrow > 0.78) {
+          ctx.strokeStyle = COLORS.ink; ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(bx + bw / 2, yMap(it.v + it.se)); ctx.lineTo(bx + bw / 2, yMap(Math.max(0, it.v - it.se)));
+          ctx.moveTo(bx + bw / 2 - 5, yMap(it.v + it.se)); ctx.lineTo(bx + bw / 2 + 5, yMap(it.v + it.se));
+          ctx.moveTo(bx + bw / 2 - 5, yMap(Math.max(0, it.v - it.se))); ctx.lineTo(bx + bw / 2 + 5, yMap(Math.max(0, it.v - it.se)));
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Crisp callout badges sitting cleanly ABOVE the tallest bar in each group
+    if (barGrow > 0.85) {
+      drawPill(ctx, xMap(0), yMap(1.70), "−92% (1RC) / −82% (RC)", {
+        align: "center", bg: hexToRgba(COLORS.rose, 0.22), border: hexToRgba(COLORS.rose, 0.75), color: COLORS.rose,
+        font: `800 14.5px ${FONT_MONO}`, h: 32, padX: 12,
+      });
+      drawPill(ctx, xMap(1), yMap(0.92), "+395% / +181% SURGE", {
+        align: "center", bg: hexToRgba(COLORS.teal, 0.22), border: hexToRgba(COLORS.teal, 0.75), color: COLORS.teal,
+        font: `800 14.5px ${FONT_MONO}`, h: 32, padX: 12,
+      });
+      drawPill(ctx, xMap(2), yMap(1.70), "−59% / −45% OVAL LOSS", {
+        align: "center", bg: hexToRgba(COLORS.gold, 0.20), border: hexToRgba(COLORS.gold, 0.72), color: COLORS.gold,
+        font: `800 14.5px ${FONT_MONO}`, h: 32, padX: 12,
+      });
+    }
+
+    // Clean compact 2x2 legend along the top band (completely above all bars & pills!)
+    drawGlassCard(ctx, rect.x + 128, rect.y + 10, 824, 68, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 15px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = COLORS.blue; ctx.fillRect(rect.x + 148, rect.y + 24, 14, 12);
+    ctx.fillStyle = COLORS.ink; ctx.fillText("APOGEE Clean Lower Giants (M_G > 1.3)", rect.x + 170, rect.y + 30);
+    ctx.fillStyle = COLORS.teal; ctx.fillRect(rect.x + 148, rect.y + 50, 14, 12);
+    ctx.fillStyle = COLORS.teal; ctx.fillText("APOGEE Post-Tip Red Clump (1RC)", rect.x + 170, rect.y + 56);
+
+    ctx.fillStyle = COLORS.inkSoft; ctx.fillRect(rect.x + 562, rect.y + 24, 14, 12);
+    ctx.fillStyle = COLORS.inkSoft; ctx.fillText("Gaia Spec Lower Giants (M_G > 1.3)", rect.x + 584, rect.y + 30);
+    ctx.fillStyle = COLORS.rose; ctx.fillRect(rect.x + 562, rect.y + 50, 14, 12);
+    ctx.fillStyle = COLORS.rose; ctx.fillText("Gaia Spec Post-Tip Red Clump (all RC)", rect.x + 584, rect.y + 56);
+    ctx.restore();
+
+    // Right side: 2 big clean cards
+    const pC1 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 344, { accent: COLORS.rose, accentSide: "left", r: 16 });
+    ctx.font = `800 50px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("−92.0%", 1336, 264);
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Close Pairs Engulfed", 1336, 330);
+    drawWrappedText(
+      ctx,
+      "Reaching the peak destroys 92% of 30–380 day companions in pure 1RC APOGEE (1.34 → 0.11/wide) and 82% across all Gaia Red Clump stars — holding at fixed distance and pure SB1.",
+      1336, 374, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.6, 5.0));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 610, 540, 340, { accent: COLORS.teal, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = COLORS.teal; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("20%–36% He-WD Share", 1336, 640);
+    drawWrappedText(
+      ctx,
+      "In the 380–950 day zone, circular pairs surge +395% (1RC) / +181% (all RC): ~20% in pure 1RC and ~36% in mixed RC are surviving He WDs, while the rest were rounded by tip tides.",
+      1336, 692, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (51 - 64s): Partner Mass Flips Right at 1,050 Days ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 51.0;
+    const mt = data.mass_track;
+
+    drawSceneHeading(
+      ctx,
+      "Partner Mass Flips Right at 1,050 Days",
+      "Below 1,050 days, circular giants orbit light helium white dwarfs — beyond 1,050 days, they flip to heavier CO white dwarfs",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const lxMin = Math.log10(180), lxMax = Math.log10(2500);
+    const xMap = (p) => rect.x + ((Math.log10(Math.max(p, 120)) - lxMin) / (lxMax - lxMin)) * rect.w;
+    const yMap = (m) => rect.y + rect.h - ((m - 0.30) / 0.62) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "3D Measured Companion Mass vs. Orbit Period (He-WD Track & 1,050-Day Flip)",
+      xTicks: [200, 400, 700, 1050, 1600, 2400].map((v) => ({ v, label: `${v} d` })),
+      yTicks: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap, yMap,
+      xLabelParts: [{ t: "Orbit period (days, log scale)" }],
+      yLabelParts: [{ t: "3D measured companion mass (suns)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Shaded 380-1,050 d zone + vertical 1,050 d wall + 0.47 sun He-flash max core line
+    ctx.fillStyle = hexToRgba(COLORS.gold, 0.07);
+    ctx.fillRect(xMap(380), rect.y, xMap(1050) - xMap(380), rect.h);
+    ctx.strokeStyle = hexToRgba(COLORS.rose, 0.85); ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(xMap(1050), rect.y); ctx.lineTo(xMap(1050), rect.y + rect.h); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.35)"; ctx.lineWidth = 1.6; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(0.47)); ctx.lineTo(rect.x + rect.w, yMap(0.47)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("He-flash core ceiling = 0.47 suns", rect.x + 16, yMap(0.47) - 6);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    // Rappaport (1995) theoretical He-WD curve (bright white/gold solid line)
+    const pRap = easeOutCubic(subP(lt, 0.7, 2.2));
+    if (pRap > 0) {
+      drawPoly(ctx, mt.rappaport_p, mt.rappaport_m, xMap, yMap, COLORS.gold, 3.2, pRap);
+    }
+
+    function plotMass(arr, col, shape, p, dash = []) {
+      if (p <= 0 || !arr.length) return;
+      ctx.save(); ctx.globalAlpha *= p;
+      drawPoly(ctx, arr.map((d) => d.p), arr.map((d) => d.m), xMap, yMap, col, dash.length ? 2.4 : 3.2, p, dash);
+      for (const d of arr) {
+        drawErrPt(ctx, xMap(d.p), yMap(d.m), yMap(d.m + d.se), yMap(d.m - d.se), { color: col, shape, r: 7.0 });
+      }
+      ctx.restore();
+    }
+
+    plotMass(mt.rc_ecc, COLORS.inkSoft, "diamond", easeOutCubic(subP(lt, 1.2, 2.6)), [5, 5]);
+    plotMass(mt.rc_circ, COLORS.cyan, "square", easeOutCubic(subP(lt, 2.0, 3.4)));
+    plotMass(mt.lrgb_circ, COLORS.rose, "circle", easeOutCubic(subP(lt, 2.8, 4.4)));
+    ctx.restore();
+
+    // Legend upper-right (100% open dark space right of the 1,050-day wall, well above 0.67 suns!)
+    const lx = xMap(1050) + 12, ly = rect.y + 14;
+    const lw = rect.x + rect.w - lx - 10;
+    drawGlassCard(ctx, lx, ly, lw, 134, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 14px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.strokeStyle = COLORS.gold; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(lx + 14, ly + 22); ctx.lineTo(lx + 34, ly + 22); ctx.stroke();
+    ctx.fillStyle = COLORS.gold; ctx.fillText("Rappaport He-WD theory track", lx + 42, ly + 22);
+    drawErrPt(ctx, lx + 24, ly + 52, ly + 52, ly + 52, { color: COLORS.rose, shape: "circle", r: 5.8 });
+    ctx.fillStyle = COLORS.rose; ctx.fillText("Clean Lower Giants (M_G > 1.3, circ)", lx + 42, ly + 52);
+    drawErrPt(ctx, lx + 24, ly + 82, ly + 82, ly + 82, { color: COLORS.cyan, shape: "square", r: 5.6 });
+    ctx.fillStyle = COLORS.cyan; ctx.fillText("High-SNR Red Clump (circular)", lx + 42, ly + 82);
+    drawErrPt(ctx, lx + 24, ly + 112, ly + 112, ly + 112, { color: COLORS.inkSoft, shape: "diamond", r: 5.6 });
+    ctx.fillStyle = COLORS.inkSoft; ctx.fillText("High-SNR Red Clump (eccentric)", lx + 42, ly + 112);
+
+    // Flip callout right below the legend (still cleanly above the 0.67 sun error bar!)
+    ctx.font = `800 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Mass flips → CO-WD Barium stars", lx + 6, ly + 150);
+    ctx.restore();
+
+    // Right side: 2 big clean cards
+    const pC1 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 344, { accent: COLORS.rose, accentSide: "left", r: 16 });
+    ctx.font = `800 46px ${FONT_SANS}`; ctx.fillStyle = COLORS.rose; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("+37 K & +N", 1336, 264);
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("Clean Pre-Tip Blue Stragglers", 1336, 330);
+    drawWrappedText(
+      ctx,
+      "After filtering bright clump leaks (M_G > 1.3), clean Gaia lower giants hold lighter partners (0.40 vs 0.54 suns, p = 2×10⁻⁷) & sit +37 K hotter, with old α-rich APOGEE showing +N and higher mass.",
+      1336, 374, 474,
+      { size: 19.5, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.6, 5.0));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 610, 540, 340, { accent: COLORS.cyan, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("He WD → CO WD Crossover", 1336, 640);
+    drawWrappedText(
+      ctx,
+      "Below 1,050 d, circular pairs are lighter than eccentric 2RC/MS pairs with zero raw-non-null cerium (p = 0.81). Past 1,050 d, they flip heavier (p = 2×10⁻⁴) with +0.19 dex cerium (p = 5.5×10⁻⁴).",
+      1336, 692, 474,
+      { size: 19.5, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (64 - 76s): Summary & Honest Limits ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 64.0;
+
+    drawSceneHeading(
+      ctx,
+      "Two Ordinary Lifecycles Solve the Red-Giant Cool Island",
+      "Exploratory, unreviewed analysis of 71,631 Gaia DR4 giant orbits & 2,612 APOGEE DR17 spectra",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const pTop = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save(); ctx.globalAlpha *= pTop;
+    const tops = [
+      { v: "71,631",    title: "Gaia DR4 Giant Orbits", sub: "+ 2,612 APOGEE & 8,524 MS controls", c: ACCENT },
+      { v: "92% / 40×", title: "Helium-Flash Wall",     sub: "92% engulfed < 380 d · 40× cliff at 1,050 d", c: COLORS.rose },
+      { v: "20%–36%",   title: "Surviving He WDs",      sub: "+ 64%–80% freshly rounded by tip tides", c: COLORS.teal },
+    ];
+    tops.forEach((m, idx) => {
+      const x = 80 + idx * 598;
+      drawGlassCard(ctx, x, 244, 564, 174, { accent: m.c, accentSide: "top", r: 16 });
+      ctx.font = `800 44px ${FONT_SANS}`; ctx.fillStyle = m.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(m.v, x + 28, 266);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(m.title, x + 28, 326);
+      ctx.font = `500 17.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted;
+      ctx.fillText(m.sub, x + 28, 362);
+    });
+    ctx.restore();
+
+    const pMid = easeOutCubic(subP(lt, 1.6, 2.8));
+    ctx.save(); ctx.globalAlpha *= pMid;
+    drawGlassCard(ctx, 80, 448, 864, 276, { accent: ACCENT, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Big Picture", 120, 478);
+    drawWrappedText(
+      ctx,
+      "The red-giant circular-orbit 'cool island' needs no exotic tides: it is a clean mix of old helium-white-dwarf survivors and helium-flash tip tides.",
+      120, 526, 788,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "The 1,050-day cliff marks the exact core-mass ceiling of the helium flash — where light helium white dwarfs hand off to heavier carbon-oxygen Barium stars.",
+      120, 624, 788,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+
+    drawGlassCard(ctx, 972, 448, 868, 276, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Honest Limits", 1012, 478);
+    drawWrappedText(
+      ctx,
+      "Naive log g-only lower-RGB cuts leak bright M_G ≤ 1.3 clump stars, and color-brightness RC boxes suffer a 3.7× metallicity bias — clean separation needs M_G > 1.3 & spectra.",
+      1012, 526, 794,
+      { size: 20, color: COLORS.ink, lineHeight: 1.42 }
+    );
+    drawWrappedText(
+      ctx,
+      "Ultraviolet spectra and larger asteroseismic samples can directly detect the white dwarf partners and refine metallicity scaling across the tidal wall.",
+      1012, 624, 794,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 2.8, 4.0));
+    ctx.save(); ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 764, 1760, 140, { fill: "rgba(10, 18, 34, 0.88)", accent: ACCENT, accentSide: "top", r: 16 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Full Paper, 71,631-Giant Catalog & Reproducible Code", 120, 796);
+    ctx.font = `600 22px ${FONT_MONO}`; ctx.fillStyle = ACCENT;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-red-giant-tidal-wall/", 120, 844);
+    ctx.font = `500 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4 × APOGEE DR17", 1802, 848);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 1010);
+
+    const a1 = sceneAlpha(t, 0, 10.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 9.9, 24.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 23.9, 38.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 37.9, 51.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 50.9, 64.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 63.9, 76.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 × APOGEE · TIDAL WALL",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

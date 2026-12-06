@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic,
+    sceneAlpha, mulberry32, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawCurvedOrbitArrow, drawStatCard,
+    drawChartFrame, drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 76.0;
+  const ACCENT = COLORS.emerald;
+
+  const CHAPTERS = [
+    { t0: 0,  t1: 10, short: "01 Mystery",    label: "Does Saturn Steer Asteroid Spins?" },
+    { t0: 10, t1: 24, short: "02 Mechanism",  label: "Sunlight Tips Them. Saturn Catches Them." },
+    { t0: 24, t1: 38, short: "03 Tilt Split", label: "Thousands of Forward Spinners Stopped Halfway" },
+    { t0: 38, t1: 51, short: "04 Rhythm",     label: "A Sharp Spike Right at Saturn's Rhythm" },
+    { t0: 51, t1: 64, short: "05 Locked Axis",label: "Pointing Along Saturn's Predicted 37-Deg Axis" },
+    { t0: 64, t1: 76, short: "06 Impact",     label: "Why Saturn's Grip Matters Near Earth" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  const BELT_BODIES = (function () {
+    const rng = mulberry32(62026);
+    const out = [];
+    for (let i = 0; i < 48; i++) {
+      const aFrac = rng();
+      const pro = i % 2 === 0;
+      const inMidOuter = aFrac >= 0.30;
+      const locked = pro && inMidOuter && (i % 4 === 0);
+      out.push({
+        aFrac,
+        ang0: (i / 48) * Math.PI * 2 + (rng() - 0.5) * 0.22,
+        speed: 0.10 + (1 - aFrac * 0.5) * 0.08,
+        r: locked ? 4.0 : 2.3 + rng() * 1.4,
+        pro, locked,
+        showArrow: locked || (!pro && i % 6 === 1),
+      });
+    }
+    return out;
+  })();
+
+  function drawSaturn(ctx, x, y, r) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.34);
+
+    const hg = ctx.createRadialGradient(0, 0, r * 0.6, 0, 0, r * 2.8);
+    hg.addColorStop(0, hexToRgba(COLORS.gold, 0.34));
+    hg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 2.8, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = "rgba(253, 230, 138, 0.55)";
+    ctx.lineWidth = r * 0.38;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 2.15, r * 0.66, 0, Math.PI, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.42)";
+    ctx.lineWidth = r * 0.14;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 2.48, r * 0.76, 0, Math.PI, Math.PI * 2); ctx.stroke();
+
+    const sg = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+    sg.addColorStop(0, "#FEF3C7");
+    sg.addColorStop(0.45, "#F59E0B");
+    sg.addColorStop(1, "#78350F");
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = "rgba(253, 230, 138, 0.78)";
+    ctx.lineWidth = r * 0.38;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 2.15, r * 0.66, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.52)";
+    ctx.lineWidth = r * 0.14;
+    ctx.beginPath(); ctx.ellipse(0, 0, r * 2.48, r * 0.76, 0, 0, Math.PI); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawOblateAsteroid(ctx, x, y, rx, ry, rotAng, spinPhase, baseHex, rimHex) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rotAng);
+    const pts = 48;
+    ctx.beginPath();
+    for (let i = 0; i <= pts; i++) {
+      const a = (i / pts) * Math.PI * 2;
+      const bump = 1.0 + 0.085 * Math.cos(3 * a + spinPhase) + 0.055 * Math.sin(2 * a - spinPhase * 0.7) + 0.035 * Math.cos(5 * a + spinPhase * 1.2);
+      const px = rx * bump * Math.cos(a), py = ry * bump * Math.sin(a);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    const g = ctx.createRadialGradient(-rx * 0.32, -ry * 0.25, rx * 0.08, 0, 0, rx * 1.12);
+    g.addColorStop(0, rimHex);
+    g.addColorStop(0.5, baseHex);
+    g.addColorStop(1, "#0F172A");
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = hexToRgba(rimHex, 0.55);
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    for (let k = 0; k < 3; k++) {
+      const ca = spinPhase + k * 2.1;
+      const vis = Math.cos(ca);
+      if (vis > -0.1) {
+        ctx.fillStyle = `rgba(6, 10, 20, ${0.26 * clamp01(vis + 0.25)})`;
+        ctx.beginPath();
+        ctx.ellipse(rx * 0.62 * Math.sin(ca), (k - 1) * ry * 0.36, rx * 0.14 * clamp01(vis + 0.35), ry * 0.14, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPoly(ctx, xs, ys, xMap, yMap, color, lw, frac = 1, dash = []) {
+    const n = xs.length;
+    if (n < 2 || frac <= 0) return;
+    const maxIdx = Math.min(n - 1, Math.floor(frac * (n - 1)));
+    const rem = frac * (n - 1) - maxIdx;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.setLineDash(dash);
+    ctx.beginPath();
+    ctx.moveTo(xMap(xs[0]), yMap(ys[0]));
+    for (let i = 1; i <= maxIdx; i++) ctx.lineTo(xMap(xs[i]), yMap(ys[i]));
+    if (maxIdx < n - 1 && rem > 0) {
+      ctx.lineTo(xMap(lerp(xs[maxIdx], xs[maxIdx + 1], rem)), yMap(lerp(ys[maxIdx], ys[maxIdx + 1], rem)));
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawErrPt(ctx, px, py, pyTop, pyBot, opts) {
+    const { color, shape = "circle", r = 7, hollow = false, lw = 2.2, cap = 5 } = opts;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.moveTo(px, pyTop); ctx.lineTo(px, pyBot);
+    ctx.moveTo(px - cap, pyTop); ctx.lineTo(px + cap, pyTop);
+    ctx.moveTo(px - cap, pyBot); ctx.lineTo(px + cap, pyBot);
+    ctx.stroke();
+
+    ctx.fillStyle = hollow ? "#091122" : color;
+    ctx.strokeStyle = hollow ? color : "#070C18";
+    ctx.lineWidth = hollow ? 2.6 : 1.6;
+    ctx.beginPath();
+    if (shape === "circle") ctx.arc(px, py, r, 0, Math.PI * 2);
+    else if (shape === "diamond") {
+      ctx.moveTo(px, py - r * 1.25); ctx.lineTo(px + r * 1.15, py);
+      ctx.lineTo(px, py + r * 1.25); ctx.lineTo(px - r * 1.15, py); ctx.closePath();
+    }
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 10s): The Mystery ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    const cx = 1432, cy = 442;
+    const beltInRx = 126, beltInRy = 70;
+    const beltMidRx = 160, beltMidRy = 89;
+    const beltOutRx = 232, beltOutRy = 130;
+    const satRx = 335, satRy = 186;
+    const tiltRot = -0.14;
+
+    ctx.save();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tiltRot);
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, beltOutRx, beltOutRy, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, beltInRx, beltInRy, 0, 0, Math.PI * 2, true);
+    ctx.fillStyle = "rgba(56, 189, 248, 0.05)";
+    ctx.fill("evenodd");
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, beltOutRx, beltOutRy, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, beltMidRx, beltMidRy, 0, 0, Math.PI * 2, true);
+    ctx.fillStyle = "rgba(16, 185, 129, 0.12)";
+    ctx.fill("evenodd");
+
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.22)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.ellipse(0, 0, beltInRx, beltInRy, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, beltOutRx, beltOutRy, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = hexToRgba(ACCENT, 0.42);
+    ctx.beginPath(); ctx.ellipse(0, 0, beltMidRx, beltMidRy, 0, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.strokeStyle = hexToRgba(COLORS.gold, 0.44); ctx.lineWidth = 2.0; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.ellipse(0, 0, satRx, satRy, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Predicted 37 deg lock axis
+    const c2Rad = -37.31 * Math.PI / 180;
+    const rayLen = 292;
+    ctx.strokeStyle = hexToRgba(COLORS.gold, 0.58); ctx.lineWidth = 2.2; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(c2Rad) * rayLen, cy + Math.sin(c2Rad) * rayLen); ctx.stroke();
+    ctx.setLineDash([]);
+    drawArrow(ctx, cx + Math.cos(c2Rad) * (rayLen - 42), cy + Math.sin(c2Rad) * (rayLen - 42), cx + Math.cos(c2Rad) * rayLen, cy + Math.sin(c2Rad) * rayLen, COLORS.gold, 2.8, 11);
+
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText("37° lock axis", cx + Math.cos(c2Rad) * (rayLen + 10), cy + Math.sin(c2Rad) * (rayLen + 10));
+    ctx.font = `500 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textBaseline = "top";
+    ctx.fillText("(predicted from Saturn)", cx + Math.cos(c2Rad) * (rayLen + 10), cy + Math.sin(c2Rad) * (rayLen + 10) + 4);
+
+    const rotPt = (rx, ry, a) => {
+      const lx = rx * Math.cos(a), ly = ry * Math.sin(a);
+      return [cx + lx * Math.cos(tiltRot) - ly * Math.sin(tiltRot), cy + lx * Math.sin(tiltRot) + ly * Math.cos(tiltRot)];
+    };
+    const spinDx = Math.cos(c2Rad) * 24, spinDy = Math.sin(c2Rad) * 24 - 14;
+    for (const b of BELT_BODIES) {
+      const rx = lerp(beltInRx + 10, beltOutRx - 10, b.aFrac);
+      const ry = lerp(beltInRy + 6, beltOutRy - 6, b.aFrac);
+      const [bx, by] = rotPt(rx, ry, b.ang0 - lt * b.speed);
+      ctx.fillStyle = b.locked ? COLORS.cyan : b.pro ? hexToRgba(COLORS.cyan, 0.55) : hexToRgba(COLORS.coral, 0.72);
+      ctx.beginPath(); ctx.arc(bx, by, b.r, 0, Math.PI * 2); ctx.fill();
+      if (b.showArrow) {
+        if (b.locked) drawArrow(ctx, bx, by, bx + spinDx, by + spinDy, COLORS.cyan, 2.1, 7.5);
+        else drawArrow(ctx, bx, by, bx, by + 23, hexToRgba(COLORS.coral, 0.85), 1.8, 7);
+      }
+    }
+
+    drawGlowStar(ctx, cx, cy, 15, "#FFFBEB", "#F59E0B", 0.8);
+    ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText("Middle & Outer Asteroid Belt", cx, cy + beltOutRy + 16);
+
+    const [sx, sy] = rotPt(satRx, satRy, 2.52 - lt * 0.08);
+    drawSaturn(ctx, sx, sy, 18);
+    ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText("Saturn", sx - 42, sy);
+
+    // Compact legend card beneath schematic (above poster badge)
+    drawGlassCard(ctx, 1090, 722, 684, 58, { r: 12, fill: "rgba(10, 17, 32, 0.84)", shadow: false });
+    ctx.font = `600 16px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    drawArrow(ctx, 1118, 754, 1136, 744, COLORS.cyan, 2.5, 7.5);
+    ctx.fillStyle = COLORS.cyan; ctx.fillText("Forward-spinning (locked)", 1148, 751);
+    drawArrow(ctx, 1412, 741, 1412, 762, COLORS.coral, 2.5, 7.5);
+    ctx.fillStyle = COLORS.coral; ctx.fillText("Backward-spinning (upright)", 1428, 751);
+    ctx.restore();
+
+    // Left hero title block
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 · ASTEROID SPIN DYNAMICS", {
+      bg: hexToRgba(ACCENT, 0.14), border: hexToRgba(ACCENT, 0.5), color: ACCENT,
+      font: `700 15.5px ${FONT_MONO}`, h: 36,
+    });
+
+    ctx.font = `800 66px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Does Saturn Steer", 80, 238);
+    ctx.fillText("Asteroid Spins", 80, 314);
+    ctx.fillStyle = ACCENT;
+    ctx.fillText("Across the Belt?", 80, 390);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.85, 1.95));
+    ctx.save();
+    ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "Using 44,911 newly measured asteroid spins from Gaia DR4 to trace how Saturn's gravity locks spinning rocks across the main belt.",
+      80, 492, 860,
+      { size: 25.5, color: COLORS.inkSoft, lineHeight: 1.46 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 1.75, 2.95));
+    ctx.save();
+    ctx.globalAlpha *= p3;
+    const chips = [
+      { v: "44,911", l: "Asteroids mapped", c: ACCENT },
+      { v: "~17–23%", l: "Forward-spinners trapped", c: COLORS.cyan },
+      { v: "37.3°", l: "Saturn's lock angle", c: COLORS.gold },
+    ];
+    chips.forEach((ch, idx) => {
+      const x = 80 + idx * 304;
+      drawGlassCard(ctx, x, 678, 282, 134, { accent: ch.c, accentSide: "top", r: 14 });
+      ctx.font = `800 42px ${FONT_SANS}`; ctx.fillStyle = ch.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(ch.v, x + 22, 700);
+      ctx.font = `600 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText(ch.l, x + 22, 760);
+    });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:16", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (10 - 24s): Sunlight Tips Them. Saturn Catches Them. ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 10.0;
+
+    drawSceneHeading(
+      ctx,
+      "Sunlight Tips Them. Saturn Catches Them.",
+      "Two gentle forces work together over millions of years — but only on asteroids that spin forward",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const cardY = 246, cardH = 660, cw = 855;
+    const leftX = 80, rightX = 985;
+
+    // --- Left Card: Forward-Spinning (Trapped!) ---
+    const pL = easeOutCubic(subP(lt, 0.4, 1.6));
+    ctx.save();
+    ctx.globalAlpha *= pL;
+    drawGlassCard(ctx, leftX, cardY, cw, cardH, { accent: COLORS.cyan, accentSide: "top", r: 18 });
+    drawPill(ctx, leftX + 32, cardY + 28, "FORWARD-SPINNING (LIKE EARTH)", {
+      bg: hexToRgba(COLORS.cyan, 0.14), border: hexToRgba(COLORS.cyan, 0.48), color: COLORS.cyan,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Snaps Into Saturn's Lock", leftX + 32, cardY + 78);
+
+    // Big visual box
+    const bx1 = leftX + 32, by1 = cardY + 136, bw1 = cw - 64, bh1 = 356;
+    drawGlassCard(ctx, bx1, by1, bw1, bh1, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const acx1 = bx1 + bw1 * 0.50, acy1 = by1 + 196;
+
+    // Sunlight arrows from left
+    for (let k = -1; k <= 1; k++) {
+      const sy = acy1 + k * 46;
+      drawArrow(ctx, bx1 + 36, sy, bx1 + 130, sy, hexToRgba(COLORS.gold, 0.72), 2.4, 9);
+    }
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "center";
+    ctx.fillText("Sunlight push", bx1 + 84, acy1 - 86);
+    ctx.font = `500 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("(tips pole up)", bx1 + 84, acy1 - 64);
+
+    // Orbital plane dashed line
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.26)"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(acx1 - 150, acy1); ctx.lineTo(acx1 + 150, acy1); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Target 45 deg lock tilt (smoothly settles as lt progresses)
+    const lockFrac = easeOutCubic(subP(lt, 1.4, 5.5));
+    const tilt1 = lerp(0.28, 0.78, lockFrac); // tilts up and STOPS at ~45 deg!
+    const px1 = Math.sin(tilt1) * 138, py1 = -Math.cos(tilt1) * 138;
+
+    // Saturn resonance wave pulses on right
+    const pulse = (lt * 0.9) % 1;
+    for (let k = 0; k < 2; k++) {
+      const ph = (pulse + k * 0.5) % 1;
+      ctx.strokeStyle = hexToRgba(COLORS.gold, (1 - ph) * 0.55);
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(bx1 + bw1 - 76, acy1 - 46, 26 + ph * 110, Math.PI * 0.72, Math.PI * 1.28);
+      ctx.stroke();
+    }
+    drawSaturn(ctx, bx1 + bw1 - 72, acy1 - 46, 20);
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "center";
+    ctx.fillText("Saturn's rhythm", bx1 + bw1 - 86, acy1 + 26);
+
+    // Wobble cone + locked spin arrow
+    ctx.strokeStyle = hexToRgba(ACCENT, 0.45); ctx.lineWidth = 2.2; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.ellipse(acx1 + px1 * 0.85, acy1 + py1 * 0.85, 28, 12, tilt1, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    drawOblateAsteroid(ctx, acx1, acy1, 66, 46, tilt1 - Math.PI / 2, lt * 1.8, "#0284C7", "#BAE6FD");
+    drawArrow(ctx, acx1, acy1, acx1 + px1, acy1 + py1, COLORS.cyan, 4.2, 14);
+    drawCurvedOrbitArrow(ctx, acx1 + px1 * 0.42, acy1 + py1 * 0.42, 40, 16, 0.2, 2.7, COLORS.cyan, 2.6, 9, tilt1 - Math.PI / 2);
+
+    drawPill(ctx, acx1, by1 + bh1 - 44, "LOCKED HALFWAY (~45–60°)  →  AIMED AT 37°", {
+      align: "center", bg: hexToRgba(ACCENT, 0.16), border: hexToRgba(ACCENT, 0.55), color: ACCENT,
+      font: `700 15.5px ${FONT_MONO}`, h: 32,
+    });
+
+    drawWrappedText(
+      ctx,
+      "Warm sunlight slowly tips the spin pole upward — until the asteroid's wobble matches Saturn's rhythm and snaps into lock.",
+      leftX + 32, cardY + 520, cw - 64,
+      { size: 21.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    // --- Right Card: Backward-Spinning (Never Caught) ---
+    const pR = easeOutCubic(subP(lt, 2.4, 3.8));
+    ctx.save();
+    ctx.globalAlpha *= pR;
+    drawGlassCard(ctx, rightX, cardY, cw, cardH, { accent: COLORS.coral, accentSide: "top", r: 18 });
+    drawPill(ctx, rightX + 32, cardY + 28, "BACKWARD-SPINNING", {
+      bg: hexToRgba(COLORS.coral, 0.14), border: hexToRgba(COLORS.coral, 0.48), color: COLORS.coral,
+      font: `700 15px ${FONT_MONO}`, h: 34,
+    });
+    ctx.font = `700 30px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Passes Right Through", rightX + 32, cardY + 78);
+
+    const bx2 = rightX + 32, by2 = cardY + 136, bw2 = cw - 64, bh2 = 356;
+    drawGlassCard(ctx, bx2, by2, bw2, bh2, { r: 14, fill: "rgba(6, 11, 22, 0.88)", shadow: false });
+    const acx2 = bx2 + bw2 * 0.50, acy2 = by2 + 164;
+
+    for (let k = -1; k <= 1; k++) {
+      const sy = acy2 + k * 46;
+      drawArrow(ctx, bx2 + 36, sy, bx2 + 130, sy, hexToRgba(COLORS.gold, 0.72), 2.4, 9);
+    }
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "center";
+    ctx.fillText("Sunlight push", bx2 + 84, acy2 - 86);
+    ctx.font = `500 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+    ctx.fillText("(tips pole down)", bx2 + 84, acy2 - 64);
+
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.26)"; ctx.lineWidth = 1.5; ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(acx2 - 150, acy2); ctx.lineTo(acx2 + 150, acy2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Tips all the way upright downward!
+    const retFrac = easeOutCubic(subP(lt, 3.4, 7.2));
+    const tilt2 = lerp(0.55, 0.08, retFrac);
+    const px2 = Math.sin(tilt2) * 124, py2 = Math.cos(tilt2) * 124;
+
+    drawOblateAsteroid(ctx, acx2, acy2, 66, 46, tilt2, -lt * 1.8, "#EA580C", "#FED7AA");
+    drawArrow(ctx, acx2, acy2, acx2 + px2, acy2 + py2, COLORS.coral, 4.2, 14);
+    drawCurvedOrbitArrow(ctx, acx2 + px2 * 0.42, acy2 + py2 * 0.42, 40, 16, 2.7, 0.2, COLORS.coral, 2.6, 9, tilt2);
+
+    ctx.font = `700 17px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "center";
+    ctx.fillText("Wobbles opposite way", bx2 + bw2 - 126, acy2 - 22);
+    ctx.font = `600 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.coral;
+    ctx.fillText("✕ No resonance match", bx2 + bw2 - 126, acy2 + 6);
+
+    drawPill(ctx, acx2, by2 + bh2 - 44, "STANDS STRAIGHT UP (~70–90°)  ·  RANDOM DIRECTIONS", {
+      align: "center", bg: hexToRgba(COLORS.coral, 0.14), border: hexToRgba(COLORS.coral, 0.48), color: COLORS.coral,
+      font: `700 15px ${FONT_MONO}`, h: 32,
+    });
+
+    drawWrappedText(
+      ctx,
+      "Spinning backward makes it wobble the opposite way. Saturn never catches it, so sunlight stands its spin straight up.",
+      rightX + 32, cardY + 520, cw - 64,
+      { size: 21.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (24 - 38s): Thousands Stopped Halfway ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 24.0;
+    const bh = data.beta_hist;
+
+    drawSceneHeading(
+      ctx,
+      "Thousands of Forward Spinners Stopped Halfway",
+      "Backward spinners stand nearly upright, while forward spinners pile up in a tilted zone where Saturn catches them",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (v) => rect.x + (v / 90.0) * rect.w;
+    const yMap = (v) => rect.y + rect.h - (v / 3.65) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Real Spin-Pole Tilt Across 28,749 Clean Gaia DR4 Asteroids",
+      xTicks: [
+        { v: 0, label: "0°\n(sideways)" }, { v: 30, label: "30°" }, { v: 45, label: "45°" },
+        { v: 60, label: "60°" }, { v: 90, label: "90°\n(upright)" },
+      ],
+      yTicks: [
+        { v: 0, label: "0%" }, { v: 1, label: "1%" }, { v: 2, label: "2%" }, { v: 3, label: "3%" },
+      ],
+      xMap, yMap,
+      xLabelParts: [{ t: "Tilt of asteroid spin pole (degrees from orbit plane)" }],
+      yLabelParts: [{ t: "Share of asteroids (% per degree)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 84 },
+    });
+
+    // Shaded Saturn Capture Zone (30 - 65 deg)
+    const pZone = easeOutCubic(subP(lt, 0.7, 1.8));
+    if (pZone > 0) {
+      ctx.save(); ctx.globalAlpha *= pZone;
+      ctx.fillStyle = hexToRgba(ACCENT, 0.11);
+      ctx.fillRect(xMap(30), rect.y, xMap(65) - xMap(30), rect.h);
+      ctx.font = `700 17px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText("Saturn Capture Zone", xMap(47.5), rect.y + 16);
+      ctx.restore();
+    }
+
+    function drawStepHist(vals, col, fillA, grow) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(xMap(bh.edges[0]), yMap(0));
+      for (let i = 0; i < vals.length; i++) {
+        const yv = yMap(vals[i] * grow);
+        ctx.lineTo(xMap(bh.edges[i]), yv);
+        ctx.lineTo(xMap(bh.edges[i + 1]), yv);
+      }
+      ctx.lineTo(xMap(bh.edges[vals.length]), yMap(0));
+      ctx.closePath();
+      ctx.fillStyle = hexToRgba(col, fillA);
+      ctx.fill();
+
+      ctx.strokeStyle = col; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i < vals.length; i++) {
+        const yv = yMap(vals[i] * grow);
+        if (i === 0) ctx.moveTo(xMap(bh.edges[i]), yv);
+        else ctx.lineTo(xMap(bh.edges[i]), yv);
+        ctx.lineTo(xMap(bh.edges[i + 1]), yv);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const gRet = easeOutCubic(subP(lt, 1.2, 3.0));
+    const gPro = easeOutCubic(subP(lt, 2.2, 4.0));
+    if (gRet > 0) drawStepHist(bh.ret_pct_deg, COLORS.coral, 0.18, gRet);
+    if (gPro > 0) drawStepHist(bh.pro_pct_deg, COLORS.cyan, 0.22, gPro);
+
+    // Median markers
+    const pMed = easeOutCubic(subP(lt, 3.8, 5.0));
+    if (pMed > 0) {
+      ctx.save(); ctx.globalAlpha *= pMed;
+      ctx.setLineDash([6, 5]); ctx.lineWidth = 2.4;
+      ctx.strokeStyle = COLORS.cyan;
+      ctx.beginPath(); ctx.moveTo(xMap(59.69), rect.y + 52); ctx.lineTo(xMap(59.69), rect.y + rect.h); ctx.stroke();
+      ctx.strokeStyle = COLORS.coral;
+      ctx.beginPath(); ctx.moveTo(xMap(70.95), rect.y + 52); ctx.lineTo(xMap(70.95), rect.y + rect.h); ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawPill(ctx, xMap(59.69) - 10, rect.y + 62, "Forward median: 60°", {
+        align: "right", bg: hexToRgba(COLORS.cyan, 0.18), border: hexToRgba(COLORS.cyan, 0.6), color: COLORS.cyan,
+        font: `700 15.5px ${FONT_SANS}`, h: 32,
+      });
+      drawPill(ctx, xMap(70.95) - 10, rect.y + 114, "Backward median: 71°", {
+        align: "right", bg: hexToRgba(COLORS.coral, 0.18), border: hexToRgba(COLORS.coral, 0.6), color: COLORS.coral,
+        font: `700 15.5px ${FONT_SANS}`, h: 32,
+      });
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Right side: 3 big airy stat blocks
+    const blocks = [
+      { v: "~17–23%", title: "Forward Spinners Trapped", desc: "Roughly 3,700 to 5,200 forward-spinning asteroids held sideways across 44,911 Gaia bodies.", c: ACCENT, t0: 2.0 },
+      { v: "+19° / AU", title: "Steeper Farther Out", desc: "Further from the Sun, forward spinners stand steeper — while backward spinners stay flat.", c: COLORS.cyan, t0: 3.2 },
+      { v: "Not 1 Family", title: "Seen Everywhere", desc: "The same tilt split appears even after removing all known collisional asteroid families.", c: COLORS.gold, t0: 4.4 },
+    ];
+    blocks.forEach((b, idx) => {
+      const bp = easeOutCubic(subP(lt, b.t0, b.t0 + 1.2));
+      if (bp <= 0) return;
+      const by = 238 + idx * 242;
+      ctx.save(); ctx.globalAlpha *= bp;
+      drawGlassCard(ctx, 1300, by, 540, 220, { accent: b.c, accentSide: "left", r: 16 });
+      ctx.font = `800 46px ${FONT_SANS}`; ctx.fillStyle = b.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(b.v, 1334, by + 20);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(b.title, 1334, by + 82);
+      drawWrappedText(ctx, b.desc, 1334, by + 118, 480, { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.40 });
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (38 - 51s): A Sharp Spike at Saturn's Rhythm ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 38.0;
+    const qs = data.q_spectrum;
+
+    drawSceneHeading(
+      ctx,
+      "A Sharp Spike Right at Saturn's Rhythm",
+      "Sorting middle- and outer-belt asteroids by their natural wobble speed exposes a narrow tuning-fork resonance",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const lmin = Math.log10(0.08), lmax = Math.log10(3.50);
+    const xMap = (q) => rect.x + ((Math.log10(Math.max(q, 0.01)) - lmin) / (lmax - lmin)) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v + 0.14) / 0.56) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Spin Alignment vs. Natural Wobble Speed (Middle & Outer Belt)",
+      xTicks: [
+        { v: 0.1, label: "0.1\n(faster)" }, { v: 0.25, label: "0.25" }, { v: 0.5, label: "0.5" },
+        { v: 1.0, label: "1.0" }, { v: 2.5, label: "2.5\n(slower)" },
+      ],
+      yTicks: [
+        { v: -0.1, label: "−0.1" }, { v: 0, label: "0.0" }, { v: 0.1, label: "+0.1" },
+        { v: 0.2, label: "+0.2" }, { v: 0.3, label: "+0.3" }, { v: 0.4, label: "+0.4" },
+      ],
+      xMap, yMap,
+      xLabelParts: [{ t: "Spin-wobble timing parameter Q (higher = slower wobble)" }],
+      yLabelParts: [{ t: "Forward minus backward alignment along 37°" }],
+      cardPad: { l: 84, r: 28, t: 54, b: 84 },
+    });
+
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.26)"; ctx.lineWidth = 1.2; ctx.setLineDash([4, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(0)); ctx.lineTo(rect.x + rect.w, yMap(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Clip plotted curves & points cleanly
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+
+    const pFit = easeOutCubic(subP(lt, 1.8, 3.8));
+    if (pFit > 0) {
+      const fxs = qs.fit_curve.map((p) => p[0]);
+      const fys = qs.fit_curve.map((p) => p[1]);
+      drawPoly(ctx, fxs, fys, xMap, yMap, ACCENT, 3.6, pFit);
+    }
+
+    const pDR4 = easeOutCubic(subP(lt, 0.8, 2.6));
+    if (pDR4 > 0) {
+      ctx.save(); ctx.globalAlpha *= pDR4;
+      for (const r of qs.dr4_mo) {
+        drawErrPt(ctx, xMap(r.q), yMap(r.dC2), yMap(r.dC2 + r.se2), yMap(r.dC2 - r.se2), {
+          color: COLORS.cyan, shape: "circle", r: 6.5,
+        });
+      }
+      ctx.restore();
+    }
+
+    const pDR3 = easeOutCubic(subP(lt, 3.2, 4.6));
+    if (pDR3 > 0) {
+      ctx.save(); ctx.globalAlpha *= pDR3;
+      for (const r of qs.dr3_mo) {
+        drawErrPt(ctx, xMap(r.q), yMap(r.dC2), yMap(r.dC2 + r.se2), yMap(r.dC2 - r.se2), {
+          color: COLORS.gold, shape: "diamond", r: 7.4, hollow: true,
+        });
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Peak callout
+    const pPk = easeOutCubic(subP(lt, 4.2, 5.4));
+    if (pPk > 0) {
+      ctx.save(); ctx.globalAlpha *= pPk;
+      const pkX = xMap(0.489), pkY = yMap(0.27);
+      drawArrow(ctx, pkX + 108, pkY - 58, pkX + 12, pkY - 12, ACCENT, 2.6, 10);
+      drawGlassCard(ctx, pkX + 114, pkY - 94, 342, 68, { r: 12, fill: "rgba(7, 13, 26, 0.92)", accent: ACCENT, accentSide: "left", shadow: false });
+      ctx.font = `700 18px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText("7.6σ Resonance Spike", pkX + 132, pkY - 82);
+      ctx.font = `500 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft;
+      ctx.fillText("Right where wobble matches Saturn", pkX + 132, pkY - 54);
+      ctx.restore();
+    }
+
+    // Simple 2-line legend upper-left
+    drawGlassCard(ctx, rect.x + 18, rect.y + 16, 405, 86, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    drawErrPt(ctx, rect.x + 40, rect.y + 42, rect.y + 42, rect.y + 42, { color: COLORS.cyan, shape: "circle", r: 5.8, lw: 0, cap: 0 });
+    ctx.font = `700 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.cyan; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("Gaia DR4 middle & outer belt", rect.x + 60, rect.y + 42);
+    drawErrPt(ctx, rect.x + 40, rect.y + 76, rect.y + 76, rect.y + 76, { color: COLORS.gold, shape: "diamond", r: 6.2, hollow: true, lw: 0, cap: 0 });
+    ctx.font = `600 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold;
+    ctx.fillText("Independent Gaia DR3 shape models", rect.x + 60, rect.y + 76);
+    ctx.restore();
+
+    // Right side: 2 big airy explanatory cards
+    const pC1 = easeOutCubic(subP(lt, 2.2, 3.6));
+    ctx.save(); ctx.globalAlpha *= pC1;
+    drawGlassCard(ctx, 1300, 238, 540, 336, { accent: ACCENT, accentSide: "left", r: 16 });
+    ctx.font = `700 26px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Like a Cosmic Tuning Fork", 1336, 268);
+    drawWrappedText(
+      ctx,
+      "An asteroid's spin speed and distance from the Sun set how fast its spin axis wobbles.",
+      1336, 320, 474,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Only asteroids tuned to Saturn's exact rhythm snap into alignment. Faster or slower wobblers show zero alignment.",
+      1336, 424, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pC2 = easeOutCubic(subP(lt, 3.8, 5.2));
+    ctx.save(); ctx.globalAlpha *= pC2;
+    drawGlassCard(ctx, 1300, 602, 540, 348, { accent: COLORS.gold, accentSide: "left", r: 16 });
+    ctx.font = `800 46px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("3 – 11 km", 1336, 628);
+    ctx.font = `700 23px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+    ctx.fillText("The Size Sweet Spot", 1336, 692);
+    drawWrappedText(
+      ctx,
+      "Small enough for gentle sunlight to tip their spin poles over millions of years — yet large enough to resist being scrambled by random collisions.",
+      1336, 734, 474,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (51 - 64s): Pointing Along Saturn's 37° Axis ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 51.0;
+    const lh = data.lambda_hist_mo;
+
+    drawSceneHeading(
+      ctx,
+      "Pointing Along Saturn's Predicted 37° Axis",
+      "Trapped forward spinners cluster tightly around 37° (and its 217° mirror) — while controls stay flat",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 165, y: 292, w: 1080, h: 590 };
+    const xMap = (v) => rect.x + (v / 360.0) * rect.w;
+    const yMap = (v) => rect.y + rect.h - (v / 26.5) * rect.h;
+
+    const pFrame = easeOutCubic(subP(lt, 0.25, 1.15));
+    ctx.save();
+    ctx.globalAlpha *= pFrame;
+    drawChartFrame(ctx, rect, {
+      title: "Where Trapped Asteroid Spin Poles Point in Space (Middle & Outer Belt)",
+      xTicks: [
+        { v: 0, label: "0°" }, { v: 60, label: "60°" }, { v: 120, label: "120°" },
+        { v: 180, label: "180°" }, { v: 240, label: "240°" }, { v: 300, label: "300°" }, { v: 360, label: "360°" },
+      ],
+      yTicks: [
+        { v: 0, label: "0%" }, { v: 5, label: "5%" }, { v: 10, label: "10%" },
+        { v: 15, label: "15%" }, { v: 20, label: "20%" }, { v: 25, label: "25%" },
+      ],
+      xMap, yMap,
+      xLabelParts: [{ t: "Spin-pole direction around the sky (ecliptic longitude)" }],
+      yLabelParts: [{ t: "Share of asteroids per 30° bin (%)" }],
+      cardPad: { l: 82, r: 28, t: 54, b: 68 },
+    });
+
+    // Uniform 8.33% line
+    ctx.strokeStyle = "rgba(203, 213, 225, 0.32)"; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(8.33)); ctx.lineTo(rect.x + rect.w, yMap(8.33)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `500 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText("Random / flat (8.3%)", rect.x + rect.w - 14, yMap(8.33) - 6);
+
+    // Saturn predicted 37.3 deg & 217.3 deg gold lines
+    for (const [deg, lbl] of [[37.31, "37°"], [217.31, "217°"]]) {
+      ctx.strokeStyle = hexToRgba(COLORS.gold, 0.72); ctx.lineWidth = 2.4; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(xMap(deg), rect.y); ctx.lineTo(xMap(deg), rect.y + rect.h); ctx.stroke();
+      ctx.setLineDash([]);
+      drawPill(ctx, xMap(deg), rect.y + 14, `Predicted ${lbl}`, {
+        align: "center", bg: hexToRgba(COLORS.gold, 0.16), border: hexToRgba(COLORS.gold, 0.58), color: COLORS.gold,
+        font: `700 14.5px ${FONT_MONO}`, h: 28, padX: 12,
+      });
+    }
+
+    // Clip bars & curves cleanly inside plot area
+    ctx.save();
+    ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w, rect.h); ctx.clip();
+    const barGrow = easeOutCubic(subP(lt, 1.0, 3.0));
+    const binW = (30 / 360) * rect.w;
+    for (let i = 0; i < lh.mids.length; i++) {
+      const bx = xMap(lh.mids[i] - 15) + 4;
+      const val = lh.pro_s6.pct[i] * barGrow;
+      const py = yMap(val);
+      roundRectPath(ctx, bx, py, binW - 8, yMap(0) - py, 5);
+      ctx.fillStyle = hexToRgba(COLORS.cyan, 0.34);
+      ctx.fill();
+      ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 2.2; ctx.stroke();
+    }
+
+    const pBg = easeOutCubic(subP(lt, 2.4, 4.0));
+    if (pBg > 0) drawPoly(ctx, lh.mids, lh.bg_s6.pct, xMap, yMap, ACCENT, 3.4, pBg);
+
+    const pRet = easeOutCubic(subP(lt, 3.4, 4.8));
+    if (pRet > 0) drawPoly(ctx, lh.mids, lh.ret_s6.pct, xMap, yMap, COLORS.coral, 2.8, pRet, [7, 5]);
+    ctx.restore();
+
+    // Clean 3-item legend upper-right below Predicted 217° pill
+    const legX = rect.x + rect.w - 438, legY = rect.y + 58;
+    drawGlassCard(ctx, legX, legY, 422, 102, { r: 12, fill: "rgba(7, 12, 24, 0.92)", shadow: false });
+    ctx.font = `600 15.5px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillStyle = hexToRgba(COLORS.cyan, 0.45); ctx.fillRect(legX + 18, legY + 18, 18, 12);
+    ctx.strokeStyle = COLORS.cyan; ctx.lineWidth = 1.8; ctx.strokeRect(legX + 18, legY + 18, 18, 12);
+    ctx.fillStyle = COLORS.cyan; ctx.fillText("Forward in resonance (twin peaks · 9.6σ)", legX + 46, legY + 24);
+
+    ctx.strokeStyle = ACCENT; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(legX + 18, legY + 52); ctx.lineTo(legX + 36, legY + 52); ctx.stroke();
+    ctx.fillStyle = ACCENT; ctx.fillText("Isolated background asteroids only", legX + 46, legY + 52);
+
+    ctx.strokeStyle = COLORS.coral; ctx.lineWidth = 2.6; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(legX + 18, legY + 80); ctx.lineTo(legX + 36, legY + 80); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = COLORS.coral; ctx.fillText("Backward spinners control (flat)", legX + 46, legY + 80);
+    ctx.restore();
+
+    // Right side: 3 big clean stat blocks
+    const blocks = [
+      { v: "37.3°", title: "Zero-Parameter Match", desc: "Predicted from Jupiter and Saturn's orbits alone — with zero tuning to asteroid data.", c: COLORS.gold, t0: 2.0 },
+      { v: "6.5σ", title: "Confirmed in Gaia DR3", desc: "Independent shape models from earlier Gaia data peak at the exact same angle (36.9° ± 4.5°).", c: COLORS.cyan, t0: 3.2 },
+      { v: "5.3σ", title: "Breaks the 180° Tie", desc: "Slightly tilted orbits break symmetry between 37° and 217°, confirming the true locked state.", c: ACCENT, t0: 4.4 },
+    ];
+    blocks.forEach((b, idx) => {
+      const bp = easeOutCubic(subP(lt, b.t0, b.t0 + 1.2));
+      if (bp <= 0) return;
+      const by = 238 + idx * 242;
+      ctx.save(); ctx.globalAlpha *= bp;
+      drawGlassCard(ctx, 1300, by, 540, 220, { accent: b.c, accentSide: "left", r: 16 });
+      ctx.font = `800 48px ${FONT_SANS}`; ctx.fillStyle = b.c; ctx.textAlign = "left"; ctx.textBaseline = "top";
+      ctx.fillText(b.v, 1334, by + 20);
+      ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink;
+      ctx.fillText(b.title, 1334, by + 84);
+      drawWrappedText(ctx, b.desc, 1334, by + 120, 480, { size: 18.5, color: COLORS.inkSoft, lineHeight: 1.40 });
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (64 - 76s): Why It Matters ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 64.0;
+
+    drawSceneHeading(
+      ctx,
+      "Why Saturn's Grip Matters Near Earth",
+      "Exploratory, unreviewed Gaia DR4 analysis — linking outer-belt spin locking to Earth-crossing asteroids",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    drawStatCard(ctx, 80, 246, 562, 168, {
+      value: "~17–23%",
+      label: "Forward Spinners Trapped",
+      sub: "Across 44,911 Gaia DR4 asteroids",
+      color: ACCENT, p: subP(lt, 0.4, 1.4),
+    });
+    drawStatCard(ctx, 679, 246, 562, 168, {
+      value: "37.3°",
+      label: "Saturn's Predicted Lock",
+      sub: "9.6σ in DR4 · 6.5σ in DR3 models",
+      color: COLORS.gold, p: subP(lt, 0.8, 1.8),
+    });
+    drawStatCard(ctx, 1278, 246, 562, 168, {
+      value: "3 – 11 km",
+      label: "Sunlight Sweet Spot",
+      sub: "Middle & outer main asteroid belt",
+      color: COLORS.cyan, p: subP(lt, 1.2, 2.2),
+    });
+
+    const pMid = easeOutCubic(subP(lt, 1.8, 3.0));
+    ctx.save();
+    ctx.globalAlpha *= pMid;
+
+    drawGlassCard(ctx, 80, 448, 862, 276, { accent: ACCENT, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = ACCENT; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Link to Near-Earth Asteroids", 120, 478);
+    drawWrappedText(
+      ctx,
+      "Sunlight pushes asteroids inward fastest when their spin poles stand straight up.",
+      120, 526, 788,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "Because Saturn catches forward spinners tilted sideways, they drift slower — helping explain why most near-Earth asteroids spin backward.",
+      120, 608, 788,
+      { size: 20.5, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+
+    drawGlassCard(ctx, 972, 448, 868, 276, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Honest Limits", 1012, 478);
+    drawWrappedText(
+      ctx,
+      "The lock is clear across the middle and outer belt (2.5–3.5 AU), where Gaia DR4 and DR3 both agree.",
+      1012, 526, 794,
+      { size: 21, color: COLORS.ink, lineHeight: 1.44 }
+    );
+    drawWrappedText(
+      ctx,
+      "In the inner belt (< 2.5 AU), a Gaia measurement quirk obscures the clean sample, and smaller ground surveys haven't yet confirmed the alignment.",
+      1012, 608, 794,
+      { size: 20, color: COLORS.inkSoft, lineHeight: 1.44 }
+    );
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 2.8, 4.0));
+    ctx.save();
+    ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 764, 1760, 140, { fill: "rgba(10, 18, 34, 0.88)", accent: ACCENT, accentSide: "top", r: 16 });
+    ctx.font = `700 25px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Full Paper, 44,911-Asteroid Tables & Reproducible Code", 120, 796);
+    ctx.font = `600 22px ${FONT_MONO}`; ctx.fillStyle = ACCENT;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-asteroid-slivan-resonance/", 120, 844);
+    ctx.font = `500 18.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4", 1802, 848);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 606);
+
+    const a1 = sceneAlpha(t, 0, 10.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 9.9, 24.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 23.9, 38.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 37.9, 51.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 50.9, 64.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 63.9, 76.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 · ASTEROID SPINS",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>
