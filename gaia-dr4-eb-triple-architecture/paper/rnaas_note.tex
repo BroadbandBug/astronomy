@@ -1,0 +1,63 @@
+\documentclass[rnaas]{aastex631}
+\usepackage{amsmath,amssymb}
+
+\begin{document}
+
+\title{3D Orbital Architecture and Outer-Separation Bifurcation of Compact Eclipsing-Binary Triples in \textit{Gaia} DR4}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+This exploratory, unreviewed study maps 3D outer orbits across $11{,}363$ \textit{Gaia} DR4 eclipsing-binary (EB) triples ($4{,}503$ \texttt{Orbital}, $1{,}912$ dual-$i$, $168$ \texttt{AstroSpectroSB1}), $28{,}219$ volume-controlled EBs, $55{,}884$ field controls, and TESS/\textit{Kepler}. Deconvolving $i_{\rm in}$ and field efficiency ($P_{\rm out}=400$--$1{,}800$\,d), coplanarity $f_{\rm cop}$ stays $31$--$35\%$ below $4$\,d, jumps at $P_{\rm in}\approx4$\,d to $70.8\%\pm4.9\%$ ($\Delta\mathrm{BIC}=+158.8$), and decays with $P_{\rm out}$ ($100\%\to43.3\%$ detached; $63.5\%\to21.9\%$ $<1.5$\,d). 5D-matched misaligned $0.4$--$5$\,AU tertiaries surge $3.50\times$ at $0.55$--$1.0$\,d ($p=9.2\times10^{-8}$), whereas coplanar stay flat ($p=0.54$). In W~UMa ($<0.55$\,d), $0.4$--$5$\,AU orbits drop $2.0\times$ ($p=1.9\times10^{-16}$), while $5$--$400$\,AU $\mathrm{RUWE}>1.4$ surge $2.54\times$ ($p=2.4\times10^{-147}$) and $>500$\,AU pairs rise $1.48\times$ ($p=3.9\times10^{-5}$).
+\end{abstract}
+
+\keywords{Eclipsing binary stars (444) --- Contact binary stars (297) --- Trinary stars (1714) --- Astrometric binary stars (79) --- Tidal interaction (1699) --- Star formation (1569)}
+
+\section{Introduction and Samples}
+Close binaries ($P_{\rm in}<3$\,d) cannot form in situ inside pre-main-sequence radii and overwhelmingly host tertiaries \citep{Tokovinin2006}. Planar disk migration preserves coplanar outer orbits, whereas Kozai--Lidov cycles with tidal friction (KCTF) or dynamical scattering excite large mutual inclinations $\Phi$ and outer eccentricities \citep{Fabrycky2007,Moe2018}. Earlier \textit{Kepler} \citep{Borkovits2016} and visual-triple \citep{Tokovinin2017} samples probed tens of systems; \textit{Gaia} DR4's $66$-month astrometry unlocks population-scale 3D inclination mapping across $0.4$--$5$\,AU ($P_{\rm out}\in[60,2600]$\,d).
+
+We build five \texttt{flags}=0 catalogs: (1) $11{,}363$ \textit{Gaia} DR4 \texttt{vari\_eclipsing\_binary}$\times$\texttt{nss\_two\_body\_orbit} matches (\texttt{Orbital}+\texttt{AstroSpectroSB1}), including $5{,}034$ with physical \texttt{NSS EclipsingBinary} $i_{\rm in}$ and $6{,}338$ \texttt{ap\_rvs} spectra; clean pure \texttt{Orbital} triples ($P_{\rm out}/P_{\rm in}>10$, non-harmonic, $\mathrm{sig}>12$, $P_{\rm out}\in[60,2600]$\,d) give $N=4{,}503$ ($1{,}912$ dual-$i_{\rm in}$) plus $168$ clean \texttt{AstroSpectroSB1} triples; (2) $28{,}219$ volume-/color-controlled EBs ($200$--$1{,}000$\,pc, $G<14.5$, $G_{\rm BP}-G_{\rm RP}\in[0.55,1.45]$, $\mathrm{ranking}>0.5$) matched to \texttt{nss\_two\_body\_orbit}, \texttt{nss\_acceleration\_astro}, \texttt{nss\_resolved\_pair}, and $\mathrm{RUWE}$; (3) field \texttt{Orbital} ($38{,}468$, $\mathrm{sig}>12$) and \texttt{AstroSpectroSB1} ($17{,}416$) baselines; (4) NASA TESS \citep[][$4{,}584$ EBs]{Prsa2022} and \textit{Kepler} ETV \citep[][$230$ triples]{Borkovits2016} tables, plus a \textit{Gaia}-variability-free TESS$\to$DR4 NSS cross-match via TIC IDs.
+
+\section{2D Coplanarity Map and the Sharp $P_{\rm in}\approx4$\,d Transition}
+Edge-on inner EBs ($i_{\rm in}\approx90^\circ$) concentrate coplanar outer orbits at low $|\cos i_{\rm out}|$, whereas isotropic orbits track the flat field \texttt{Orbital} baseline (median $0.525$, $0.514$--$0.529$ across $P_{\rm out}$; $f(|\cos i|<0.20)=18.4\%$). Across all $19$ populated cells of the 2D $(P_{\rm in},P_{\rm out})$ grid ($N=4{,}503$; Figure~\ref{fig:main}a), $f(|\cos i_{\rm out}|<0.20)$ is strictly monotonic along every row and column, falling from $86.7\%$ ($\mathrm{med}=0.06$, $N=15$) at $4$--$12$\,d, $60$--$350$\,d to $19.4\%$ ($\mathrm{med}=0.47$, $N=526$) at $0.22$--$0.55$\,d, $1{,}300$--$2{,}600$\,d.
+
+\begin{figure}[ht!]
+\epsscale{0.99}
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{3D orbital architecture and separation bifurcation of \textit{Gaia} DR4 EB triples. (a) Monotonic 2D $(P_{\rm in},P_{\rm out})$ map of $f(|\cos i_{\rm out}|<0.20)$ ($4{,}503$ \texttt{Orbital} triples vs.\ field $18.4\%$). (b) Exact-$i_{\rm in}$ deconvolved $f_{\rm cop}$ ($P_{\rm out}=400$--$1{,}800$\,d) and triple-locked subset ($i_{\rm in}>78^\circ$, zero precession/LTTE) showing the $P_{\rm in}\approx4$\,d cliff; inset shows $|\cos i_{\rm out}|$ PDFs. (c) Disk-scale $f_{\rm cop}$ decay across $0.4$--$5$\,AU with dual-$i_{\rm in}$ HC3 OLS slopes. (d) Volume-controlled ($28{,}219$) tertiary rates decomposing the $0.55$--$2$\,d misaligned KCTF surge and $<0.55$\,d W~UMa separation bifurcation.}
+\label{fig:main}
+\end{figure}
+
+Because contact EBs eclipse across wider inclinations ($\mathrm{med}\,i_{\rm in}=62.9^\circ$ vs.\ $87.0^\circ$ at $12$--$100$\,d), we forward-model $|\cos i_{\rm out}|$ using each bin's exact empirical $i_{\rm in}$, isotropic $\Delta\Omega$, empirical field efficiency $S(|\cos i_{\rm out}|)$, and a coplanar Rayleigh ($\sigma=10^\circ$) plus isotropic mixture. At $P_{\rm out}=400$--$1{,}800$\,d (Figure~\ref{fig:main}b), deconvolved $f_{\rm cop}$ stays flat below $4$\,d---$34.8\%\pm5.1\%$ ($0.22$--$0.55$\,d, $\Delta\mathrm{BIC}=+34.6$), $30.8\%\pm4.6\%$ ($0.55$--$1.5$\,d, $+36.6$), $34.9\%\pm2.9\%$ ($1.5$--$4.0$\,d, $+125.7$)---then doubles across $P_{\rm in}\approx4$\,d to $70.8\%\pm4.9\%$ ($4$--$12$\,d, $+158.8$) and $68.1\%\pm7.3\%$ ($12$--$100$\,d, $+70.8$). A narrow $40^\circ$ KCTF delta-spike does not beat the broad mixture in $\Delta\mathrm{BIC}$, indicating broad ($30^\circ$--$70^\circ$) scatter among misaligned orbits.
+
+Across $P_{\rm out}=60$--$350\to1{,}300$--$2{,}600$\,d ($a_{\rm out}\approx0.4$--$5$\,AU; Figure~\ref{fig:main}c), $f_{\rm cop}$ decays monotonically: $100\%\to80.6\%\to63.7\%\to43.3\%$ (detached $3$--$25$\,d), $71.7\%\to41.0\%\to30.3\%\to22.6\%$ ($1.5$--$3.0$\,d), and $63.5\%\to42.1\%\to32.1\%\to21.9\%$ ($<1.5$\,d). In dual-$i_{\rm in}$ HC3 OLS ($N=1{,}912$, controlling simultaneously for $|\cos i_{\rm in}|$, $e_{\rm out}$, $\Delta\phi_{\rm LTTE}$, $G$, $G_{\rm BP}-G_{\rm RP}$, $M_G$, $a_0$, $\mathrm{sig}$, ranking), $|\cos i_{\rm out}|$ scales as $-0.210\pm0.031$/dex in $P_{\rm in}$ ($p=2.1\times10^{-11}$) and $+0.296\pm0.034$/dex in $P_{\rm out}$ ($p=4.8\times10^{-18}$), while the exact geometric bound $\Phi_{\min}=||90^\circ-i_{\rm out}|-|90^\circ-i_{\rm in}||$ scales as $-11.1^\circ\pm1.8^\circ$/dex in $P_{\rm in}$ ($p=9.8\times10^{-10}$) and $+12.5^\circ\pm2.0^\circ$/dex in $P_{\rm out}$ ($p=2.5\times10^{-10}$), tracking hierarchy $P_{\rm out}/P_{\rm in}$ ($\alpha=0.76\pm0.10$). Close-EB $e_{\rm out}$ correlates positively with $|\cos i_{\rm out}|$ ($\rho=+0.077$, $p=1.6\times10^{-4}$; field $\rho=-0.001$, $p=0.81$).
+
+\section{3D Decomposition of the Tertiary Surge and W~UMa Bifurcation}
+Across $28{,}219$ volume-controlled EBs (Figure~\ref{fig:main}d), the misaligned ($|\cos i_{\rm out}|>0.35$) to coplanar ($<0.20$) ratio flips $17\times$ ($0.17\to2.90$) from $20$--$100$\,d to $0.20$--$0.35$\,d, with raw misaligned rates surging $5.4\times$ to $3.32\%$ at $1$--$2$\,d ($0.62\%$ at $4$--$8$\,d). Under strict 5D nearest-neighbor matching on $(G,M_G,G_{\rm BP}-G_{\rm RP},\varpi,\mathrm{dep}_1)$ against $P_{\rm in}>4$\,d (removing Malmquist and third-light bias): at $0.55$--$1.0$\,d ($3{,}063$ pairs), misaligned $0.4$--$5$\,AU tertiaries surge $3.50\times$ ($2.29\%$ vs.\ $0.65\%$, $p=9.2\times10^{-8}$) while coplanar stay flat ($1.01\%$ vs.\ $1.21\%$, $p=0.54$); at $1.0$--$2.5$\,d ($3{,}242$ pairs), misaligned surge $3.24\times$ ($2.10\%$ vs.\ $0.65\%$, $p=5.0\times10^{-7}$; coplanar $1.61\times$, $p=0.019$). Tokovinin's compact-tertiary surge is therefore overwhelmingly misaligned.
+
+Below $P_{\rm in}=0.55$\,d (contact W~UMa), outer separations bifurcate sharply. Against 5D-matched $P_{\rm in}>4$\,d EBs ($2{,}957$ pairs), coplanar $0.4$--$5$\,AU tertiaries fall $2.50\times$ ($0.47\%$ vs.\ $1.18\%$, $p=3.7\times10^{-3}$). Directly 4D-matching W~UMa ($0.22$--$0.55$\,d) to close detached EBs ($0.55$--$2.5$\,d; $7{,}437$ pairs), $0.4$--$5$\,AU \texttt{Orbital} tertiaries drop $2.0\times$ ($2.76\%$ vs.\ $5.42\%$, $p=1.9\times10^{-16}$), whereas unresolved $5$--$400$\,AU $\mathrm{RUWE}>1.4$ companions surge $2.54\times$ ($26.9\%$ vs.\ $10.6\%$, $p=2.4\times10^{-147}$) and $>500$\,AU resolved pairs rise $1.48\times$ ($8.69\%$ vs.\ $5.88\%$, $p=3.9\times10^{-5}$; $10$--$500$\,AU \texttt{nss\_resolved\_pair} counts are marginal after parallax matching, $p=0.072$). Proving the $\mathrm{RUWE}$ jump is physical unresolved third light rather than photometric noise, $\mathrm{RUWE}>1.4$ rises $3.14\times$ in shallow third-light-diluted contact EBs ($32.5\%$ at $\mathrm{dep}_1<0.15$ vs.\ $10.3\%$ at $>0.50$), consistent with multi-Gyr magnetic-braking/wider-triple evolution \citep{Hwang2020} plus dynamical destruction of overly tight misaligned triples.
+
+\section{Adversarial Red-Team and External Validation}
+Four groups of adversarial checks verify robustness and isolate one pipeline selection effect:
+(1) \textit{R\o{}mer LTTE bias:} Light-travel-time phase smearing degrades \texttt{global\_ranking} in wide contact EBs ($\rho=-0.340$, $p=3.2\times10^{-24}$); omitting ranking cuts and bounding $\Delta\phi_{\rm LTTE}$ removes an artificial high-$|\cos i_{\rm out}|$ overshoot.
+(2) \textit{Triple-locked subset:} Requiring $i_{\rm in}>78^\circ$, negligible $5$-yr nodal precession ($\Delta i_{\rm 5yr}<0.2\times$ cone), and $\Delta\phi_{\rm LTTE}<0.015$ ($N=570$) preserves a $3.3\times$ drop in $\mathrm{med}\,\Phi_{\min}$ ($18.1^\circ$/$17.5^\circ$ below $4$\,d to $5.5^\circ$ at $4$--$20$\,d; $f(<0.20)=26.0\%\to50.8\%$, $p=2.1\times10^{-4}$; Figure~\ref{fig:main}b); DR3-vs-DR4 depths ($2{,}778$) rule out precession turn-off.
+(3) \textit{Symmetry, crowding, precision, spectroscopy:} Prograde/retrograde symmetry ($2{,}251/4{,}503=49.99\%$, $p=1.00$), isotropic $2\Omega_{\rm out}$ ($R=0.020$, $p=0.17$), $|b|>20^\circ$ ($p=2.7\times10^{-8}$), ultra-high precision ($\sigma_{i_{\rm out}}<3^\circ$, $\mathrm{gof}<3$, $\mathrm{sig}>25$, $N=830$: $\mathrm{med}\,0.342\to0.131$, $66.7\%<0.20$), and \texttt{AstroSpectroSB1} ($168$ vs.\ $17{,}416$ field; detached $78.1\%<0.20$, $p=1.1\times10^{-11}$) all agree.
+(4) \textit{External catalogs:} $20/20$ \textit{Kepler} \citep{Borkovits2016} and $96/104$ ($92.3\%$) TESS EBs \citep{Prsa2022} match periods identically. TESS \texttt{Morph} reproduces $\mathrm{med}\,|\cos i_{\rm out}|=0.304$ (detached $<0.5$) vs.\ $0.578$ (contact $>0.7$; $N=93$), and $0.215$ vs.\ $0.558$ ($\rho=+0.325$, $p=0.053$) in $N=36$ \textit{Gaia}-variability-free TESS EBs ($16$ absent from \textit{Gaia} \texttt{vari\_eclipsing\_binary}).
+
+\section{Data Availability}
+\textit{Note:} Exploratory, unreviewed study. Code and deterministic tables are at \url{https://github.com/BroadbandBug/astronomy}, using public ESA \textit{Gaia} DR4, NASA TESS, and \textit{Kepler} catalogs.
+
+\begin{thebibliography}{}
+\bibitem[Borkovits et al.(2016)]{Borkovits2016} Borkovits, T., Hajdu, T., Sztakovics, J., et al.\ 2016, \mnras, 455, 4136
+\bibitem[Fabrycky \& Tremaine(2007)]{Fabrycky2007} Fabrycky, D., \& Tremaine, S.\ 2007, \apj, 669, 1298
+\bibitem[Hwang \& Zakamska(2020)]{Hwang2020} Hwang, H.-C., \& Zakamska, N.~L.\ 2020, \mnras, 493, 2271
+\bibitem[Moe \& Kratter(2018)]{Moe2018} Moe, M., \& Kratter, K.~M.\ 2018, \apj, 854, 44
+\bibitem[Pr\v{s}a et al.(2022)]{Prsa2022} Pr\v{s}a, A., Kochoska, A., Conroy, K.~E., et al.\ 2022, \apjs, 258, 16
+\bibitem[Tokovinin et al.(2006)]{Tokovinin2006} Tokovinin, A., Thomas, S., Sterzik, M., \& Udry, S.\ 2006, \aap, 450, 681
+\bibitem[Tokovinin(2017)]{Tokovinin2017} Tokovinin, A.\ 2017, \apj, 844, 103
+\end{thebibliography}
+
+\end{document}
