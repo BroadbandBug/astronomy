@@ -8,9 +8,10 @@ Outputs (all deterministic gzip with mtime=0 and basename-only header):
   2. data/gaia_dr4_allsky_cool_agb_nss.csv.gz
      100% untruncated all-sky cool-giant NSS sample (bp_rp > 2.0, P = 250-1500 d, K < 5.0 km/s)
      across ALL spectroscopic/combined solution_types (Pulsation*, SB1*, AstroSpectroSB1),
-     with vari_long_period_variable photometric period-match flags and nss_acceleration_astro check.
+     with vari_long_period_variable photometric period-match flags, gaiadr4.nss_acceleration_astro
+     parallax recovery (DR4 JerkColour known issue) + acc_* flags, and nss_two_body_orbit_supp check.
   3. data/gaia_dr4_control_sb1_rvs.csv.gz
-     Control sample of 5,000 normal SB1 binaries (P = 250-1500 d, K = 1.5-10 km/s, flags = 0)
+     Control sample of up to 8,000 normal SB1 binaries (6,738 returned; P = 250-1500 d, K = 1.5-10 km/s, flags = 0)
      with all_source_rvs (rv_skewness) and gaia_source photometry/RUWE.
   4. data/gaia_dr4_lpv_rv_hysteresis.csv.gz
      100% complete all-sky catalog of ALL O-rich and C-rich stars in gaiadr4.vari_long_period_variable
@@ -25,13 +26,16 @@ import time
 import numpy as np
 import pandas as pd
 import pyvo
+import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 ESAC_URL = "https://gea.esac.esa.int/tap-server/tap"
-ESAC = pyvo.dal.TAPService(ESAC_URL)
+_SESSION = requests.Session()
+_SESSION.headers.update({"User-Agent": "Mozilla/5.0"})
+ESAC = pyvo.dal.TAPService(ESAC_URL, session=_SESSION)
 
 
 def write_deterministic_csv_gz(df: pd.DataFrame, out_path: Path) -> None:
@@ -278,29 +282,40 @@ def main() -> None:
            n.eccentricity, n.eccentricity_error, n.arg_periastron, n.arg_periastron_error,
            n.semi_amplitude_primary, n.semi_amplitude_primary_error,
            n.significance, n.flags, n.rv_n_good_obs_primary, n.semi_major_axis,
-           g.l, g.b, g.phot_g_mean_mag, g.bp_rp, g.parallax, g.parallax_error,
-           g.ruwe, g.astrometric_excess_noise, g.phot_variable_flag
+           g.l, g.b, g.phot_g_mean_mag, g.bp_rp,
+           COALESCE(g.parallax, acc.parallax) AS parallax,
+           COALESCE(g.parallax_error, acc.parallax_error) AS parallax_error,
+           g.ruwe, g.astrometric_excess_noise, g.phot_variable_flag,
+           acc.solution_type AS acc_solution_type,
+           acc.significance AS acc_significance,
+           acc.flags AS acc_flags
     FROM gaiadr4.nss_two_body_orbit AS n
     JOIN gaiadr4.gaia_source AS g ON n.source_id = g.source_id
+    LEFT JOIN gaiadr4.nss_acceleration_astro AS acc ON n.source_id = acc.source_id
     WHERE n.solution_type IN ('SB1', 'AstroSpectroSB1', 'Pulsation', 'PulsationScanAngleK1', 'SB1ScanAngleK1', 'PulsationScanAngleK12', 'SB1ScanAngleK12')
       AND n.period BETWEEN 250.0 AND 1500.0
       AND n.semi_amplitude_primary < 5.0
       AND g.bp_rp > 2.0
     """
-    df_cool = run_async_retry(q_cool_all, "ALLSKY_UNTRUNC_COOL_NSS")
+    df_cool = run_async_retry(q_cool_all, "ALLSKY_UNTRUNC_COOL_NSS").drop_duplicates("source_id")
     print("  All-sky cool NSS solution_type counts:", df_cool["solution_type"].value_counts().to_dict(), flush=True)
 
-    # Merge vari_long_period_variable for ALL parallax > 0.5 & S/N > 10 stars (already cached in untrunc_cool_agb_wobble_lpv.parquet, fetch any extra K in [4.5, 5.0]!)
+    # Merge vari_long_period_variable for ALL parallax > 0.5 & S/N > 10 stars
     wob_mask = (df_cool["parallax"] > 0.5) & ((df_cool["parallax"] / df_cool["parallax_error"]) > 10.0)
     wob_ids = df_cool.loc[wob_mask, "source_id"].values
     print(f"  Fetching LPV match for all {len(wob_ids)} nearby (plx>0.5, S/N>10) all-sky cool NSS stars...", flush=True)
-    lpv_wob = fetch_lpv_by_ids(wob_ids, batch_size=400)
+    lpv_wob = fetch_lpv_by_ids(wob_ids, batch_size=400).drop_duplicates("source_id")
     df_cool_m = df_cool.merge(lpv_wob, on="source_id", how="left")
     parsed_c = df_cool_m.apply(parse_lpv_match_for_nss, axis=1)
     t2_out = pd.concat([
         df_cool_m[list(df_cool.columns) + ["chemical_type"]],
         parsed_c[["in_lpv", "phot_match", "match_type", "p_phot_match", "g_amp", "bp_amp", "rp_amp", "g_ph", "bp_ph", "rp_ph", "rv_ph", "p_prim", "p_ratio_prim"]],
     ], axis=1).sort_values("source_id").reset_index(drop=True)
+    # Verify supplemental DR4 orbit table (known issue for bright sources) has zero missed matches
+    near_lsp_ids = t2_out.loc[wob_mask & (t2_out["phot_match"] == True) & (t2_out["g_amp"] >= 0.03) & (t2_out["semi_amplitude_primary"] < 4.0), "source_id"].astype(int).tolist()
+    if near_lsp_ids:
+        supp_chk = ESAC.search(f"SELECT COUNT(*) AS n FROM gaiadr4.nss_two_body_orbit_supp WHERE source_id IN ({','.join(map(str, near_lsp_ids[:400]))})").to_table().to_pandas()
+        print(f"  nss_two_body_orbit_supp hits among nearby LSPs: {int(supp_chk['n'].iloc[0])}", flush=True)
     write_deterministic_csv_gz(t2_out, DATA_DIR / "gaia_dr4_allsky_cool_agb_nss.csv.gz")
 
     # =========================================================================

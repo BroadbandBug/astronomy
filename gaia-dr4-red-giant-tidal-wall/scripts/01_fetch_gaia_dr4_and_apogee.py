@@ -31,20 +31,22 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "data")
 os.makedirs(DATA, exist_ok=True)
 
-ESAC = pyvo.dal.TAPService("https://gea.esac.esa.int/tap-server/tap")
-DATALAB = pyvo.dal.TAPService("https://datalab.noirlab.edu/tap")
+_SESSION = requests.Session()
+_SESSION.headers.update({"User-Agent": "Mozilla/5.0"})
+ESAC = pyvo.dal.TAPService("https://gea.esac.esa.int/tap-server/tap", session=_SESSION)
+DATALAB = pyvo.dal.TAPService("https://datalab.noirlab.edu/tap", session=_SESSION)
 
 
 def write_det_csv_gz(df: pd.DataFrame, filename: str) -> None:
     path = os.path.join(DATA, filename)
-    csv_bytes = df.to_csv(index=False, float_format="%.6g").encode("utf-8")
+    csv_bytes = df.to_csv(index=False, float_format="%.6g", lineterminator="\n").encode("utf-8")
     with open(path, "wb") as raw:
         with gzip.GzipFile(filename=filename[:-3], mode="wb", fileobj=raw, mtime=0) as gz:
             gz.write(csv_bytes)
     print(f"Saved {filename}: {len(df)} rows ({os.path.getsize(path)/1e6:.2f} MB)", flush=True)
 
 
-def run_async_retry(svc, query: str, label: str, tries: int = 3) -> pd.DataFrame:
+def run_async_retry(svc, query: str, label: str, tries: int = 5) -> pd.DataFrame:
     for i in range(tries):
         t0 = time.time()
         try:
@@ -94,7 +96,8 @@ def decode_2m_coords(ids) -> tuple[np.ndarray, np.ndarray]:
 
 
 def main() -> None:
-    # 1. Gaia DR4 giant AstroSpectroSB1 + SB1 split in two period halves (avoids 50k TAP cap)
+    # 1. Gaia DR4 giant AstroSpectroSB1 + SB1 split in two period halves (avoids 50k TAP cap).
+    # Note: supplemental solutions exist in gaiadr4.nss_two_body_orbit_supp outside flags=0.
     parts = []
     for plo, phi in [(15.0, 900.0), (900.0, 3500.0)]:
         q = f"""
@@ -104,7 +107,7 @@ def main() -> None:
                g.ra, g.dec, g.l, g.b, g.pmra, g.pmdec, g.radial_velocity,
                g.phot_g_mean_mag, g.bp_rp, g.parallax, g.parallax_error,
                a.teff_gspspec, a.logg_gspspec, a.mh_gspspec, a.alphafe_gspspec, a.flags_gspspec,
-               ab.cefe_gspspec_calib, ab.nfe_gspspec
+               ab.cefe_gspspec, ab.cefe_gspspec_calib, ab.nfe_gspspec
         FROM gaiadr4.nss_two_body_orbit AS n
         JOIN gaiadr4.gaia_source AS g ON n.source_id = g.source_id
         LEFT JOIN gaiadr4.ap_rvs AS a ON n.source_id = a.source_id
@@ -118,12 +121,14 @@ def main() -> None:
         parts.append(run_async_retry(ESAC, q, f"DR4_GIANTS_{plo:.0f}_{phi:.0f}"))
 
     df_g = add_kinematics(pd.concat(parts, ignore_index=True).drop_duplicates("source_id"))
+    # ESA DR4 known issue: ap_chem.*_calib can be numeric even when the raw abundance is NULL.
+    df_g.loc[df_g["cefe_gspspec"].isna(), "cefe_gspspec_calib"] = np.nan
     cols_main = [
         "source_id", "solution_type", "period", "period_error", "eccentricity", "eccentricity_error",
         "semi_amplitude_primary", "inclination", "semi_major_axis", "arg_periastron", "significance", "gof",
         "phot_g_mean_mag", "bp_rp", "parallax", "parallax_error", "b", "mg", "z_gal", "w_vel",
         "teff_gspspec", "logg_gspspec", "mh_gspspec", "alphafe_gspspec", "flags_gspspec",
-        "orb_parallax", "cefe_gspspec_calib", "nfe_gspspec",
+        "orb_parallax", "cefe_gspspec", "cefe_gspspec_calib", "nfe_gspspec",
     ]
     write_det_csv_gz(df_g[cols_main], "gaia_dr4_giant_orbits.csv.gz")
 
@@ -159,15 +164,21 @@ def main() -> None:
     df_ms["mg"] = df_ms["phot_g_mean_mag"] + 5.0 * np.log10(df_ms["parallax"] / 100.0)
     write_det_csv_gz(df_ms, "gaia_dr4_fg_ms_control.csv.gz")
 
-    # 4. Cross-match against APOGEE DR17 + APOGEE-RC VAC + APOGEE_DistMass (with APOKASC)
+    # 4. Cross-match against APOGEE DR17 + APOGEE-RC VAC + APOGEE_DistMass (with APOKASC),
+    # propagating Gaia DR4 J2017.5 positions back -17.5 yr to 2MASS/APOGEE J2000.0 epoch.
+    pmra_deg = df_g["pmra"].fillna(0.0).values / 3.6e6
+    pmdec_deg = df_g["pmdec"].fillna(0.0).values / 3.6e6
+    df_g["ra_j2000"] = df_g["ra"].values - 17.5 * pmra_deg / np.clip(np.cos(np.deg2rad(df_g["dec"].values)), 0.05, None)
+    df_g["dec_j2000"] = df_g["dec"].values - 17.5 * pmdec_deg
+
     q_ap = """
-    SELECT ra, dec, teff, logg, fe_h, c_fe, n_fe, ce_fe, mg_fe, snr
+    SELECT ra, dec, teff, logg, fe_h, c_fe, n_fe, ce_fe, mg_fe, snr, aspcapflag, starflag
     FROM sdss_dr17.apogee2_allstar
     WHERE logg BETWEEN 1.4 AND 3.4 AND teff BETWEEN 4200 AND 5350 AND snr > 50
     """
     ap17 = run_async_retry(DATALAB, q_ap, "APOGEE_DR17")
     dist, idx = cKDTree(radec_xyz(ap17["ra"].values, ap17["dec"].values)).query(
-        radec_xyz(df_g["ra"].values, df_g["dec"].values), distance_upper_bound=np.deg2rad(2.5 / 3600.0)
+        radec_xyz(df_g["ra_j2000"].values, df_g["dec_j2000"].values), distance_upper_bound=np.deg2rad(2.5 / 3600.0)
     )
     ok = np.isfinite(dist)
     xap = pd.concat([df_g.iloc[np.where(ok)[0]].reset_index(drop=True), ap17.iloc[idx[ok]].add_prefix("ap_").reset_index(drop=True)], axis=1)
@@ -188,7 +199,7 @@ def main() -> None:
                 f.write(resp.content)
         with fits.open(rc_p) as hdul:
             d_rc, _ = cKDTree(radec_xyz(np.asarray(hdul[1].data["RA"], float), np.asarray(hdul[1].data["DEC"], float))).query(
-                radec_xyz(xap["ra"].values, xap["dec"].values), distance_upper_bound=np.deg2rad(2.5 / 3600.0)
+                radec_xyz(xap["ra_j2000"].values, xap["dec_j2000"].values), distance_upper_bound=np.deg2rad(2.5 / 3600.0)
             )
             xap["in_apogee_rc"] = np.isfinite(d_rc)
         with fits.open(dm_p) as hdul:
@@ -200,7 +211,7 @@ def main() -> None:
             dm_ra, dm_dec = decode_2m_coords(dat["APOGEE_ID"][keep])
             okc = np.isfinite(dm_ra) & np.isfinite(dm_dec)
             d_dm, i_dm = cKDTree(radec_xyz(dm_ra[okc], dm_dec[okc])).query(
-                radec_xyz(xap["ra"].values, xap["dec"].values), distance_upper_bound=np.deg2rad(2.5 / 3600.0)
+                radec_xyz(xap["ra_j2000"].values, xap["dec_j2000"].values), distance_upper_bound=np.deg2rad(2.5 / 3600.0)
             )
             okd = np.isfinite(d_dm)
             for col, arr in [("m1_exact", m_ss[keep][okc]), ("m1_ak", m_ak[keep][okc]), ("dm_age", a_ss[keep][okc])]:
@@ -215,9 +226,10 @@ def main() -> None:
         "source_id", "solution_type", "period", "eccentricity", "eccentricity_error",
         "semi_amplitude_primary", "inclination", "semi_major_axis", "significance",
         "phot_g_mean_mag", "bp_rp", "parallax", "b", "mg", "z_gal", "w_vel",
-        "teff_gspspec", "logg_gspspec", "mh_gspspec", "alphafe_gspspec",
+        "teff_gspspec", "logg_gspspec", "mh_gspspec", "alphafe_gspspec", "flags_gspspec",
         "in_apogee_rc", "ap_teff", "ap_logg", "ap_fe_h", "ap_c_fe", "ap_n_fe",
-        "ap_ce_fe", "ap_mg_fe", "ap_c_n", "m1_exact", "m1_ak", "dm_age",
+        "ap_ce_fe", "ap_mg_fe", "ap_c_n", "ap_aspcapflag", "ap_starflag",
+        "m1_exact", "m1_ak", "dm_age",
     ]
     write_det_csv_gz(xap[cols_xap], "apogee_dr17_distmass_xmatch.csv.gz")
 
