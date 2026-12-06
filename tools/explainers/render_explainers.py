@@ -36,6 +36,13 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 ENGINE_DIR = Path(__file__).resolve().parent
 
 PROJECTS = {
+    "spin_orbit": {
+        "dir": REPO_ROOT / "gaia-dr4-spin-orbit-tomography",
+        "html": ENGINE_DIR / "scene_spin_orbit.html",
+        "duration": 86.0,
+        "poster_time": 4.2,
+        "keyframes": [4.5, 19.0, 36.5, 53.0, 68.5, 81.5],
+    },
     "gravity": {
         "dir": REPO_ROOT / "gaia-dr4-wide-binary-gravity",
         "html": ENGINE_DIR / "scene_gravity.html",
@@ -440,7 +447,131 @@ def prepare_dark_companions_data() -> dict:
     }
 
 
+def prepare_spin_orbit_data() -> dict:
+    pdir = PROJECTS["spin_orbit"]["dir"] / "data"
+    stats = json.loads((pdir / "spin_orbit_summary_stats.json").read_text(encoding="utf-8"))
+
+    ms_raw = pd.read_csv(pdir / "gaia_dr4_ms_spin_orbit.csv.gz", low_memory=False)
+    kep_raw = pd.read_csv(pdir / "kepler_gaia_dr4_spin_orbit.csv", low_memory=False)
+    wdc_raw = pd.read_csv(pdir / "wd_ms_post_mt_spin_orbit.csv", low_memory=False)
+
+    for d in (ms_raw, kep_raw, wdc_raw):
+        d["sini"] = np.sin(np.radians(pd.to_numeric(d["inclination"], errors="coerce")))
+        d["mg"] = (
+            pd.to_numeric(d["phot_g_mean_mag"], errors="coerce")
+            + 5.0 * np.log10(pd.to_numeric(d["parallax"], errors="coerce").clip(lower=1e-6))
+            - 10.0
+        )
+        d["is_eb"] = d["is_eb"].astype(bool) if "is_eb" in d.columns else False
+
+    def ms_cmd_cut(df: pd.DataFrame) -> pd.Series:
+        return (
+            df["bp_rp"].between(0.50, 3.00)
+            & (df["mg"] > 2.8 * df["bp_rp"] + 0.5)
+            & (df["mg"] < 13.5)
+            & (df["parallax"] > 0.2)
+        )
+
+    orb = ms_raw[
+        (ms_raw["solution_type"] == "Orbital")
+        & (~ms_raw["is_eb"])
+        & (ms_raw["period"] > 50.0)
+        & (ms_raw["inclination_error"] < 12.0)
+        & ms_cmd_cut(ms_raw)
+        & (ms_raw["max_activity_index_g"] > 0)
+        & (ms_raw["best_rotation_period"] > 0)
+    ]
+    kc = kep_raw[
+        kep_raw["solution_type"].isin(["Orbital", "AstroSpectroSB1"])
+        & (~kep_raw["is_eb"])
+        & (kep_raw["period"] > 50.0)
+        & (kep_raw["inclination_error"] < 12.0)
+        & ms_cmd_cut(kep_raw)
+        & (kep_raw["Sph"] > 0)
+        & (kep_raw["Prot"] > 0)
+    ]
+    wdc_ast = wdc_raw[
+        wdc_raw["solution_type"].isin(["Orbital", "AstroSpectroSB1"]) & (~wdc_raw["is_eb"])
+    ]
+    wd_rot = wdc_ast[
+        wdc_ast["max_activity_index_g"].notna()
+        & (wdc_ast["max_activity_index_g"] > 0)
+        & (wdc_ast["period"] > 200.0)
+        & (wdc_ast["inclination_error"] < 12.0)
+        & ms_cmd_cut(wdc_ast)
+    ]
+
+    rng = np.random.default_rng(2026)
+
+    def boot_med_ci(vals: np.ndarray, n_boot: int = 1200) -> tuple[float, float, float]:
+        v = np.asarray(vals, dtype=float)
+        v = v[np.isfinite(v)]
+        med = float(np.median(v))
+        idx = rng.integers(0, len(v), size=(n_boot, len(v)))
+        meds = np.median(v[idx], axis=1)
+        lo, hi = np.percentile(meds, [16.0, 84.0])
+        return med, float(lo), float(hi)
+
+    def bin_rel_amp(df: pd.DataFrame, col: str, edges: list[float]) -> dict:
+        ref = float(df[col].median())
+        xs, ys, los, his = [], [], [], []
+        for lo_e, hi_e in zip(edges[:-1], edges[1:]):
+            s = df[(df["sini"] >= lo_e) & (df["sini"] < hi_e)]
+            if len(s) < 6:
+                continue
+            m, p16, p84 = boot_med_ci(s[col].to_numpy() / ref)
+            xs.append(round(float(s["sini"].median()), 4))
+            ys.append(round(m, 4))
+            los.append(round(p16, 4))
+            his.append(round(p84, 4))
+        return {"x": xs, "y": ys, "lo": los, "hi": his}
+
+    edges_fine = [0.0, 0.45, 0.65, 0.80, 0.90, 0.96, 1.001]
+    edges_coarse = [0.0, 0.55, 0.78, 0.91, 1.001]
+    tomo = {
+        "gaia_orb": bin_rel_amp(orb, "max_activity_index_g", edges_fine),
+        "kepler_50_400": bin_rel_amp(kc[kc["period"] <= 400.0], "Sph", edges_coarse),
+        "wd_all": bin_rel_amp(wd_rot, "max_activity_index_g", edges_coarse),
+        "spot_curve": stats["illustrative_spot_curve"],
+    }
+
+    wd_e_circ_med = round(float(wd_rot[wd_rot["eccentricity"] < 0.08]["eccentricity"].median()), 4)
+    wd_e_ecc_med = round(float(wd_rot[wd_rot["eccentricity"] > 0.15]["eccentricity"].median()), 4)
+
+    m_edges = [0.42, 0.50, 0.55, 0.60, 0.66, 0.75, 0.95]
+
+    def bin_me(df_in: pd.DataFrame) -> dict:
+        xs, ys, los, his = [], [], [], []
+        for lo_m, hi_m in zip(m_edges[:-1], m_edges[1:]):
+            s = df_in[(df_in["m2_msun"] >= lo_m) & (df_in["m2_msun"] < hi_m)]
+            if len(s) < 8:
+                continue
+            m, p16, p84 = boot_med_ci(s["eccentricity"].to_numpy())
+            xs.append(round(float(s["m2_msun"].median()), 4))
+            ys.append(round(m, 4))
+            los.append(round(p16, 4))
+            his.append(round(p84, 4))
+        return {"x": xs, "y": ys, "lo": los, "hi": his}
+
+    wd_long = wdc_ast[wdc_ast["period"].between(1100.0, 2600.0) & wdc_ast["m2_msun"].between(0.35, 1.30)]
+    wd_short = wdc_ast[wdc_ast["period"].between(450.0, 1000.0) & wdc_ast["m2_msun"].between(0.35, 1.30)]
+    ms_e_med_long = round(float(orb[orb["period"].between(1100.0, 2600.0)]["eccentricity"].median()), 4)
+
+    return {
+        "stats": stats,
+        "tomography": tomo,
+        "wd_ecc_meds": {"circ": wd_e_circ_med, "ecc": wd_e_ecc_med},
+        "wd_me": {
+            "ms_median_e": ms_e_med_long,
+            "solar": bin_me(wd_long[wd_long["mg"].between(4.0, 6.2)]),
+            "kdwarf": bin_me(wd_long[wd_long["mg"].between(6.2, 8.5)]),
+            "short": bin_me(wd_short),
+        },
+    }
+
+
 DATA_BUILDERS = {
+    "spin_orbit": prepare_spin_orbit_data,
     "gravity": prepare_gravity_data,
     "chirality": prepare_chirality_data,
     "euclid_agn": prepare_euclid_agn_data,
@@ -610,7 +741,7 @@ def render_full_video(project: str, payload: dict, fps: int = 30, workers: int =
 def main() -> None:
     ap = argparse.ArgumentParser(description="Render 1080p silent explainer videos for astronomy projects.")
     ap.add_argument("--project", choices=list(PROJECTS.keys()), help="Single project to render")
-    ap.add_argument("--all", action="store_true", help="Render all four explainer videos")
+    ap.add_argument("--all", action="store_true", help="Render all five explainer videos")
     ap.add_argument("--keyframes-only", action="store_true", help="Only render act keyframes + poster for fast QA")
     ap.add_argument("--keyframe-dir", type=Path, default=None, help="Directory to write QA keyframe PNGs")
     ap.add_argument("--fps", type=int, default=30, help="Frame rate (default 30)")

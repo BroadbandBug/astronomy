@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #060A14; }
+  canvas { display: block; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="common.js"></script>
+<script>
+(function () {
+  "use strict";
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const {
+    W, H, FONT_SANS, FONT_MONO, COLORS,
+    clamp01, lerp, subP, easeOutCubic, easeInOutCubic,
+    sceneAlpha, hexToRgba, drawSpaceBackdrop, roundRectPath,
+    drawGlassCard, drawPill, drawRichLine, drawWrappedText,
+    drawHeader, drawTimeline, drawSceneHeading, drawGlowStar,
+    drawArrow, drawCurvedOrbitArrow, drawStatCard, drawChartFrame,
+    drawPosterBadge,
+  } = window.EX;
+
+  const DURATION = 86.0;
+  const ACCENT = COLORS.teal;
+  const CHAPTERS = [
+    { t0: 0,  t1: 11, short: "01 Overview",     label: "Starspot Spin–Orbit Tomography" },
+    { t0: 11, t1: 26, short: "02 Geometry",     label: "How Starspots Probe Stellar Tilt" },
+    { t0: 26, t1: 44, short: "03 Gaia+Kepler",  label: "Multi-Spacecraft Inclination Scaling" },
+    { t0: 44, t1: 60, short: "04 Eccentricity", label: "Eccentricity–Obliquity Trend" },
+    { t0: 60, t1: 75, short: "05 WD+MS Audit",  label: "WD+MS Activity, Alignment & Mass–e" },
+    { t0: 75, t1: 86, short: "06 Summary",      label: "Summary & Caveats" },
+  ];
+
+  function currentChapter(t) {
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      if (t >= CHAPTERS[i].t0 && t < CHAPTERS[i].t1) return i;
+    }
+    return CHAPTERS.length - 1;
+  }
+
+  // ---------- Physically Synchronized Spotted Rotating Star + Light Curve ----------
+  const DEFAULT_SPOTS = [
+    { lat: 20, lon0: 0.3,  r: 0.165, dark: 0.72 },
+    { lat: -14, lon0: 1.55, r: 0.125, dark: 0.65 },
+    { lat: 24, lon0: 3.45, r: 0.105, dark: 0.60 },
+  ];
+
+  function spotFluxDrop(inclDeg, phase, spots = DEFAULT_SPOTS, uLd = 0.65) {
+    const inc = (inclDeg * Math.PI) / 180;
+    const sinI = Math.sin(inc), cosI = Math.cos(inc);
+    let drop = 0;
+    for (const sp of spots) {
+      const lat = (sp.lat * Math.PI) / 180;
+      const lon = sp.lon0 + phase;
+      const xs = Math.cos(lat) * Math.cos(lon);
+      const zs = Math.sin(lat);
+      const mu = xs * sinI + zs * cosI;
+      if (mu > 0) {
+        const limb = 1 - uLd * (1 - mu);
+        drop += sp.r * sp.r * sp.dark * mu * limb * 36.0;
+      }
+    }
+    return drop;
+  }
+
+  function drawSpottedStar(ctx, cx, cy, R, inclDeg, phase, opts = {}) {
+    const { spots = DEFAULT_SPOTS, showAxis = true, axisColor = COLORS.teal } = opts;
+    const inc = (inclDeg * Math.PI) / 180;
+    const sinI = Math.sin(inc), cosI = Math.cos(inc);
+
+    ctx.save();
+    // Subtle corona halo
+    const halo = ctx.createRadialGradient(cx, cy, R * 0.82, cx, cy, R * 2.05);
+    halo.addColorStop(0, "rgba(251, 146, 60, 0.32)");
+    halo.addColorStop(0.5, "rgba(245, 158, 11, 0.10)");
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(cx, cy, R * 2.05, 0, Math.PI * 2); ctx.fill();
+
+    // Spin axis behind star (bottom pole extension)
+    if (showAxis && sinI > 0.35) {
+      ctx.strokeStyle = hexToRgba(axisColor, 0.55);
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(cx, cy + R * 0.92); ctx.lineTo(cx, cy + R * 1.42); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Limb-darkened stellar sphere
+    const sg = ctx.createRadialGradient(cx, cy, R * 0.05, cx, cy, R);
+    sg.addColorStop(0.0, "#FFFBEB");
+    sg.addColorStop(0.45, "#FDE047");
+    sg.addColorStop(0.78, "#F59E0B");
+    sg.addColorStop(0.95, "#B45309");
+    sg.addColorStop(1.0, "#7C2D12");
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+
+    // Clip latitude grid + starspots inside stellar disk
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2); ctx.clip();
+
+    // Faint stellar equator guide
+    ctx.strokeStyle = "rgba(124, 45, 18, 0.28)";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    let eqStarted = false;
+    for (let k = 0; k <= 64; k++) {
+      const a = (k / 64) * Math.PI * 2;
+      const xs = Math.cos(a), ys = Math.sin(a);
+      const mu = xs * sinI;
+      if (mu >= 0) {
+        const sx = cx + ys * R;
+        const sy = cy + xs * cosI * R;
+        if (!eqStarted) { ctx.moveTo(sx, sy); eqStarted = true; } else ctx.lineTo(sx, sy);
+      } else {
+        eqStarted = false;
+      }
+    }
+    ctx.stroke();
+
+    // Project dark starspots with exact foreshortening
+    for (const sp of spots) {
+      const lat = (sp.lat * Math.PI) / 180;
+      const lon = sp.lon0 + phase;
+      const xs = Math.cos(lat) * Math.cos(lon);
+      const ys = Math.cos(lat) * Math.sin(lon);
+      const zs = Math.sin(lat);
+      const mu = xs * sinI + zs * cosI;
+      if (mu <= 0.05) continue;
+      const sx = ys;
+      const sy = zs * sinI - xs * cosI;
+      const px = cx + sx * R;
+      const py = cy - sy * R;
+      const rMaj = sp.r * R;
+      const rMin = Math.max(1.8, rMaj * mu);
+      const radAng = Math.atan2(-sy, sx);
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(radAng);
+      // Penumbra
+      ctx.fillStyle = `rgba(120, 40, 12, ${0.42 * clamp01(mu * 1.6)})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, rMin * 1.28, rMaj * 1.28, 0, 0, Math.PI * 2); ctx.fill();
+      // Umbra
+      ctx.fillStyle = `rgba(42, 14, 6, ${sp.dark * clamp01(mu * 1.7)})`;
+      ctx.beginPath(); ctx.ellipse(0, 0, rMin, rMaj, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Spin axis arrow on top or pole marker when face-on
+    if (showAxis) {
+      if (sinI > 0.35) {
+        drawArrow(ctx, cx, cy - R * 0.92, cx, cy - R * 1.48, axisColor, 2.8, 10);
+      } else {
+        // Pole-on: visible north pole marker + circular rotation arrow
+        const pyPole = cy - sinI * R;
+        ctx.fillStyle = axisColor;
+        ctx.beginPath(); ctx.arc(cx, pyPole, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+        drawCurvedOrbitArrow(ctx, cx, cy, R * 1.18, R * 1.18, -0.5, -1.6, axisColor, 2.6, 10, 0);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSyncLightCurve(ctx, rect, inclDeg, phaseNow, color, label) {
+    ctx.save();
+    drawGlassCard(ctx, rect.x, rect.y, rect.w, rect.h, { r: 12, fill: "rgba(8, 14, 28, 0.88)", shadow: false });
+    const padL = 22, padR = 18, padT = 32, padB = 22;
+    const gx = rect.x + padL, gy = rect.y + padT;
+    const gw = rect.w - padL - padR, gh = rect.h - padT - padB;
+
+    // Header inside mini light curve
+    ctx.font = `700 14px ${FONT_MONO}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(label, rect.x + 18, rect.y + 10);
+
+    // Baseline flux line
+    const yTop = gy + 12;
+    ctx.strokeStyle = "rgba(148,163,184,0.28)";
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(gx, yTop); ctx.lineTo(gx + gw, yTop); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Sample 1.8 rotation cycles ending at phaseNow
+    const span = Math.PI * 3.6;
+    const nS = 110;
+    const scaleY = gh * 0.72;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    let lastX = gx, lastY = yTop;
+    for (let i = 0; i <= nS; i++) {
+      const f = i / nS;
+      const ph = phaseNow - span * (1 - f);
+      const d = spotFluxDrop(inclDeg, ph);
+      const px = gx + f * gw;
+      const py = yTop + Math.min(gh - 10, d * scaleY);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      lastX = px; lastY = py;
+    }
+    ctx.stroke();
+
+    // Glowing live readout dot at right end
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(lastX, lastY, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#FFF"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.restore();
+  }
+
+  // ---------- ACT 1 (0 - 11s): Title & Spotted Star in Astrometric Orbit ----------
+  function drawAct1(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t;
+
+    // Right animated system: inclined binary orbit + rotating spotted star + live light curve
+    const cx = 1465, cy = 415;
+    const rx = 300, ry = 92;
+    const orbAng = -0.10 - lt * 0.22;
+
+    ctx.save();
+    // Back half of binary orbit
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.34);
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, -0.06, Math.PI, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Companion behind star if sin(orbAng) < 0
+    const compX = cx + rx * Math.cos(orbAng);
+    const compY = cy + ry * Math.sin(orbAng);
+    if (Math.sin(orbAng) < 0) {
+      drawGlowStar(ctx, compX, compY, 8.5, "#E0F2FE", COLORS.cyan, 0.5);
+    }
+
+    // Rotating limb-darkened spotted host star
+    const spinPhase = lt * 1.45;
+    drawSpottedStar(ctx, cx, cy, 74, 76, spinPhase, { showAxis: true, axisColor: COLORS.teal });
+
+    // Front half of binary orbit
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.58);
+    ctx.lineWidth = 2.4;
+    ctx.setLineDash([7, 7]);
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, -0.06, 0, Math.PI); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (Math.sin(orbAng) >= 0) {
+      drawGlowStar(ctx, compX, compY, 8.5, "#E0F2FE", COLORS.cyan, 0.5);
+    }
+
+    // Labels around orbital system
+    ctx.font = `700 15.5px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.teal;
+    ctx.textAlign = "center";
+    ctx.fillText("Spin axis (i_★)", cx, cy - 126);
+    ctx.fillStyle = COLORS.cyan;
+    ctx.textAlign = "right";
+    ctx.fillText("Astrometric orbit (sin i_orb)", cx + rx - 8, cy + ry + 34);
+    ctx.restore();
+
+    // Synchronized live light curve box underneath
+    drawSyncLightCurve(
+      ctx,
+      { x: 1175, y: 585, w: 580, h: 162 },
+      76,
+      spinPhase,
+      COLORS.teal,
+      "ROTATIONAL BRIGHTNESS MODULATION (A_G / S_ph)"
+    );
+    ctx.font = `600 15.5px ${FONT_MONO}`;
+    ctx.fillStyle = COLORS.inkSoft;
+    ctx.textAlign = "center";
+    ctx.fillText("Spot amplitude scales with sin i_★  (no v sin i floor)", 1465, 774);
+
+    // Left hero title
+    const p1 = easeOutCubic(subP(lt, 0.15, 1.25));
+    ctx.save(); ctx.globalAlpha *= p1;
+    drawPill(ctx, 80, 174, "GAIA DR4 × NASA KEPLER · SPIN–ORBIT ALIGNMENT", {
+      bg: hexToRgba(COLORS.teal, 0.14), border: hexToRgba(COLORS.teal, 0.5), color: COLORS.teal,
+      font: `700 16px ${FONT_MONO}`, h: 36,
+    });
+    ctx.font = `800 62px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Starspot", 80, 236);
+    ctx.fillText("Spin–Orbit", 80, 308);
+    ctx.fillStyle = COLORS.teal;
+    ctx.fillText("Tomography", 80, 380);
+    ctx.restore();
+
+    const p2 = easeOutCubic(subP(lt, 0.95, 2.1));
+    ctx.save(); ctx.globalAlpha *= p2;
+    drawWrappedText(
+      ctx,
+      "An exploratory census pairing Gaia DR4 orbital inclinations with starspot modulation across 286,199 main-sequence binaries, 2,298 NASA Kepler rotators, and 2,604 WD+MS binaries.",
+      80, 476, 890,
+      { size: 23.5, color: COLORS.inkSoft, lineHeight: 1.45 }
+    );
+    ctx.restore();
+
+    const p3 = easeOutCubic(subP(lt, 2.0, 3.4));
+    ctx.save(); ctx.globalAlpha *= p3;
+    drawGlassCard(ctx, 80, 650, 995, 206, { accent: COLORS.cyan, accentSide: "left", r: 16 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Why Starspots Expand Cool-Star Obliquity Tests", 114, 676);
+    drawRichLine(ctx, [
+      "Spectroscopic ", { i: "v", color: COLORS.amber }, " sin ", { i: "i", color: COLORS.amber },
+      " and RM tests cover ~10", { sup: "2" }, " bright stars and hit a ~5 km/s broadening floor in cool dwarfs.",
+    ], 114, 732, { size: 18.5, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      "Rotating starspots modulate brightness with stellar inclination ", { b: "sin ", color: COLORS.teal },
+      { i: "i", color: COLORS.teal, weight: "700" }, { sub: "★", color: COLORS.teal }, " — with no velocity floor (Mazeh+2015).",
+    ], 114, 774, { size: 18.5, color: COLORS.inkSoft });
+    drawRichLine(ctx, [
+      "Comparing spot amplitude vs. astrometric ", { b: "sin ", color: COLORS.cyan },
+      { i: "i", color: COLORS.cyan, weight: "700" }, { sub: "orb", color: COLORS.cyan },
+      " probes ensemble alignment across 286,199 cool binaries.",
+    ], 114, 816, { size: 18.5, color: COLORS.ink });
+    ctx.restore();
+
+    if (window.POSTER_MODE) {
+      drawPosterBadge(ctx, "1:26", ACCENT);
+    }
+    ctx.restore();
+  }
+
+  // ---------- ACT 2 (11 - 26s): How Starspots Probe Stellar Tilt ----------
+  function drawAct2(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 11.0;
+
+    drawSceneHeading(
+      ctx,
+      "How Starspot Modulation Probes Stellar Tilt",
+      "When star spins tend to align with binary orbits, edge-on orbits show larger rotational spot dips",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.85))
+    );
+
+    const spinPhase = lt * 1.65;
+
+    // LEFT CARD: Edge-On Orbit (sin i_orb ~ 1)
+    const pLeft = easeOutCubic(subP(lt, 0.6, 1.9));
+    ctx.save(); ctx.globalAlpha *= pLeft;
+    drawGlassCard(ctx, 80, 232, 855, 578, { accent: COLORS.teal, accentSide: "top", r: 18 });
+    drawPill(ctx, 114, 260, "EDGE-ON ORBIT · sin i_orb ≈ 1", {
+      bg: hexToRgba(COLORS.teal, 0.14), border: hexToRgba(COLORS.teal, 0.48), color: COLORS.teal,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Equator-On Star → Large Spot Dips", 114, 304);
+
+    // Edge-on orbit dashed line through star
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.42); ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(128, 474); ctx.lineTo(392, 474); ctx.stroke();
+    ctx.setLineDash([]);
+    drawSpottedStar(ctx, 260, 474, 70, 86, spinPhase, { showAxis: true, axisColor: COLORS.teal });
+    drawSyncLightCurve(ctx, { x: 422, y: 376, w: 478, h: 192 }, 86, spinPhase, COLORS.teal, "LARGE MODULATION  (HIGH A_G / S_ph)");
+
+    drawGlassCard(ctx, 114, 602, 787, 178, { r: 12, fill: "rgba(15, 23, 42, 0.72)", shadow: false });
+    drawWrappedText(
+      ctx,
+      "Viewed near the equator, dark active regions sweep across disk center and vanish behind the far limb each rotation.",
+      138, 622, 740,
+      { size: 19, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    drawWrappedText(
+      ctx,
+      "Foreshortening and limb darkening combine to produce strong periodic flux dips — even for slow rotators.",
+      138, 704, 740,
+      { size: 19, color: COLORS.teal, weight: "600", lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    // RIGHT CARD: Face-On Orbit (sin i_orb -> 0)
+    const pRight = easeOutCubic(subP(lt, 2.6, 4.1));
+    ctx.save(); ctx.globalAlpha *= pRight;
+    drawGlassCard(ctx, 975, 232, 865, 578, { accent: COLORS.rose, accentSide: "top", r: 18 });
+    drawPill(ctx, 1009, 260, "FACE-ON ORBIT · sin i_orb → 0", {
+      bg: hexToRgba(COLORS.rose, 0.14), border: hexToRgba(COLORS.rose, 0.48), color: COLORS.rose,
+      font: `700 14px ${FONT_MONO}`, h: 30,
+    });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Pole-On Star → Weak Spot Modulation", 1009, 304);
+
+    // Face-on outer circular orbit guide
+    ctx.strokeStyle = hexToRgba(COLORS.cyan, 0.36); ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(1155, 474, 108, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    drawSpottedStar(ctx, 1155, 474, 70, 16, spinPhase, { showAxis: true, axisColor: COLORS.rose });
+    drawSyncLightCurve(ctx, { x: 1322, y: 376, w: 484, h: 192 }, 16, spinPhase, COLORS.rose, "FLATTER SIGNAL  (LOW A_G / S_ph)");
+
+    drawGlassCard(ctx, 1009, 602, 797, 178, { r: 12, fill: "rgba(15, 23, 42, 0.72)", shadow: false });
+    drawWrappedText(
+      ctx,
+      "Viewed nearly pole-on, starspots stay continuously on the visible hemisphere at roughly fixed foreshortening.",
+      1033, 622, 750,
+      { size: 19, color: COLORS.inkSoft, lineHeight: 1.42 }
+    );
+    drawWrappedText(
+      ctx,
+      "A positive slope β = ∂log₁₀ A / ∂sin i_orb indicates ensemble spin–orbit alignment; isotropic spins yield β = 0.",
+      1033, 704, 750,
+      { size: 19, color: COLORS.rose, weight: "600", lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    // Bottom method & nonlinear 4D fixed-effects summary strip
+    const pBot = easeOutCubic(subP(lt, 5.4, 7.0));
+    ctx.save(); ctx.globalAlpha *= pBot;
+    drawGlassCard(ctx, 80, 838, 1760, 130, { fill: "rgba(12, 22, 40, 0.88)", accent: COLORS.cyan, accentSide: "left", r: 16 });
+    drawRichLine(ctx, [
+      { b: "Nonlinear Controls & Eclipse Vetting: ", color: COLORS.cyan },
+      "1,171 eclipsing binaries removed; 4D fixed effects across ",
+      { b: "6,091 (G, color, M", color: COLORS.teal }, { sub: "G", color: COLORS.teal },
+      { b: ", log P) cells", color: COLORS.teal }, " with HC3 SEs.",
+    ], 116, 890, { size: 21, color: COLORS.ink });
+    drawRichLine(ctx, [
+      "Primary fits avoid conditioning on ", { b: "significance", mono: true, color: COLORS.amber },
+      " or ", { b: "σ", color: COLORS.amber }, { sub: "i", color: COLORS.amber },
+      " (colliders), and cross-check on ", { b: "2,298 NASA Kepler rotators", color: COLORS.teal },
+      " (82-star overlap ρ = +0.70).",
+    ], 116, 934, { size: 19.5, color: COLORS.inkSoft });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 3 (26 - 44s): Multi-Spacecraft Validation (REAL DATA) ----------
+  function drawAct3(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 26.0;
+    const tomo = data.tomography;
+    const s = data.stats;
+
+    drawSceneHeading(
+      ctx,
+      "Multi-Spacecraft Scaling: Gaia DR4 & NASA Kepler",
+      "Relative median spot amplitude rises with astrometric sin i_orb across two independent telescopes",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    const rect = { x: 175, y: 295, w: 1030, h: 525 };
+    const xMap = (v) => rect.x + ((v - 0.22) / (1.02 - 0.22)) * rect.w;
+    const yMap = (v) => rect.y + rect.h - ((v - 0.34) / (1.72 - 0.34)) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0].map((v) => ({ v, label: v.toFixed(1) })),
+      yTicks: [0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap,
+      yMap,
+      title: "Relative Median Spot Amplitude A / med(A) vs. Orbital Inclination",
+      xLabelParts: ["Astrometric Orbital Inclination  sin ", { i: "i" }, { sub: "orb" }],
+      yLabelParts: ["Relative Median Spot Amplitude  ", { i: "A" }, " / med(", { i: "A" }, ")"],
+      cardPad: { l: 95, r: 28, t: 54, b: 80 },
+    });
+
+    ctx.save();
+    // Reference y = 1.0
+    ctx.strokeStyle = "rgba(148,163,184,0.35)"; ctx.setLineDash([5, 6]); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(rect.x, yMap(1.0)); ctx.lineTo(rect.x + rect.w, yMap(1.0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Illustrative single-spot reference curve (psi=0, lam=20)
+    const pRef = easeOutCubic(subP(lt, 0.7, 2.4));
+    if (pRef > 0.01) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(rect.x, rect.y, rect.w * pRef, rect.h); ctx.clip();
+      ctx.strokeStyle = "rgba(148,163,184,0.68)"; ctx.setLineDash([8, 6]); ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      const sc = tomo.spot_curve;
+      for (let i = 0; i < sc.sini.length; i++) {
+        const px = xMap(sc.sini[i]), py = yMap(sc.rel_amp[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    function drawBinnedTrack(tr, col, shape, prog) {
+      if (prog <= 0.01) return;
+      const nShow = prog * (tr.x.length - 1);
+      ctx.save();
+      ctx.strokeStyle = col; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      for (let i = 0; i < tr.x.length; i++) {
+        const px = xMap(tr.x[i]), py = yMap(tr.y[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else if (i <= nShow) ctx.lineTo(px, py);
+        else if (i - 1 < nShow) {
+          const f = nShow - (i - 1);
+          ctx.lineTo(lerp(xMap(tr.x[i - 1]), px, f), lerp(yMap(tr.y[i - 1]), py, f));
+        }
+      }
+      ctx.stroke();
+
+      for (let i = 0; i < tr.x.length; i++) {
+        const a = clamp01((nShow - (i - 0.35)) / 0.35);
+        if (a <= 0) continue;
+        const px = xMap(tr.x[i]), py = yMap(tr.y[i]);
+        const pyLo = yMap(tr.lo[i]), pyHi = yMap(tr.hi[i]);
+        ctx.save(); ctx.globalAlpha *= a;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(px, pyLo); ctx.lineTo(px, pyHi); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px - 5, pyLo); ctx.lineTo(px + 5, pyLo);
+        ctx.moveTo(px - 5, pyHi); ctx.lineTo(px + 5, pyHi);
+        ctx.stroke();
+
+        ctx.fillStyle = col; ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.8;
+        if (shape === "o") {
+          ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (shape === "s") {
+          ctx.fillRect(px - 7, py - 7, 14, 14); ctx.strokeRect(px - 7, py - 7, 14, 14);
+        } else {
+          ctx.beginPath(); ctx.moveTo(px, py - 8.5); ctx.lineTo(px + 8.5, py); ctx.lineTo(px, py + 8.5); ctx.lineTo(px - 8.5, py); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    drawBinnedTrack(tomo.gaia_orb, COLORS.cyan, "o", easeOutCubic(subP(lt, 1.6, 4.4)));
+    drawBinnedTrack(tomo.wd_all, COLORS.rose, "d", easeOutCubic(subP(lt, 3.8, 6.4)));
+    drawBinnedTrack(tomo.kepler_50_400, COLORS.teal, "s", easeOutCubic(subP(lt, 5.8, 8.6)));
+
+    // Legend top-left inside plot
+    drawGlassCard(ctx, rect.x + 18, rect.y + 18, 456, 132, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const leg = [
+      { sym: "s", col: COLORS.teal, txt: "Kepler S_ph (50–400 d, N = 504)" },
+      { sym: "d", col: COLORS.rose, txt: "Gaia WD+MS all-e (P > 200 d, N = 562)" },
+      { sym: "o", col: COLORS.cyan, txt: "Gaia Orbital MS+MS (N = 279,373)" },
+      { sym: "dash", col: COLORS.inkMuted, txt: "Illustrative single spot (ψ = 0°, λ = 20°)" },
+    ];
+    leg.forEach((l, i) => {
+      const ly = rect.y + 40 + i * 29;
+      const lx = rect.x + 42;
+      ctx.fillStyle = l.col; ctx.strokeStyle = l.col; ctx.lineWidth = 2.4;
+      if (l.sym === "dash") {
+        ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(lx - 12, ly); ctx.lineTo(lx + 14, ly); ctx.stroke(); ctx.setLineDash([]);
+      } else if (l.sym === "s") {
+        ctx.fillRect(lx - 6, ly - 6, 12, 12);
+      } else if (l.sym === "d") {
+        ctx.beginPath(); ctx.moveTo(lx, ly - 7); ctx.lineTo(lx + 7, ly); ctx.lineTo(lx, ly + 7); ctx.lineTo(lx - 7, ly); ctx.closePath(); ctx.fill();
+      } else {
+        ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = `600 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(l.txt, lx + 24, ly);
+    });
+
+    // Overlap correlation pill bottom-right inside chart
+    const ov = s.kepler.gaia_overlap_validation;
+    drawPill(ctx, rect.x + rect.w - 16, rect.y + rect.h - 46,
+      `Overlap (N = ${ov.n_all_overlap}): ρ(S_ph, A_G) = +${ov.spearman_rho_all.toFixed(2)} (p = 3.6×10⁻¹³)`, {
+      align: "right",
+      bg: "rgba(8, 14, 28, 0.92)", border: "rgba(148,163,184,0.4)", color: COLORS.inkSoft,
+      font: `600 14px ${FONT_MONO}`, h: 32, padX: 14,
+    });
+    ctx.restore();
+
+    // Right column: 2 KPI Cards + Controls Table (x=1255..1840)
+    drawStatCard(ctx, 1255, 240, 585, 166, {
+      value: "+0.0713 ± 0.0030",
+      label: "Gaia MS+MS 4D fixed effects (24.0σ)",
+      sub: "284,525 stars (6,091 cells) · linear HC3: +0.0863 (28.3σ)",
+      color: COLORS.teal,
+      p: easeOutCubic(subP(lt, 2.2, 3.8)),
+    });
+
+    drawStatCard(ctx, 1255, 426, 585, 166, {
+      value: "3.09×   (4.8σ)",
+      label: "Independent NASA Kepler S_ph check",
+      sub: "N = 2,298 (+0.252 ± 0.052) · 50–400 d: 527 vs 170 ppm",
+      color: COLORS.cyan,
+      p: easeOutCubic(subP(lt, 6.2, 7.8)),
+    });
+
+    const pCtrl = easeOutCubic(subP(lt, 7.8, 9.6));
+    ctx.save(); ctx.globalAlpha *= pCtrl;
+    drawGlassCard(ctx, 1255, 612, 585, 290, { accent: COLORS.emerald, accentSide: "top", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Systematic & Null Controls", 1286, 638);
+
+    const ctrls = [
+      { k: "Exclude edge-on (i < 74°, 4D FE)", v: "+0.0746  (t = +20.0)", col: COLORS.teal },
+      { k: "Tiny wobble a₀ ≤ 1 mas, sin i < 0.9", v: "+0.0535  (t = +9.53)", col: COLORS.cyan },
+      { k: "Kepler exclude edge-on (sin i < 0.96)", v: "+0.320   (t = +4.96)", col: COLORS.blue },
+      { k: "Red-giant branch (null control)", v: "+0.028   (p = 0.45)", col: COLORS.inkMuted },
+    ];
+    ctrls.forEach((c, idx) => {
+      const cy = 686 + idx * 52;
+      drawGlassCard(ctx, 1284, cy, 528, 42, { r: 8, fill: "rgba(15, 25, 46, 0.82)", shadow: false });
+      ctx.font = `600 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(c.k, 1300, cy + 21);
+      ctx.font = `700 15px ${FONT_MONO}`; ctx.fillStyle = c.col; ctx.textAlign = "right";
+      ctx.fillText(c.v, 1796, cy + 21);
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 4 (44 - 60s): Eccentricity-Obliquity Law & Subgroup Ladder (REAL DATA) ----------
+  function drawAct4(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 44.0;
+    const s = data.stats;
+    const eb = s.gaia_ms.orbital_ecc_bins;
+    const inter = s.gaia_ms.orbital_interactions;
+
+    drawSceneHeading(
+      ctx,
+      "Alignment Drops With Eccentricity Across 279,373 Binaries",
+      "4D fixed-effects slope β_FE falls 7.0σ with eccentricity while continuous period slope is null",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT CHART: Alignment slope vs Eccentricity (x=170..960)
+    const rectL = { x: 170, y: 295, w: 790, h: 525 };
+    const xMapL = (e) => rectL.x + ((e + 0.02) / (0.82 + 0.02)) * rectL.w;
+    const yMapL = (b) => rectL.y + rectL.h - ((b + 0.14) / (0.56 + 0.14)) * rectL.h;
+
+    drawChartFrame(ctx, rectL, {
+      xTicks: [0.0, 0.2, 0.4, 0.6, 0.8].map((v) => ({ v, label: v.toFixed(1) })),
+      yTicks: [-0.1, 0.0, 0.1, 0.2, 0.3, 0.4, 0.5].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap: xMapL,
+      yMap: yMapL,
+      title: "Eccentricity–Obliquity Trend (Controlling for sin i × log P)",
+      xLabelParts: ["Orbital Eccentricity  ", { i: "e" }],
+      yLabelParts: ["Alignment Slope  β = ∂log", { sub: "10" }, " ", { i: "A" }, " / ∂sin ", { i: "i" }, { sub: "orb" }],
+      cardPad: { l: 90, r: 22, t: 54, b: 80 },
+    });
+
+    ctx.save();
+    // Zero horizontal reference
+    ctx.strokeStyle = "rgba(148,163,184,0.45)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rectL.x, yMapL(0)); ctx.lineTo(rectL.x + rectL.w, yMapL(0)); ctx.stroke();
+    ctx.setLineDash([]);
+
+    function drawBetaTrack(pts, col, shape, dash, prog) {
+      if (prog <= 0.01) return;
+      const nShow = prog * (pts.length - 1);
+      ctx.save();
+      ctx.strokeStyle = col; ctx.lineWidth = dash ? 2.6 : 3.2;
+      if (dash) ctx.setLineDash(dash);
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const px = xMapL(pts[i][0]), py = yMapL(pts[i][1]);
+        if (i === 0) ctx.moveTo(px, py);
+        else if (i <= nShow) ctx.lineTo(px, py);
+        else if (i - 1 < nShow) {
+          const f = nShow - (i - 1);
+          ctx.lineTo(lerp(xMapL(pts[i - 1][0]), px, f), lerp(yMapL(pts[i - 1][1]), py, f));
+        }
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      for (let i = 0; i < pts.length; i++) {
+        const a = clamp01((nShow - (i - 0.35)) / 0.35);
+        if (a <= 0) continue;
+        const [ex, by, se] = pts[i];
+        const px = xMapL(ex), py = yMapL(by);
+        ctx.save(); ctx.globalAlpha *= a;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(px, yMapL(by - se)); ctx.lineTo(px, yMapL(by + se)); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px - 5, yMapL(by - se)); ctx.lineTo(px + 5, yMapL(by - se));
+        ctx.moveTo(px - 5, yMapL(by + se)); ctx.lineTo(px + 5, yMapL(by + se));
+        ctx.stroke();
+        ctx.fillStyle = col; ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6;
+        if (shape === "o") { ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+        else if (shape === "s") { ctx.fillRect(px - 6.5, py - 6.5, 13, 13); ctx.strokeRect(px - 6.5, py - 6.5, 13, 13); }
+        else { ctx.beginPath(); ctx.moveTo(px, py - 8); ctx.lineTo(px + 8, py); ctx.lineTo(px, py + 8); ctx.lineTo(px - 8, py); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const gaiaPts = eb.map((b) => [b.e_med, b.fe_4d.beta, b.fe_4d.se]);
+    const kepPts = [
+      [s.kepler.e_lt_0p25.e_med, s.kepler.e_lt_0p25.astro_with_prot.beta, s.kepler.e_lt_0p25.astro_with_prot.se],
+      [s.kepler.e_ge_0p45.e_med, s.kepler.e_ge_0p45.astro_with_prot.beta, s.kepler.e_ge_0p45.astro_with_prot.se],
+    ];
+    const wdPts = [
+      [data.wd_ecc_meds.circ, s.wd_ms.all_g_p_gt_200.circ_e_lt_0p08.astro.beta, s.wd_ms.all_g_p_gt_200.circ_e_lt_0p08.astro.se],
+      [data.wd_ecc_meds.ecc, s.wd_ms.all_g_p_gt_200.ecc_e_gt_0p15.astro.beta, s.wd_ms.all_g_p_gt_200.ecc_e_gt_0p15.astro.se],
+    ];
+
+    drawBetaTrack(gaiaPts, COLORS.cyan, "o", null, easeOutCubic(subP(lt, 0.8, 3.6)));
+    drawBetaTrack(kepPts, COLORS.teal, "s", [8, 5], easeOutCubic(subP(lt, 2.8, 5.0)));
+    drawBetaTrack(wdPts, COLORS.rose, "d", null, easeOutCubic(subP(lt, 4.4, 6.4)));
+
+    // Joint interaction callout top-right inside plot
+    const pInt = easeOutCubic(subP(lt, 3.4, 4.8));
+    ctx.save(); ctx.globalAlpha *= pInt;
+    drawGlassCard(ctx, rectL.x + rectL.w - 412, rectL.y + 18, 394, 102, { r: 10, fill: "rgba(8, 14, 28, 0.92)", accent: COLORS.cyan, accentSide: "left", shadow: false });
+    ctx.font = `700 15px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Joint MS+MS Interactions (HC3):", rectL.x + rectL.w - 394, rectL.y + 30);
+    ctx.font = `700 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.cyan;
+    ctx.fillText(`sin i × e:     t = ${inter.sini_x_e_joint_with_logp_ie.t.toFixed(2)} (p = 2.9×10⁻¹²)`, rectL.x + rectL.w - 394, rectL.y + 58);
+    ctx.fillStyle = COLORS.inkMuted;
+    ctx.fillText(`sin i × log P: t = ${inter.sini_x_logp_joint_with_e_ie.t.toFixed(2)} (null, p = 0.47)`, rectL.x + rectL.w - 394, rectL.y + 84);
+    ctx.restore();
+
+    // Compact legend bottom-left (completely clear below y=0.0!)
+    drawGlassCard(ctx, rectL.x + 16, rectL.y + rectL.h - 102, 438, 88, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const eLeg = [
+      { sym: "o", col: COLORS.cyan, txt: "Gaia Orbital MS+MS (4D FE, N = 279,373)" },
+      { sym: "s", col: COLORS.teal, txt: "Kepler S_ph (N = 2,298)" },
+      { sym: "d", col: COLORS.rose, txt: "Gaia WD+MS all-G (diff z = 1.32, p = 0.19)" },
+    ];
+    eLeg.forEach((l, i) => {
+      const ly = rectL.y + rectL.h - 82 + i * 25;
+      const lx = rectL.x + 38;
+      ctx.fillStyle = l.col;
+      if (l.sym === "o") { ctx.beginPath(); ctx.arc(lx, ly, 5.5, 0, Math.PI * 2); ctx.fill(); }
+      else if (l.sym === "s") { ctx.fillRect(lx - 5.5, ly - 5.5, 11, 11); }
+      else { ctx.beginPath(); ctx.moveTo(lx, ly - 6.5); ctx.lineTo(lx + 6.5, ly); ctx.lineTo(lx, ly + 6.5); ctx.lineTo(lx - 6.5, ly); ctx.closePath(); ctx.fill(); }
+      ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(l.txt, lx + 18, ly);
+    });
+    ctx.restore();
+
+    // RIGHT FOREST LADDER: Subgroups & Sensitivity Checks (x=995..1840)
+    drawGlassCard(ctx, 995, 241, 845, 654, { accent: COLORS.teal, accentSide: "top", r: 18 });
+    ctx.font = `700 22px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Subgroup Alignment Ladder (HC3 ±1σ)", 1028, 266);
+
+    const fRect = { x: 1320, y: 318, w: 486, h: 498 };
+    const xMapF = (v) => fRect.x + ((v + 0.18) / (0.86 + 0.18)) * fRect.w;
+
+    ctx.save();
+    // Grid & zero line
+    [0.0, 0.2, 0.4, 0.6, 0.8].forEach((v) => {
+      const px = xMapF(v);
+      ctx.strokeStyle = v === 0 ? "rgba(203,213,225,0.55)" : COLORS.grid;
+      ctx.lineWidth = v === 0 ? 1.8 : 1;
+      if (v === 0) ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(px, fRect.y); ctx.lineTo(px, fRect.y + fRect.h); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = `500 14px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(v.toFixed(1), px, fRect.y + fRect.h + 10);
+    });
+    ctx.font = `600 16px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkSoft; ctx.textAlign = "center";
+    ctx.fillText("Alignment Slope β = ∂log₁₀ A / ∂sin i_orb", fRect.x + fRect.w / 2, fRect.y + fRect.h + 36);
+
+    const pb = s.gaia_ms.orbital_period_bins;
+    const fRows = [
+      { lbl: "Kepler MS (50–400 d)", st: s.kepler.p_50_400.astro_with_prot, col: COLORS.teal },
+      { lbl: "Kepler MS (>400 d)", st: s.kepler.p_gt_400.astro_with_prot, col: "#5EEAD4" },
+      { lbl: "Gaia MS 50–200 d (FE)", st: pb[0].fe_4d, col: COLORS.cyan },
+      { lbl: "Gaia MS 600–1400 d (FE)", st: pb[2].fe_4d, col: COLORS.blue },
+      { lbl: "WD+MS all-G (P > 200 d)", st: s.wd_ms.all_g_p_gt_200.all_e.astro, col: COLORS.rose },
+      { lbl: "VLM stars (80–350 M_Jup)", st: s.substellar_vlm.vlm_stars_80_350_mjup.astro, col: COLORS.indigo },
+      { lbl: "Brown dwarfs (23–80)", st: s.substellar_vlm.brown_dwarfs_23p1_80_mjup.astro, col: COLORS.violet },
+      { lbl: "Cold planets (<23, 2 f.-o.)", st: s.substellar_vlm.planets_lt_23p1_mjup.astro, col: COLORS.amber },
+      { lbl: "Red Giants (null control)", st: s.gaia_ms.red_team.giants_control, col: COLORS.inkMuted },
+    ];
+
+    fRows.forEach((r, idx) => {
+      const rp = easeOutCubic(subP(lt, 2.0 + idx * 0.48, 3.0 + idx * 0.48));
+      if (rp <= 0) return;
+      const ry = fRect.y + 28 + idx * 54;
+      ctx.save(); ctx.globalAlpha *= rp;
+      ctx.font = `600 15.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(r.lbl, fRect.x - 16, ry);
+
+      const px = xMapF(r.st.beta);
+      const pLo = xMapF(r.st.beta - r.st.se);
+      const pHi = xMapF(r.st.beta + r.st.se);
+      ctx.strokeStyle = r.col; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(pLo, ry); ctx.lineTo(pHi, ry); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pLo, ry - 5); ctx.lineTo(pLo, ry + 5);
+      ctx.moveTo(pHi, ry - 5); ctx.lineTo(pHi, ry + 5);
+      ctx.stroke();
+
+      ctx.fillStyle = r.col; ctx.beginPath(); ctx.arc(px, ry, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#060A14"; ctx.lineWidth = 1.6; ctx.stroke();
+
+      ctx.font = `600 13.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+      ctx.fillText(`N=${r.st.n.toLocaleString()}`, 1814, ry);
+      ctx.restore();
+    });
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 5 (60 - 75s): WD+MS Rejuvenation, Leverage Audit & Mass-Eccentricity Law ----------
+  function drawAct5(t, alpha, data) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 60.0;
+    const me = data.wd_me;
+
+    drawSceneHeading(
+      ctx,
+      "Post-Mass-Transfer WD+MS: What Holds & What Doesn't",
+      "2,604 eclipse-free WD+MS binaries show magnetic rejuvenation, net alignment, and a mass–e trend",
+      ACCENT,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    // LEFT CHART: WD+MS Mass-Eccentricity Law (x=170..1130)
+    const rect = { x: 170, y: 295, w: 960, h: 525 };
+    const xMap = (m) => rect.x + ((m - 0.43) / (0.90 - 0.43)) * rect.w;
+    const yMap = (e) => rect.y + rect.h - (e / 0.44) * rect.h;
+
+    drawChartFrame(ctx, rect, {
+      xTicks: [0.45, 0.50, 0.60, 0.70, 0.80, 0.90].map((v) => ({ v, label: v.toFixed(2) })),
+      yTicks: [0.0, 0.1, 0.2, 0.3, 0.4].map((v) => ({ v, label: v.toFixed(1) })),
+      xMap,
+      yMap,
+      title: "WD+MS Median Eccentricity vs. White-Dwarf Companion Mass",
+      xLabelParts: ["White-Dwarf Companion Mass  ", { i: "M" }, { sub: "WD" }, " (M☉)"],
+      yLabelParts: ["Median Orbital Eccentricity  ", { i: "e" }],
+      cardPad: { l: 90, r: 24, t: 54, b: 80 },
+    });
+
+    ctx.save();
+    // MS+MS median eccentricity horizontal line (e = 0.36)
+    const yMs = yMap(me.ms_median_e);
+    ctx.strokeStyle = "rgba(148,163,184,0.55)"; ctx.setLineDash([7, 6]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(rect.x, yMs); ctx.lineTo(rect.x + rect.w, yMs); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = `600 14.5px ${FONT_MONO}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "left";
+    ctx.fillText(`MS+MS median (1100–2600 d: e = ${me.ms_median_e.toFixed(2)})`, rect.x + 16, yMs - 10);
+
+    function drawMeTrack(tr, col, shape, dashed, hollow, prog) {
+      if (prog <= 0.01) return;
+      const nShow = prog * (tr.x.length - 1);
+      ctx.save();
+      ctx.strokeStyle = col; ctx.lineWidth = dashed ? 2.6 : 3.2;
+      if (dashed) ctx.setLineDash([8, 5]);
+      ctx.beginPath();
+      for (let i = 0; i < tr.x.length; i++) {
+        const px = xMap(tr.x[i]), py = yMap(tr.y[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else if (i <= nShow) ctx.lineTo(px, py);
+        else if (i - 1 < nShow) {
+          const f = nShow - (i - 1);
+          ctx.lineTo(lerp(xMap(tr.x[i - 1]), px, f), lerp(yMap(tr.y[i - 1]), py, f));
+        }
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+
+      for (let i = 0; i < tr.x.length; i++) {
+        const a = clamp01((nShow - (i - 0.35)) / 0.35);
+        if (a <= 0) continue;
+        const px = xMap(tr.x[i]), py = yMap(tr.y[i]);
+        ctx.save(); ctx.globalAlpha *= a;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(px, yMap(tr.lo[i])); ctx.lineTo(px, yMap(tr.hi[i])); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px - 5, yMap(tr.lo[i])); ctx.lineTo(px + 5, yMap(tr.lo[i]));
+        ctx.moveTo(px - 5, yMap(tr.hi[i])); ctx.lineTo(px + 5, yMap(tr.hi[i]));
+        ctx.stroke();
+        ctx.fillStyle = hollow ? "#09101F" : col;
+        ctx.strokeStyle = hollow ? col : "#060A14";
+        ctx.lineWidth = hollow ? 2.6 : 1.6;
+        if (shape === "d") {
+          ctx.beginPath(); ctx.moveTo(px, py - 8.5); ctx.lineTo(px + 8.5, py); ctx.lineTo(px, py + 8.5); ctx.lineTo(px - 8.5, py); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+        } else if (shape === "s") {
+          ctx.fillRect(px - 7, py - 7, 14, 14); ctx.strokeRect(px - 7, py - 7, 14, 14);
+        } else {
+          ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    drawMeTrack(me.short, COLORS.cyan, "o", true, true, easeOutCubic(subP(lt, 0.8, 3.4)));
+    drawMeTrack(me.kdwarf, COLORS.amber, "s", false, false, easeOutCubic(subP(lt, 2.4, 5.0)));
+    drawMeTrack(me.solar, COLORS.rose, "d", false, false, easeOutCubic(subP(lt, 4.0, 6.8)));
+
+    // Legend below y=0.36 MS line and cleanly above the 0.79 M_sun error bar
+    drawGlassCard(ctx, rect.x + rect.w - 456, rect.y + 102, 438, 98, { r: 10, fill: "rgba(8, 14, 28, 0.92)", shadow: false });
+    const mLeg = [
+      { sym: "d", col: COLORS.rose, txt: "WD+MS solar (1100–2600 d, N=372; ρ = −0.38)" },
+      { sym: "s", col: COLORS.amber, txt: "WD+MS K-dwarf (1100–2600 d, N=176; ρ = −0.27)" },
+      { sym: "o", col: COLORS.cyan, txt: "WD+MS short (450–1000 d, N=481; ρ = +0.02)" },
+    ];
+    mLeg.forEach((l, i) => {
+      const ly = rect.y + 123 + i * 28;
+      const lx = rect.x + rect.w - 434;
+      ctx.fillStyle = l.sym === "o" ? "#09101F" : l.col;
+      ctx.strokeStyle = l.col; ctx.lineWidth = 2.4;
+      if (l.sym === "d") { ctx.beginPath(); ctx.moveTo(lx, ly - 6.5); ctx.lineTo(lx + 6.5, ly); ctx.lineTo(lx, ly + 6.5); ctx.lineTo(lx - 6.5, ly); ctx.closePath(); ctx.fill(); }
+      else if (l.sym === "s") { ctx.fillRect(lx - 5.5, ly - 5.5, 11, 11); }
+      else { ctx.beginPath(); ctx.arc(lx, ly, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+      ctx.font = `600 14.5px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(l.txt, lx + 18, ly);
+    });
+
+    // Selection-robustness badge bottom-right inside plot
+    drawPill(ctx, rect.x + rect.w - 16, rect.y + rect.h - 46,
+      "Solar ρ robust: sig > 50 (−0.38) · a₀ > 3 mas (−0.36) · 1100–1800 d (−0.36)", {
+      align: "right",
+      bg: "rgba(8, 14, 28, 0.92)", border: "rgba(148,163,184,0.4)", color: COLORS.inkSoft,
+      font: `600 13.5px ${FONT_MONO}`, h: 32, padX: 12,
+    });
+    ctx.restore();
+
+    // RIGHT COLUMN: Rejuvenation + Net Alignment + Honest Leverage Audit (x=1175..1840)
+    drawStatCard(ctx, 1175, 240, 665, 166, {
+      value: "2.59×  /  1.96×",
+      label: "Magnetic rejuvenation vs. matched MS+MS",
+      sub: "Circular p = 8.0×10⁻²⁰ · eccentric p = 5.8×10⁻⁹ (G < 13.5)",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 2.2, 3.8)),
+    });
+
+    drawStatCard(ctx, 1175, 426, 665, 166, {
+      value: "t = +4.10  /  +3.61",
+      label: "Net WD+MS spin–orbit alignment",
+      sub: "Rotators N = 562 (+0.244) · raw epoch RMS N = 1,622 (+0.114)",
+      color: COLORS.teal,
+      p: easeOutCubic(subP(lt, 4.2, 5.8)),
+    });
+
+    const pAud = easeOutCubic(subP(lt, 6.2, 8.0));
+    ctx.save(); ctx.globalAlpha *= pAud;
+    drawGlassCard(ctx, 1175, 612, 665, 290, { accent: COLORS.coral, accentSide: "left", r: 16 });
+    ctx.font = `700 21px ${FONT_SANS}`; ctx.fillStyle = COLORS.coral; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Red-Team Audit: Circular vs. Eccentric Split", 1208, 638);
+    drawWrappedText(
+      ctx,
+      "Differential circular-vs.-eccentric WD+MS realignment is not confirmed:",
+      1208, 676, 602, { size: 18, color: COLORS.ink, weight: "600", lineHeight: 1.35 }
+    );
+    drawWrappedText(
+      ctx,
+      "• All-G circular (+0.346) vs. eccentric (+0.143): z = 1.32 (p = 0.19); selection-free raw epoch RMS: z = 0.81 (p = 0.42).",
+      1208, 722, 602, { size: 17, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+    drawWrappedText(
+      ctx,
+      "• Bright G < 13.5 & 0.45–0.56 M☉ steepening hinges on two sin i < 0.10 stars (dropping them gives p = 0.37; faint G ≥ 13.5 circ. is null, p = 0.23).",
+      1208, 796, 602, { size: 17, color: COLORS.inkSoft, lineHeight: 1.38 }
+    );
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // ---------- ACT 6 (75 - 86s): Summary & Caveats ----------
+  function drawAct6(t, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const lt = t - 75.0;
+
+    drawSceneHeading(
+      ctx,
+      "Summary: Photometric Spin–Orbit Tomography & Caveats",
+      "Multi-spacecraft starspot scaling maps cool-star alignment trends while clarifying WD+MS limits",
+      COLORS.teal,
+      easeOutCubic(subP(lt, 0.0, 0.8))
+    );
+
+    drawStatCard(ctx, 80, 250, 560, 190, {
+      value: "24.0σ  /  4.8σ",
+      label: "Gaia 4D FE & NASA Kepler check",
+      sub: "284,525 Gaia MS (6,091 cells) · 2,298 Kepler (3.09× edge-on)",
+      color: COLORS.teal,
+      p: easeOutCubic(subP(lt, 0.6, 1.8)),
+    });
+    drawStatCard(ctx, 680, 250, 560, 190, {
+      value: "7.0σ  sin i × e",
+      label: "Eccentricity–obliquity decay",
+      sub: "+0.110 (e < 0.10) → +0.024 (e ≥ 0.65); sin i × log P null",
+      color: COLORS.cyan,
+      p: easeOutCubic(subP(lt, 1.1, 2.3)),
+    });
+    drawStatCard(ctx, 1280, 250, 560, 190, {
+      value: "2.59×  &  ρ = −0.38",
+      label: "WD+MS rejuvenation & mass–e law",
+      sub: "Net alignment t = +4.10; circ.-vs.-ecc. split unconfirmed",
+      color: COLORS.amber,
+      p: easeOutCubic(subP(lt, 1.6, 2.8)),
+    });
+
+    const pCav = easeOutCubic(subP(lt, 2.4, 3.8));
+    ctx.save(); ctx.globalAlpha *= pCav;
+    drawGlassCard(ctx, 80, 482, 1760, 250, { accent: COLORS.gold, accentSide: "left", r: 18 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.gold; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("Important Caveats & Scope", 118, 512);
+    const caveats = [
+      "•  Multi-spot latitudes, photometric noise floors, and catalog truncation are degenerate with obliquity ψ — β is a comparative metric, not an exact ψ inversion.",
+      "•  Sparse Gaia cadence aliases raw rotation periods (3.7% harmonic match with Kepler), so primary Gaia fits omit P_rot; bright MS+MS twins also incur flux dilution.",
+      "•  Differential circular-vs.-eccentric WD+MS realignment needs larger face-on samples; exploratory, unreviewed analysis on ESA Gaia DR4 & NASA Kepler catalogs.",
+    ];
+    caveats.forEach((c, idx) => {
+      drawWrappedText(ctx, c, 118, 556 + idx * 54, 1680, { size: 20, color: COLORS.inkSoft, lineHeight: 1.35 });
+    });
+    ctx.restore();
+
+    const pFoot = easeOutCubic(subP(lt, 3.4, 4.8));
+    ctx.save(); ctx.globalAlpha *= pFoot;
+    drawGlassCard(ctx, 80, 774, 1760, 134, { fill: "rgba(10, 18, 34, 0.88)", accent: COLORS.teal, accentSide: "top", r: 16 });
+    ctx.font = `700 24px ${FONT_SANS}`; ctx.fillStyle = COLORS.ink; ctx.textAlign = "left";
+    ctx.fillText("Draft Paper, 286k-Binary & WD+MS Catalogs + Reproducible Code", 118, 806);
+    ctx.font = `600 21px ${FONT_MONO}`; ctx.fillStyle = COLORS.teal;
+    ctx.fillText("github.com/BroadbandBug/astronomy  →  gaia-dr4-spin-orbit-tomography/", 118, 850);
+    ctx.font = `500 18px ${FONT_SANS}`; ctx.fillStyle = COLORS.inkMuted; ctx.textAlign = "right";
+    ctx.fillText("BroadbandBug · Independent Researcher · ESA Gaia DR4 × NASA Kepler", 1804, 852);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  window.renderAt = function (t) {
+    const data = window.EXPLAINER_DATA;
+    drawSpaceBackdrop(ctx, t, ACCENT, 505);
+
+    const a1 = sceneAlpha(t, 0, 11.4, 0.01, 0.55);
+    const a2 = sceneAlpha(t, 10.9, 26.4, 0.55, 0.55);
+    const a3 = sceneAlpha(t, 25.9, 44.4, 0.55, 0.55);
+    const a4 = sceneAlpha(t, 43.9, 60.4, 0.55, 0.55);
+    const a5 = sceneAlpha(t, 59.9, 75.4, 0.55, 0.55);
+    const a6 = sceneAlpha(t, 74.9, 86.5, 0.55, 0.01);
+
+    if (a1 > 0) drawAct1(t, a1);
+    if (a2 > 0) drawAct2(t, a2);
+    if (a3 > 0 && data) drawAct3(t, a3, data);
+    if (a4 > 0 && data) drawAct4(t, a4, data);
+    if (a5 > 0 && data) drawAct5(t, a5, data);
+    if (a6 > 0) drawAct6(t, a6);
+
+    const ci = currentChapter(t);
+    drawHeader(ctx, {
+      surveyTag: "GAIA DR4 × KEPLER · SPIN–ORBIT",
+      actIndex: ci,
+      actCount: CHAPTERS.length,
+      actLabel: CHAPTERS[ci].label,
+      accent: ACCENT,
+    });
+    if (!window.POSTER_MODE) {
+      drawTimeline(ctx, t, DURATION, CHAPTERS, ACCENT);
+    }
+  };
+})();
+</script>
+</body>
+</html>

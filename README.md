@@ -9,7 +9,7 @@ Reproducible astronomical catalogs, statistical pipelines, and Research Note dra
 
 | Project | Paper | Figure | Video | Data | Scripts | Key Result |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **[gaia-dr4-spin-orbit-tomography](./gaia-dr4-spin-orbit-tomography/)** | [PDF](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.tex) | [PNG](./gaia-dr4-spin-orbit-tomography/figures/rnaas_figure1.png) · [PDF](./gaia-dr4-spin-orbit-tomography/figures/rnaas_figure1.pdf) | — | [`data/`](./gaia-dr4-spin-orbit-tomography/data/) | [`scripts/`](./gaia-dr4-spin-orbit-tomography/scripts/) | 24.0σ 4D-FE starspot spin–orbit alignment across 286,199 *Gaia* MS binaries (4.8σ in 2,298 *Kepler* rotators), 7.0σ eccentricity–obliquity decay, and WD+MS rejuvenation & mass–eccentricity law. |
+| **[gaia-dr4-spin-orbit-tomography](./gaia-dr4-spin-orbit-tomography/)** | [PDF](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.tex) | [PNG](./gaia-dr4-spin-orbit-tomography/figures/rnaas_figure1.png) · [PDF](./gaia-dr4-spin-orbit-tomography/figures/rnaas_figure1.pdf) | [MP4](./gaia-dr4-spin-orbit-tomography/video/explainer.mp4) | [`data/`](./gaia-dr4-spin-orbit-tomography/data/) | [`scripts/`](./gaia-dr4-spin-orbit-tomography/scripts/) | 24.0σ 4D-FE starspot spin–orbit alignment across 286,199 *Gaia* MS binaries (4.8σ in 2,298 *Kepler* rotators), 7.0σ eccentricity–obliquity decay, and WD+MS rejuvenation & mass–eccentricity law. |
 | **[gaia-dr4-wide-binary-gravity](./gaia-dr4-wide-binary-gravity/)** | [PDF](./gaia-dr4-wide-binary-gravity/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-wide-binary-gravity/paper/rnaas_note.tex) | [PNG](./gaia-dr4-wide-binary-gravity/figures/rnaas_figure1.png) · [PDF](./gaia-dr4-wide-binary-gravity/figures/rnaas_figure1.pdf) | [MP4](./gaia-dr4-wide-binary-gravity/video/explainer.mp4) | [`data/`](./gaia-dr4-wide-binary-gravity/data/) | [`scripts/`](./gaia-dr4-wide-binary-gravity/scripts/) | DR4 unmasks hidden multiples in 62.6% of the DR3 super-*v*<sub>c</sub> tail (*p* = 3.7 × 10<sup>−27</sup>); 6,746 Gold pairs give *γ* = 0.972 [0.934, 1.029] at 0.83 *a*<sub>0</sub> and exclude QUMOND+EFE at 6.0–7.5σ. |
 | **[gaia-dr4-wide-binary-planet-chirality](./gaia-dr4-wide-binary-planet-chirality/)** | [PDF](./gaia-dr4-wide-binary-planet-chirality/paper/rnaas_note.pdf) · [TeX](./gaia-dr4-wide-binary-planet-chirality/paper/rnaas_note.tex) | [PNG](./gaia-dr4-wide-binary-planet-chirality/figures/rnaas_figure1.png) · [PDF](./gaia-dr4-wide-binary-planet-chirality/figures/rnaas_figure1.pdf) | [MP4](./gaia-dr4-wide-binary-planet-chirality/video/explainer.mp4) | [`data/`](./gaia-dr4-wide-binary-planet-chirality/data/) | [`scripts/`](./gaia-dr4-wide-binary-planet-chirality/scripts/) | Cold giant planets (< 23 *M*<sub>Jup</sub>) in 787 bound wide binaries co-revolve prograde at 68.0% unfiltered (72.7% cut, *p* = 6.9 × 10<sup>−6</sup>) past 700 AU before dropping to isotropy in brown dwarfs. |
 | **[euclid-dr1-nir-obscured-agn](./euclid-dr1-nir-obscured-agn/)** | [PDF](./euclid-dr1-nir-obscured-agn/paper/rnaas_note.pdf) · [TeX](./euclid-dr1-nir-obscured-agn/paper/rnaas_note.tex) | [PNG](./euclid-dr1-nir-obscured-agn/figures/rnaas_figure1.png) · [PDF](./euclid-dr1-nir-obscured-agn/figures/rnaas_figure1.pdf) | [MP4](./euclid-dr1-nir-obscured-agn/video/explainer.mp4) | [`data/`](./euclid-dr1-nir-obscured-agn/data/) | [`scripts/`](./euclid-dr1-nir-obscured-agn/scripts/) | Red-grism deblending of He I* λ10833 and [Fe II] λ12570 recovers 33 `spe_qso_prob` ≤ 0.003 AGNs (82% externally corroborated) and a 0/11 vs. 9/11 eRASS1 X-ray split (*p* = 2.2 × 10<sup>−4</sup>). |
@@ -19,11 +19,13 @@ Reproducible astronomical catalogs, statistical pipelines, and Research Note dra
 
 Click any preview frame to view or download its 86-second 1080p silent H.264 explainer video, rendered directly from the repository catalogs via [`tools/explainers/`](./tools/explainers/):
 
-| Wide-Binary Gravity (*Gaia* DR4) | Planet Orbital Chirality (*Gaia* DR4) |
+| Starspot Spin–Orbit Tomography (*Gaia* DR4 × *Kepler*) | Wide-Binary Gravity (*Gaia* DR4) |
 | :---: | :---: |
-| [![Wide-Binary Gravity Explainer](./gaia-dr4-wide-binary-gravity/video/poster.png)](./gaia-dr4-wide-binary-gravity/video/explainer.mp4) | [![Planet Chirality Explainer](./gaia-dr4-wide-binary-planet-chirality/video/poster.png)](./gaia-dr4-wide-binary-planet-chirality/video/explainer.mp4) |
-| **Obscured AGNs (*Euclid* DR1)** | **Dark Companions (*Gaia* DR4)** |
-| [![Euclid Obscured AGN Explainer](./euclid-dr1-nir-obscured-agn/video/poster.png)](./euclid-dr1-nir-obscured-agn/video/explainer.mp4) | [![Dark Companions Explainer](./gaia-dr4-dark-companions/video/poster.png)](./gaia-dr4-dark-companions/video/explainer.mp4) |
+| [![Starspot Spin–Orbit Tomography Explainer](./gaia-dr4-spin-orbit-tomography/video/poster.png)](./gaia-dr4-spin-orbit-tomography/video/explainer.mp4) | [![Wide-Binary Gravity Explainer](./gaia-dr4-wide-binary-gravity/video/poster.png)](./gaia-dr4-wide-binary-gravity/video/explainer.mp4) |
+| **Planet Orbital Chirality (*Gaia* DR4)** | **Obscured AGNs (*Euclid* DR1)** |
+| [![Planet Chirality Explainer](./gaia-dr4-wide-binary-planet-chirality/video/poster.png)](./gaia-dr4-wide-binary-planet-chirality/video/explainer.mp4) | [![Euclid Obscured AGN Explainer](./euclid-dr1-nir-obscured-agn/video/poster.png)](./euclid-dr1-nir-obscured-agn/video/explainer.mp4) |
+| **Dark Companions (*Gaia* DR4)** | |
+| [![Dark Companions Explainer](./gaia-dr4-dark-companions/video/poster.png)](./gaia-dr4-dark-companions/video/explainer.mp4) | |
 
 ---
 
@@ -37,7 +39,7 @@ Click any preview frame to view or download its 86-second 1080p silent H.264 exp
   - Across 279,373 `Orbital` binaries, 4D fixed-effects alignment obeys a **7.0σ eccentricity–obliquity law** (joint sin *i*<sub>orb</sub> × *e* interaction *t* = −6.98, *p* = 2.9 × 10<sup>−12</sup>; +0.110 at *e* < 0.10 → +0.024 at *e* ≥ 0.65, *z* = 5.88), while continuous sin *i*<sub>orb</sub> × log<sub>10</sub> *P* is null (*t* = −0.72) once eccentricity is controlled.
   - WD+MS hosts show **2.59×** magnetic rejuvenation (*p* = 8.0 × 10<sup>−20</sup> circular; 1.96× eccentric), clear net alignment (*N* = 562 rotators: *t* = +4.10; selection-free epoch RMS *N* = 1,622: *t* = +3.61), and a robust 1100–2600 d *M*<sub>WD</sub>–eccentricity anticorrelation (*ρ* = −0.383 in solar hosts, *p* = 1.9 × 10<sup>−14</sup>), whereas differential circular-vs.-eccentric WD+MS realignment is not confirmed across all *G* (*z* = 1.32, *p* = 0.19) or raw epoch RMS (*z* = 0.81, *p* = 0.42).
 - **Caveats:** Spot-latitude, noise-floor, and catalog-truncation degeneracies prevent exact *ψ* inversion; bright *G* < 13.5 / 0.45–0.56 *M*<sub>☉</sub> circular WD+MS slopes depend heavily on two sin *i* < 0.10 stars.
-- **Artifacts:** [Paper PDF](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.pdf) · [Paper TeX](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.tex) · [Figure 1](./gaia-dr4-spin-orbit-tomography/figures/rnaas_figure1.png) · [WD+MS Catalog](./gaia-dr4-spin-orbit-tomography/data/wd_ms_post_mt_spin_orbit.csv) · [Summary Stats](./gaia-dr4-spin-orbit-tomography/data/spin_orbit_summary_stats.json) · [Project README](./gaia-dr4-spin-orbit-tomography/README.md)
+- **Artifacts:** [Paper PDF](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.pdf) · [Paper TeX](./gaia-dr4-spin-orbit-tomography/paper/rnaas_note.tex) · [Figure 1](./gaia-dr4-spin-orbit-tomography/figures/rnaas_figure1.png) · [Explainer Video](./gaia-dr4-spin-orbit-tomography/video/explainer.mp4) · [WD+MS Catalog](./gaia-dr4-spin-orbit-tomography/data/wd_ms_post_mt_spin_orbit.csv) · [Summary Stats](./gaia-dr4-spin-orbit-tomography/data/spin_orbit_summary_stats.json) · [Project README](./gaia-dr4-spin-orbit-tomography/README.md)
 
 ### 2. Low-Acceleration Gravity Test & Hidden-Triple Audit with *Gaia* DR4 ([`gaia-dr4-wide-binary-gravity/`](./gaia-dr4-wide-binary-gravity/))
 
@@ -91,7 +93,7 @@ Every project directory follows a uniform structure:
 ├── figures/          # Summary figures (rnaas_figure1.png, rnaas_figure1.pdf)
 ├── paper/            # AASTeX 6.3.1 source (rnaas_note.tex) and compiled rnaas_note.pdf
 ├── scripts/          # End-to-end archive query, modeling, stats, and figure scripts
-├── video/            # 1080p silent explainer MP4 and poster.png (where available)
+├── video/            # 1080p silent explainer MP4 and poster.png
 ├── LICENSE           # Project license and survey attribution notice
 ├── README.md         # Detailed findings, data dictionary, and reproduction commands
 └── requirements.txt  # Python dependencies

@@ -10,13 +10,13 @@ Reproducible, offline pipeline that renders silent 1080p (30 fps, H.264 `yuv420p
 
 ## Usage
 
-Render all four explainer videos and poster thumbnails:
+Render all five explainer videos and poster thumbnails:
 
 ```bash
 python tools/explainers/render_explainers.py --all
 ```
 
-Render a single project (`gravity`, `chirality`, `euclid_agn`, or `dark_companions`):
+Render a single project (`spin_orbit`, `gravity`, `chirality`, `euclid_agn`, or `dark_companions`):
 
 ```bash
 python tools/explainers/render_explainers.py --project gravity
