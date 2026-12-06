@@ -195,7 +195,6 @@ def build_kepler_catalog(eb_ids: set[int]) -> None:
         if ln and not ln.startswith("#") and not ln.startswith("---")
     ]
     # Header is line 0, units line 1, dashes already stripped or line 2
-    header = lines[0].split("\t")
     data_lines = [ln for ln in lines[2:] if not set(ln.replace("\t", "").strip()).issubset({"-", " "})]
     kep = pd.read_csv(io.StringIO("\n".join([lines[0]] + data_lines)), sep="\t", low_memory=False)
     for c in ["_RAJ2000", "_DEJ2000", "Kpmag", "Teff", "logg", "Prot", "Sph"]:

@@ -10,7 +10,7 @@ plus static README poster PNGs via FFmpeg.
 Usage:
     python tools/explainers/render_explainers.py --all
     python tools/explainers/render_explainers.py --project gravity
-    python tools/explainers/render_explainers.py --project gravity --keyframes-only --keyframe-dir /tmp/qa
+    python tools/explainers/render_explainers.py --project gravity --keyframes-only --keyframe-dir ./preview_frames
 """
 
 from __future__ import annotations
@@ -304,7 +304,7 @@ def prepare_euclid_agn_data() -> dict:
 
 def prepare_dark_companions_data() -> dict:
     pdir = PROJECTS["dark_companions"]["dir"]
-    sys.path.insert(0, str(pdir / "src"))
+    sys.path.insert(0, str(pdir / "scripts"))
     from orbit_physics import (  # type: ignore
         CORR_INDEX,
         PM_TABLE,
@@ -314,9 +314,9 @@ def prepare_dark_companions_data() -> dict:
         unpack_corr,
     )
 
-    funnel = json.loads((pdir / "catalogs" / "step2_funnel.json").read_text(encoding="utf-8"))
-    cat = pd.read_csv(pdir / "catalogs" / "gaia_dr4_vetted_candidates.csv")
-    bh = pd.read_csv(pdir / "catalogs" / "dpac_gaia_dr4_bh26_benchmark.csv")
+    funnel = json.loads((pdir / "data" / "step2_funnel.json").read_text(encoding="utf-8"))
+    cat = pd.read_csv(pdir / "data" / "gaia_dr4_vetted_candidates.csv")
+    bh = pd.read_csv(pdir / "data" / "dpac_gaia_dr4_bh26_benchmark.csv")
 
     t2 = cat[cat["tier"] == "Tier-2"]
     t1 = cat[cat["tier"].str.startswith("Tier-1")]
@@ -348,7 +348,7 @@ def prepare_dark_companions_data() -> dict:
     rv_row = cat[cat["source_id"] == 6129796948571405824].iloc[0]
 
     # WDJ1039+1739 orbit + 50 covariance draws + 73 transits
-    o = json.loads((pdir / "catalogs" / "wdj1039_nss_orbit.json").read_text(encoding="utf-8"))
+    o = json.loads((pdir / "data" / "wdj1039_nss_orbit.json").read_text(encoding="utf-8"))
     n_p, idx = CORR_INDEX["Orbital"]
     names = [None] * n_p
     for k, v in idx.items():
@@ -378,16 +378,16 @@ def prepare_dark_companions_data() -> dict:
         o["semi_major_axis"], o["inclination"], o["arg_periastron"], o["pos_ascending_node"]
     )
     bx, by = thiele_innes_orbit_xy(o["t_periastron"] + ph * o["period"], o["period"], o["t_periastron"], o["eccentricity"], A, B, F, G)
-    tr = pd.read_csv(pdir / "data_epochs" / "wdj1039_nss_transits.csv")
+    tr = pd.read_csv(pdir / "data" / "wdj1039_nss_transits.csv")
     tx, ty = thiele_innes_orbit_xy(
         tr["t_gaia_days"].values - 2739.375, o["period"], o["t_periastron"], o["eccentricity"], A, B, F, G
     )
 
     # 6129796948571405824 epoch RVs + locked Keplerian curve + exact 1.8h jump pair
-    rv_df = pd.read_csv(pdir / "data_epochs" / "flagship_raw_epoch_rvs.csv")
+    rv_df = pd.read_csv(pdir / "data" / "raw_epoch_rvs.csv")
     sid = 6129796948571405824
     g = rv_df[rv_df["source_id"] == sid].sort_values("obs_time_rv").reset_index(drop=True)
-    ver = pd.read_csv(pdir / "catalogs" / "epoch_rv_verification.csv").set_index("source_id").loc[sid]
+    ver = pd.read_csv(pdir / "data" / "epoch_rv_verification.csv").set_index("source_id").loc[sid]
     phase = np.mod(((g["obs_time_rv"].values - 2739.375) - rv_row["t_periastron"]) / rv_row["period"], 1.0)
 
     # Identify exact consecutive pair with max |dRV| within < 1 day

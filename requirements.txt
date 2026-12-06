@@ -1,0 +1,13 @@
+# Core scientific stack shared across all five project pipelines
+numpy>=1.26
+scipy>=1.11
+pandas>=2.1
+pyarrow>=14.0
+matplotlib>=3.8
+astropy>=6.0
+pyvo>=1.5
+requests>=2.31
+
+# Optional tools:
+# - Explainer video rendering (tools/explainers/render_explainers.py): playwright>=1.40 + system ffmpeg
+# - Manuscript compilation (tools/rnaas_check_and_compile.py): tectonic

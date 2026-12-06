@@ -14,9 +14,9 @@ via the ESA Euclid TAP archive, establishing:
 """
 import concurrent.futures
 import io
-from pathlib import Path
 import time
 import warnings
+from pathlib import Path
 
 import numpy as np
 import pandas as pd

@@ -1,6 +1,6 @@
 """Step 3: ephemeris-locked fits of raw Gaia DR4 epoch RVs.
 
-Input RVs: data_epochs/flagship_raw_epoch_rvs.csv, downloaded from Gaia@AIP
+Input RVs: data/raw_epoch_rvs.csv, downloaded from Gaia@AIP
 `gaiadr4.rvs_epoch_parameters_single` (asynchronous TAP; 100 RVs across 8 sources).
 
 Diagnostics:
@@ -10,17 +10,16 @@ Diagnostics:
   * RVs flagged rv_outlier_probability > 0.5 are reported, and both fits (with/without) are printed.
   * K1_locked is compared with the astrometric prediction (z-score), and Delta BIC < 10 is "not confirmed".
   * Gaia transit_id -> TCB conversion via orbit_physics.transit_id_to_tcb updates WDJ1039 transit times.
-Output: catalogs/epoch_rv_verification.csv, data_epochs/wdj1039_nss_transits.csv
+Output: data/epoch_rv_verification.csv, data/wdj1039_nss_transits.csv
 """
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-
 from orbit_physics import kepler_E, transit_id_to_tcb
 
 ROOT = Path(__file__).resolve().parent.parent
-CAT, EPOCH = ROOT / "catalogs", ROOT / "data_epochs"
+DATA = ROOT / "data"
 
 
 def locked_fit(t, v, e, P, ecc, T0, omega):
@@ -46,8 +45,8 @@ def locked_fit(t, v, e, P, ecc, T0, omega):
 
 
 def main():
-    cat = pd.read_csv(CAT / "gaia_dr4_vetted_candidates.csv")
-    rv = pd.read_csv(EPOCH / "flagship_raw_epoch_rvs.csv")
+    cat = pd.read_csv(DATA / "gaia_dr4_vetted_candidates.csv")
+    rv = pd.read_csv(DATA / "raw_epoch_rvs.csv")
     rows = []
     for sid, g in rv.groupby("source_id"):
         c = cat[cat["source_id"] == sid]
@@ -80,14 +79,14 @@ def main():
                 )
         rows.append(rec)
     out = pd.DataFrame(rows)
-    out.to_csv(CAT / "epoch_rv_verification.csv", index=False)
+    out.to_csv(DATA / "epoch_rv_verification.csv", index=False)
     pd.set_option("display.width", 250)
     print(out.to_string(index=False, float_format=lambda x: f"{x:.2f}"))
 
-    tr = pd.read_csv(EPOCH / "wdj1039_nss_transits.csv")
+    tr = pd.read_csv(DATA / "wdj1039_nss_transits.csv")
     old = tr["t_gaia_days"].copy()
     tr["t_gaia_days"] = transit_id_to_tcb(tr["transit_id"].values)
-    tr.to_csv(EPOCH / "wdj1039_nss_transits.csv", index=False)
+    tr.to_csv(DATA / "wdj1039_nss_transits.csv", index=False)
     print(f"\nWDJ1039 transit times regenerated from transit_id (max |change| vs stored file = {np.max(np.abs(tr['t_gaia_days'] - old)) * 86400:.0f} s)")
 
 

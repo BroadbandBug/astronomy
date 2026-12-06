@@ -14,7 +14,7 @@ Selection and vetting steps:
   * Sky isolation from a 5"/30" Gaia neighbour query; DR3 counterparts from dr3_neighbourhood.
   * Orbits with P longer than the DR4 baseline (~2010 d) are flagged PARTIAL and excluded from Tier 1.
   * "Mass gap" requires M2_p16 > 2.15 Msun; otherwise the label is heavy-NS / overlap.
-Output: catalogs/gaia_dr4_vetted_candidates.csv, catalogs/step2_funnel.json
+Output: data/gaia_dr4_vetted_candidates.csv, data/step2_funnel.json
 """
 import json
 import time
@@ -23,13 +23,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pyvo
-from astropy.table import Table
-
-from orbit_physics import (corr_subset, luminous_companion_ratio, mc_dark_mass, ms_abs_g_at_colour,
-                           ms_mass_from_abs_g)
+from orbit_physics import corr_subset, luminous_companion_ratio, mc_dark_mass, ms_abs_g_at_colour, ms_mass_from_abs_g
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA, CAT = ROOT / "data", ROOT / "catalogs"
+DATA = ROOT / "data"
 BAD_VAR = {"ECL", "LPV", "MIRA_SR", "CEP", "RR", "YSO", "BE_GCAS", "DSCT_GDOR_SXPHE", "RS", "SOLAR_LIKE"}
 DR4_BASELINE_D = 2010.0
 svc = pyvo.dal.TAPService("https://gea.esac.esa.int/tap-server/tap")
@@ -144,7 +141,7 @@ def main() -> None:
             "is_wd_host", "evolved", "subluminous", "partial_orbit", "has_extinction", "tuwe", "significance", "ipd_gof_harmonic_amplitude",
             "ipd_frac_multi_peak", "min_dg_5arcsec", "min_dg_30arcsec", "rv_nb_transits", "dr3_source_id", "in_dr3_nss",
             "dpac_m2", "dpac_m2_lower", "dpac_m2_upper"]
-    cand[keep].to_csv(CAT / "gaia_dr4_vetted_candidates.csv", index=False)
+    cand[keep].to_csv(DATA / "gaia_dr4_vetted_candidates.csv", index=False)
 
     funnel["final"] = int(len(cand))
     funnel["tier1"] = int(tier1[cand.index].sum()) if len(cand) else 0
@@ -152,7 +149,7 @@ def main() -> None:
         (cand["twin_ms_excluded"] & ~cand["partial_orbit"] & ~cand["evolved"] & cand["subluminous"] & cand["has_extinction"]).sum()
     )
     funnel["regimes"] = cand["regime"].value_counts().to_dict()
-    with open(CAT / "step2_funnel.json", "w", encoding="utf-8") as f:
+    with open(DATA / "step2_funnel.json", "w", encoding="utf-8") as f:
         json.dump(funnel, f, indent=2)
     print(json.dumps(funnel, indent=2))
 

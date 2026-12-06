@@ -23,8 +23,9 @@ SOFTWARE.
 -------------------------------------------------------------------------------
 Data, Catalog & Third-Party Attribution Note:
 1. Original derived candidate catalogs (`data/`), manuscript sources (`paper/`),
-   and rendered figures (`figures/`) authored in this repository are released
-   under the Creative Commons Attribution 4.0 International License (CC-BY-4.0).
+   rendered figures (`figures/`), and explainer media (`video/`) authored in
+   this project are released under the Creative Commons Attribution 4.0
+   International License (CC-BY-4.0).
 2. Underlying astronomical survey measurements originate from ESA Euclid Data
    Release 1 (DR1), ESA Gaia Data Release 4, NASA/IPAC AllWISE and CatWISE2020,
    eROSITA-DE DR1 (eRASS1), ROSAT 2RXS, NRAO NVSS, SUMSS, MWA GLEAM, ASKAP RACS,

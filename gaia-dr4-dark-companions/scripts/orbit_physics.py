@@ -1,7 +1,7 @@
 """Orbit and mass-function helpers for the Gaia DR4 dark-companion search.
 
 Correlation-vector layout (verified empirically on Gaia DR4 `nss_two_body_orbit`, see
-`src/verify_correlation_order.py`): the vector is the column-major upper triangle (no diagonal) of
+`scripts/00_verify_correlation_order.py`): the vector is the column-major upper triangle (no diagonal) of
   Orbital          (bit_index 8191,  12x12): ra, dec, parallax, pmra, pmdec, a0, omega, Omega, i, e, P, T0
   AstroSpectroSB1  (bit_index 32767, 14x14): ra, dec, parallax, pmra, pmdec, a0, omega, Omega, i, ., ., e, P, T0
 """

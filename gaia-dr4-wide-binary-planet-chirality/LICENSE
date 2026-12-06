@@ -22,9 +22,10 @@ SOFTWARE.
 
 -------------------------------------------------------------------------------
 Data, Catalog & Third-Party Attribution Note:
-1. Original derived catalogs (`data/`), manuscript sources (`paper/`), and
-   rendered figures (`figures/`) authored in this repository are released under
-   the Creative Commons Attribution 4.0 International License (CC-BY-4.0).
+1. Original derived catalogs (`data/`), manuscript sources (`paper/`), rendered
+   figures (`figures/`), and explainer media (`video/`) authored in this
+   project are released under the Creative Commons Attribution 4.0 International
+   License (CC-BY-4.0).
 2. Underlying astronomical measurements originate from ESA Gaia Data Release 4
    (https://gea.esac.esa.int/archive/) and remain subject to ESA Gaia data
    policies and citations.

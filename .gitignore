@@ -1,7 +1,37 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 .venv/
+venv/
 .env
+build/
+dist/
+*.egg-info/
+
+# Tool caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# Astronomy & pipeline intermediates
 *.fits
+*.parquet
+preview_frames/
+
+# LaTeX / Tectonic intermediates
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+
+# OS & editor artifacts
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
+*.swp

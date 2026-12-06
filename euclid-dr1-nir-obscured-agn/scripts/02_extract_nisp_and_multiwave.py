@@ -32,16 +32,16 @@ Outputs written to data/:
 import concurrent.futures
 import io
 import json
-from pathlib import Path
 import time
 import warnings
+from pathlib import Path
 
-from astropy.coordinates import SkyCoord
-from astropy.io import fits
 import astropy.units as u
 import numpy as np
 import pandas as pd
 import requests
+from astropy.coordinates import SkyCoord
+from astropy.io import fits
 from scipy.optimize import curve_fit
 from scipy.stats import fisher_exact, mannwhitneyu
 

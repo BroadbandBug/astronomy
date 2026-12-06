@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Offline statistical analysis, red-team diagnostics, limb-darkened spot forward
-model, and 4-panel publication figure generator for Gaia DR4 + NASA Kepler
+Offline statistical analysis, systematic and null control diagnostics, limb-darkened
+spot forward model, and 4-panel publication figure generator for Gaia DR4 + NASA Kepler
 photometric starspot spin-orbit tomography.
 
 Reads only the four CSV catalogs in ../data/ produced by
@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -217,7 +218,7 @@ def main() -> None:
     summary = {"counts": {}, "gaia_ms": {}, "kepler": {}, "wd_ms": {}, "substellar_vlm": {}}
 
     # ------------------------------------------------------------------
-    # 2. Gaia DR4 MS+MS Primary Analysis & Red-Team Suite
+    # 2. Gaia DR4 MS+MS Primary Analysis & Systematic Control Suite
     # ------------------------------------------------------------------
     ms_clean_mask = (
         ms_raw["solution_type"].isin(["Orbital", "AstroSpectroSB1"])
@@ -303,7 +304,7 @@ def main() -> None:
         ),
     }
 
-    # Red-team controls on Gaia MS+MS
+    # Systematic and null controls on Gaia MS+MS
     giants = ms_raw[
         ms_raw["solution_type"].isin(["Orbital", "AstroSpectroSB1"])
         & (~ms_raw["is_eb"])
@@ -702,7 +703,7 @@ def main() -> None:
         [wdc_b["beta"], wde_b["beta"]],
         yerr=[wdc_b["se"], wde_b["se"]],
         fmt="D-", color=C_CRIMSON, ms=6.6, lw=1.7, capsize=3.5, zorder=6,
-        label=f"Gaia WD+MS ($G<13.5$, $200$–$2500$ d)",
+        label="Gaia WD+MS ($G<13.5$, $200$–$2500$ d)",
     )
 
     int_stat = summary["gaia_ms"]["orbital_sini_x_e_interaction"]["astro"]

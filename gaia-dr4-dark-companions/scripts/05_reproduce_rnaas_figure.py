@@ -1,4 +1,4 @@
-"""Step 5: single 4-panel RNAAS figure (100% offline from catalogs/ and data_epochs/).
+"""Step 5: single 4-panel RNAAS figure (100% offline from data/).
   (A) Period vs M2 (16-84% bars) for Tier-1 and Tier-2 candidates, with DPAC's 26 DR4 black holes
       and blind recoveries of El-Badry et al. (2024) neutron-star binaries.
   (B) Dereddened Gaia color-magnitude diagram separating Tier-1 main-sequence/white-dwarf hosts
@@ -12,25 +12,32 @@ import sys
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from orbit_physics import (CORR_INDEX, PM_TABLE, campbell_to_thiele_innes, kepler_E,
-                           thiele_innes_orbit_xy, unpack_corr)  # noqa: E402
+from orbit_physics import (
+    CORR_INDEX,
+    PM_TABLE,
+    campbell_to_thiele_innes,
+    kepler_E,
+    thiele_innes_orbit_xy,  # noqa: E402
+    unpack_corr,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
-CAT, EPOCH, FIG = ROOT / "catalogs", ROOT / "data_epochs", ROOT / "figures"
+DATA, FIG = ROOT / "data", ROOT / "figures"
 BLUE, ORANGE, GRAY, INK, MUTED, AQUA = "#2a78d6", "#eb6834", "#9a9993", "#0b0b0b", "#52514e", "#1baf7a"
 
 
 def main():
     plt.rcParams.update({"font.size": 8.5, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
                          "grid.color": "#e6e5e0", "grid.linewidth": 0.6, "axes.edgecolor": MUTED})
-    cat = pd.read_csv(CAT / "gaia_dr4_vetted_candidates.csv")
-    bh = pd.read_csv(CAT / "dpac_gaia_dr4_bh26_benchmark.csv")
+    cat = pd.read_csv(DATA / "gaia_dr4_vetted_candidates.csv")
+    bh = pd.read_csv(DATA / "dpac_gaia_dr4_bh26_benchmark.csv")
     fig, ax = plt.subplots(2, 2, figsize=(9.2, 7.3))
 
     # (A) Period vs M2 landscape
@@ -98,7 +105,7 @@ def main():
 
     # (C) WDJ1039+1739 photocentre orbit
     c = ax[1, 0]
-    o = json.load(open(CAT / "wdj1039_nss_orbit.json", encoding="utf-8"))
+    o = json.loads((DATA / "wdj1039_nss_orbit.json").read_text(encoding="utf-8"))
     n, idx = CORR_INDEX["Orbital"]
     names = [None] * n
     for k, v in idx.items():
@@ -119,7 +126,7 @@ def main():
     A, B, F, G = campbell_to_thiele_innes(o["semi_major_axis"], o["inclination"], o["arg_periastron"], o["pos_ascending_node"])
     x, y = thiele_innes_orbit_xy(o["t_periastron"] + ph * o["period"], o["period"], o["t_periastron"], o["eccentricity"], A, B, F, G)
     c.plot(x, y, c=INK, lw=1.5, label="best fit")
-    tr = pd.read_csv(EPOCH / "wdj1039_nss_transits.csv")
+    tr = pd.read_csv(DATA / "wdj1039_nss_transits.csv")
     tx, ty = thiele_innes_orbit_xy(tr["t_gaia_days"].values - 2739.375, o["period"], o["t_periastron"], o["eccentricity"], A, B, F, G)
     c.scatter(tx, ty, s=10, c=ORANGE, zorder=5, label=f"model position at {len(tr)} transits")
     c.set(aspect="equal", xlabel="$\\Delta\\alpha^*$ (mas)", ylabel="$\\Delta\\delta$ (mas)",
@@ -128,11 +135,11 @@ def main():
 
     # (D) 6129796948571405824 epoch RVs
     d = ax[1, 1]
-    rv = pd.read_csv(EPOCH / "flagship_raw_epoch_rvs.csv")
+    rv = pd.read_csv(DATA / "raw_epoch_rvs.csv")
     sid = 6129796948571405824
     r = cat[cat["source_id"] == sid].iloc[0]
     g = rv[rv["source_id"] == sid]
-    ver = pd.read_csv(CAT / "epoch_rv_verification.csv").set_index("source_id").loc[sid]
+    ver = pd.read_csv(DATA / "epoch_rv_verification.csv").set_index("source_id").loc[sid]
     phase = np.mod(((g["obs_time_rv"] - 2739.375) - r["t_periastron"]) / r["period"], 1)
     d.errorbar(phase, g["radial_velocity"], yerr=g["radial_velocity_error"], fmt="o", ms=3.5, c=BLUE, lw=0.8,
                label=f"Gaia epoch RVs ({len(g)})")

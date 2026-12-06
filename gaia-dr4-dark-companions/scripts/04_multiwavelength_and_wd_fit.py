@@ -3,21 +3,19 @@ and Althaus et al. (2013) He-WD / inner-DWD mass modeling for WDJ103912.88+17391
 with Gaia DR4 NSS covariance propagation using the verified (parallax, P, a0) = (2, 10, 5) layout,
 the parallax zero-point correction, and a host mass coupled to each parallax draw.
 
-Run directly from repository root (100% offline):
-    python src/step4_multiwavelength_and_wd_fit.py
+Run directly from project root (100% offline):
+    python scripts/04_multiwavelength_and_wd_fit.py
 """
 import json
 from pathlib import Path
 
 import numpy as np
+from orbit_physics import corr_subset, mc_dark_mass, solve_m2_from_mass_function
 from scipy.interpolate import RegularGridInterpolator, interp1d
 from scipy.optimize import least_squares
 
-from orbit_physics import corr_subset, mc_dark_mass, solve_m2_from_mass_function
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
-CAT_DIR = REPO_ROOT / "catalogs"
-EPOCH_DIR = REPO_ROOT / "data_epochs"
+DATA_DIR = REPO_ROOT / "data"
 
 
 def tauris_savonije_1999_he_wd_mass(p_orb_days: float) -> tuple[float, float]:
@@ -31,7 +29,7 @@ def fit_wdj1039_montreal_da() -> dict:
     """Fit 10 dereddened bands (SDSS ugriz, Gaia G/BP/RP, CatWISE W1/W2) + DR4 orbital parallax
     on the Montreal pure-hydrogen cooling grid (`Montreal_Table_DA.txt`).
     """
-    lines = (EPOCH_DIR / "Montreal_Table_DA.txt").read_text(encoding="utf-8").splitlines()
+    lines = (DATA_DIR / "Montreal_Table_DA.txt").read_text(encoding="utf-8").splitlines()
     rows_da = []
     for ln in lines:
         s = ln.strip()
@@ -61,8 +59,8 @@ def fit_wdj1039_montreal_da() -> dict:
             mat[ti, gi] = r[col_i]
         grid_dict[cname] = RegularGridInterpolator((teffs_u, loggs_u), mat, bounds_error=False, fill_value=None)
 
-    sdss_p = json.loads((CAT_DIR / "wd_sdss_photo.json").read_text(encoding="utf-8"))[0]["Rows"][0]
-    orb_meta = json.loads((CAT_DIR / "wdj1039_nss_orbit.json").read_text(encoding="utf-8"))
+    sdss_p = json.loads((DATA_DIR / "wd_sdss_photo.json").read_text(encoding="utf-8"))[0]["Rows"][0]
+    orb_meta = json.loads((DATA_DIR / "wdj1039_nss_orbit.json").read_text(encoding="utf-8"))
 
     ebv = 0.018
     phot_obs = [

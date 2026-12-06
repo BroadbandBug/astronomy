@@ -1,0 +1,44 @@
+Data, Manuscript, Media & Third-Party Attribution License
+========================================================
+
+Original Code (MIT)
+-------------------
+All original software, analysis scripts, and rendering tools in this repository
+are licensed under the MIT License (see `LICENSE`).
+
+Original Derived Data, Manuscripts, Figures & Videos (CC-BY-4.0)
+----------------------------------------------------------------
+Unless otherwise noted below, all original derived catalogs and JSON summaries
+(`*/data/`), Research Note sources and compiled PDFs (`*/paper/`), rendered
+figures (`*/figures/`), and motion-graphics explainer videos and posters
+(`*/video/`) authored in this repository are released under the Creative Commons
+Attribution 4.0 International License (CC-BY-4.0;
+https://creativecommons.org/licenses/by/4.0/).
+
+Third-Party & Astronomical Survey Attributions
+----------------------------------------------
+Underlying astronomical measurements, external catalogs, and reference models
+remain subject to their respective archive policies and citation requirements:
+
+1. ESA Gaia Data Release 3 & Data Release 4 (DPAC):
+   https://gea.esac.esa.int/archive/ (CC-BY-4.0 / IGO 3.0)
+2. ESA Euclid Data Release 1 (DR1):
+   https://eas.esac.esa.int/tap-server/tap
+3. NASA Kepler Rotation Catalog:
+   Santos et al. (2021, ApJS, 255, 17; VizieR J/ApJS/255/17/table1)
+4. Wide-Binary & Compact-Object Literature Catalogs:
+   El-Badry, Rix & Heintz (2021, MNRAS, 506, 2269; VizieR J/MNRAS/506/2269);
+   El-Badry et al. (2024, OJAp, 7, 58)
+5. Mid-Infrared, X-Ray, Optical & Radio Surveys:
+   NASA/IPAC AllWISE & CatWISE2020; Assef et al. (2018, ApJS, 234, 23);
+   eROSITA-DE DR1 (eRASS1); ROSAT 2RXS; NRAO NVSS; SUMSS; MWA GLEAM; ASKAP RACS;
+   Sloan Digital Sky Survey (SDSS DR7/DR17, CC-BY-4.0)
+6. Archive Databases:
+   CDS/SIMBAD & VizieR (Strasbourg Astronomical Data Center); NASA/IPAC
+   Extragalactic Database (NED)
+7. White-Dwarf Cooling Models (`gaia-dr4-dark-companions/data/Montreal_Table_DA.txt`):
+   Publicly distributed pure-hydrogen white-dwarf synthetic photometry and
+   cooling grid from the Université de Montréal White Dwarf Group
+   (https://www.astro.umontreal.ca/~bergeron/CoolingModels/; Bédard et al. 2020,
+   ApJ, 901, 93), included unmodified solely for offline reproducibility with
+   full attribution to its original authors.

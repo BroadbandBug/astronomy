@@ -22,15 +22,16 @@ SOFTWARE.
 
 -------------------------------------------------------------------------------
 Data, Catalog & Third-Party Attribution Note:
-1. Original derived candidate catalogs (`catalogs/`), manuscript sources (`paper/`),
-   and rendered figures (`figures/`) authored in this repository are released
-   under the Creative Commons Attribution 4.0 International License (CC-BY-4.0).
-2. Underlying astronomical survey measurements, spectra, and sky cutouts in
-   `data_epochs/` originate from ESA Gaia Data Release 4 (CC-BY-4.0), Sloan
-   Digital Sky Survey (SDSS DR7/DR17, CC-BY-4.0), DESI Legacy Imaging Surveys
-   DR10 (CC-BY-4.0), ZTF, NASA TESS (public domain), and CDS/SIMBAD, and remain
-   subject to their respective survey data policies and citation requirements.
-3. `data_epochs/Montreal_Table_DA.txt` is the publicly distributed pure-hydrogen
+1. Original derived catalogs (`data/`), manuscript sources (`paper/`), rendered
+   figures (`figures/`), and explainer media (`video/`) authored in this
+   project are released under the Creative Commons Attribution 4.0
+   International License (CC-BY-4.0).
+2. Underlying astronomical measurements originate from ESA Gaia Data Release 3
+   and Data Release 4 (CC-BY-4.0), Sloan Digital Sky Survey (SDSS DR7/DR17,
+   CC-BY-4.0), NASA/IPAC CatWISE2020, and El-Badry et al. (2024, OJAp, 7, 58),
+   and remain subject to their respective survey data policies and citation
+   requirements.
+3. `data/Montreal_Table_DA.txt` is the publicly distributed pure-hydrogen
    white-dwarf synthetic photometry and cooling grid from the Université de
    Montréal White Dwarf Group (https://www.astro.umontreal.ca/~bergeron/CoolingModels/;
    Bédard et al. 2020, ApJ, 901, 93), included unmodified solely for offline

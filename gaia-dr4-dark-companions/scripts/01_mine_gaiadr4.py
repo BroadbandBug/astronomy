@@ -1,7 +1,7 @@
 """Step 1: mine Gaia DR4 astrometric orbits with a large astrometric mass function.
 
 Queries `Orbital` and `AstroSpectroSB1` solutions (whose correlation layouts are verified by
-`src/verify_correlation_order.py`) end-to-end from the ESA Gaia DR4 TAP archive:
+`scripts/00_verify_correlation_order.py`) end-to-end from the ESA Gaia DR4 TAP archive:
 
   1. gaiadr4.nss_two_body_orbit: Orbital / AstroSpectroSB1, P > 5 d, a0 > 8 sigma, varpi > 10 sigma,
      f_astro = (a0/varpi)^3 / P_yr^2 >= 0.45 Msun (single-table scan)

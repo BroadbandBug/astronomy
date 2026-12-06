@@ -9,7 +9,6 @@ Diagnostics (median correlation over many solutions in each subset):
 """
 import numpy as np
 import pyvo
-
 from orbit_physics import CORR_INDEX, unpack_corr
 
 svc = pyvo.dal.TAPService("https://gea.esac.esa.int/tap-server/tap")

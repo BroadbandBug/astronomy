@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use code, derived catalogs, or notes from this repository, please cite it using the metadata below."
+title: "Astronomy: Exploratory Survey Analyses and Reproducible Pipelines"
+type: software
+authors:
+  - alias: BroadbandBug
+repository-code: "https://github.com/BroadbandBug/astronomy"
+url: "https://github.com/BroadbandBug/astronomy"
+license: MIT
+abstract: >-
+  Exploratory, unreviewed analyses, vetted catalogs, Research Note drafts, and
+  reproducible pipelines built on public ESA Gaia DR4, ESA Euclid DR1, NASA
+  Kepler, WISE, X-ray, and radio survey data. Original code is released under
+  the MIT License and original derived catalogs, manuscripts, figures, and
+  explainer videos are released under CC-BY-4.0 (see LICENSE-DATA). Nothing in
+  this repository has been peer-reviewed or submitted to a journal.
+keywords:
+  - astronomy
+  - astrophysics
+  - gaia-dr4
+  - euclid-dr1
+  - kepler
+  - exoplanets
+  - wide-binaries
+  - active-galactic-nuclei
+  - white-dwarfs
+  - compact-objects

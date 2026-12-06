@@ -611,7 +611,7 @@ def make_figure(stats: dict, extras: dict, trip_pmf: np.ndarray, bins: np.ndarra
         (
             "mond_5_30kau_st",
             stats["mixture_e3"]["mond_5_30kau"]["superthermal_1p3"],
-            f"Sub-$a_0$ 5–30 kAU ($\\alpha_e=1.3$, $N=922$)",
+            "Sub-$a_0$ 5–30 kAU ($\\alpha_e=1.3$, $N=922$)",
             c_navy,
             "-",
             2.1,
@@ -619,7 +619,7 @@ def make_figure(stats: dict, extras: dict, trip_pmf: np.ndarray, bins: np.ndarra
         (
             "mond_5_30kau_th",
             stats["mixture_e3"]["mond_5_30kau"]["thermal_1p0"],
-            f"Sub-$a_0$ 5–30 kAU ($\\alpha_e=1.0$, thermal)",
+            "Sub-$a_0$ 5–30 kAU ($\\alpha_e=1.0$, thermal)",
             c_sky,
             "--",
             1.6,
@@ -627,7 +627,7 @@ def make_figure(stats: dict, extras: dict, trip_pmf: np.ndarray, bins: np.ndarra
         (
             "both_rvs_5_30kau_st",
             stats["mixture_e3"]["both_rvs_mond_5_30kau"]["superthermal_1p3"],
-            f"Dual-RVS $|\\Delta\\mathrm{{RV}}|<3.5\\,\\mathrm{{km\\,s^{{-1}}}}$ ($N=765$, $\\alpha_e=1.3$)",
+            "Dual-RVS $|\\Delta\\mathrm{RV}|<3.5\\,\\mathrm{km\\,s^{-1}}$ ($N=765$, $\\alpha_e=1.3$)",
             c_teal,
             "-",
             1.9,
@@ -635,7 +635,7 @@ def make_figure(stats: dict, extras: dict, trip_pmf: np.ndarray, bins: np.ndarra
         (
             "deep_7_30kau_st",
             stats["mixture_e3"]["deep_mond_7_30kau"]["superthermal_1p3"],
-            f"Deep MOND 7–30 kAU ($g_N=0.57\\,a_0$, $N=643$)",
+            "Deep MOND 7–30 kAU ($g_N=0.57\\,a_0$, $N=643$)",
             c_slate,
             "-.",
             1.7,
