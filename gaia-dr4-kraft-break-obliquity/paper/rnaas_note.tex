@@ -1,0 +1,66 @@
+\documentclass[rnaas]{aastex631}
+\usepackage{amsmath,amssymb}
+
+\begin{document}
+
+\title{Direct 3D Spectroscopic and Asteroseismic Spin--Orbit Obliquity Tomography Above the Kraft Break in \textit{Gaia} DR4}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+This exploratory, unreviewed study tests primordial obliquity above the $6{,}500$\,K Kraft break using $26{,}742$ non-eclipsing \textit{Gaia} DR4 hot binaries ($20{,}563$ \texttt{Orbital}, $6{,}179$ \texttt{AstroSpectroSB1}; $a\approx0.3$--$5$\,AU), $6{,}871$ red-giant controls, $1{,}135$ pulsators, and $1{,}204$ APOGEE/LAMOST/echelle $v\sin i$ matches. Clean \texttt{Orbital} binaries ($N=4{,}140$) show strong low-$e$ ($e<0.15$) alignment (edge/pole $2.50\times$, $p=9.7\times10^{-30}$; 3D Rayleigh $\sigma_\psi=8^\circ$ [$2^\circ$--$12^\circ$], $\Delta\mathrm{BIC}=+138.2$), refuting universal primordial misalignment. Alignment decays with $e$ (HC3 $e\times\log\sin i$: $t=-9.2$, $p=4.0\times10^{-20}$) and collapses to isotropy above $e\approx0.50$ ($\Delta\mathrm{BIC}=-2.9$, $1.02\times$), replicated externally ($2.18\times\to1.05\times$, $p=6.2\times10^{-7}$). Independently, $44$ SPB stars exhibit edge-on pulsation enhancement ($\rho=-0.444$, $p=2.5\times10^{-3}$; symmetric $-0.621$, $p=1.6\times10^{-3}$), confirming aligned sectoral dipole ($l=1,m=\pm1$) g-modes.
+\end{abstract}
+
+\keywords{Binary stars (154) --- Stellar rotation (1629) --- Astrometric binary stars (79) --- Early-type stars (430) --- Slowly pulsating B stars (1467) --- Star formation (1569)}
+
+\section{Introduction and Samples}
+Above the \citet{Kraft1967} break ($T_{\rm eff}\approx6{,}500$\,K), radiative-envelope stars lose magnetic braking and retain rapid rotation ($50$--$150$\,km\,s$^{-1}$). High hot-Jupiter obliquities above this break \citep{Winn2010,Albrecht2022} sparked debate between universal primordial misalignment---chaotic accretion, magnetic disk warping, or internal gravity-wave spin-flipping \citep{Rogers2012,Spalding2015}---versus dynamical excitation with cool-star tidal damping. Binary obliquities previously probed tens of eclipsing pairs \citep{Marcussen2022}, whereas \textit{Gaia} DR4 astrometric inclinations $i_{\rm orb}$ and RVS broadening \texttt{vbroad} \citep{Fremat2023} enable 3D tomography at $a\approx0.3$--$5$\,AU, far beyond tides.
+
+We archive four \texttt{flags}=0 catalogs: (1) $38{,}190$ across-Kraft-break \texttt{Orbital}+\texttt{AstroSpectroSB1} binaries ($\mathrm{sig}>12$, $G_{\rm BP}-G_{\rm RP}<0.75$, $\texttt{vbroad}>5$\,km\,s$^{-1}$, $\varpi>0.3$\,mas, $\varpi/\sigma_\varpi>10$) joined with \texttt{nss\_masses}, \texttt{ap\_xp}, \texttt{ap\_rvs}, \texttt{vari\_eclipsing\_binary} veto ($653$ removed), and \texttt{nss\_resolved\_pair} flags, yielding $34{,}554$ non-EB main-sequence binaries ($P\in[30,2600]$\,d), $26{,}742$ above $6{,}500$\,K ($20{,}563$ \texttt{Orbital}, $6{,}179$ \texttt{AstroSpectroSB1}), and $4{,}140$ clean single-transit \texttt{Orbital} binaries ($N_{\rm tr}\ge5$, $\sigma_v<8$\,km\,s$^{-1}$, $\mathrm{sig}>20$, $6.5$--$11$\,kK); (2) $6{,}871$ bright red-giant controls ($G<10.2$, $M_G<2.0$; $844$ \texttt{Orbital}); (3) $1{,}135$ deduplicated non-EB pulsators/controls (\texttt{SPB} $44$, \texttt{BCEP} $20$, \texttt{CEP} $22$, \texttt{DSCT|SXPHE} $831$, \texttt{ELL} $128$, \texttt{BE|GCAS} $90$); and (4) $1{,}204$ unique external high-resolution $v\sin i$ matches ($799$ \texttt{Orbital}) from APOGEE DR17 \citep[][$787$]{Abdurrouf2022}, LAMOST MRS \citep[][$425$]{Sun2021}, and \citet[][$21$]{Zorec2012}.
+
+\section{Primordial Alignment and the $e\approx0.50$ Isotropy Transition}
+In clean single-transit \texttt{Orbital} binaries ($N=4{,}140$, $\mathrm{med}\,\sigma_v=1.7$--$2.4$\,km\,s$^{-1}$; Figure~\ref{fig:main}a,b), low-$e$ ($e<0.15$, $N=938$) hot primaries follow $v\sin i\propto\sin i_{\rm orb}$, rising $2.50\times$ from $27.9$ (pole-on $\sin i_{\rm orb}<0.55$) to $69.6$\,km\,s$^{-1}$ (edge-on $>0.90$; $\rho=+0.358$, $p=9.7\times10^{-30}$). Forward-modeling 3D spherical projection ($\cos i_\star=\cos i_{\rm orb}\cos\psi+\sin i_{\rm orb}\sin\psi\cos\phi$, $\psi\sim\mathrm{Rayleigh}(\sigma_\psi)$, $T_{\rm eff}$-detrended log-normal $v_{\rm eq}$) yields $\sigma_\psi=8^\circ$ ($68\%$ CI $2^\circ$--$12^\circ$, $v_{\rm eq}=65.5$\,km\,s$^{-1}$, $\Delta\mathrm{BIC}=+138.2$ vs.\ isotropy). Because $a\approx1$--$4$\,AU excludes tides, hot radiative-envelope stars form strongly aligned, refuting universal primordial or IGW spin-flipping.
+
+\begin{figure}[ht!]
+\epsscale{0.99}
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{3D spectroscopic and asteroseismic obliquity tomography above the Kraft break in \textit{Gaia} DR4. (a) Median $v\sin i$ vs.\ $\sin i_{\rm orb}$ across $e$ in $4{,}140$ clean \texttt{Orbital} binaries and $799$ external matches vs.\ aligned $v_{\rm eq}\sin i$ and isotropic $\frac{\pi}{4}v_{\rm eq}$. (b) Edge/pole $v\sin i$ ratio vs.\ $e$ for clean, single-star-brightness ($0$ SB2), and primordial MS+MS ($0$ WDs) binaries with 3D $\sigma_\psi(e)$ and $\Delta\mathrm{BIC}$. (c) HC3 spin--orbit slope across $6{,}500$\,K vs.\ red-giant controls. (d) Deduplicated SPB sectoral dipole ($l=1,m=\pm1$) g-mode tomography vs.\ pulsator/ELL controls.}
+\label{fig:main}
+\end{figure}
+
+Alignment decays monotonically with $e$ and collapses to isotropy above $e\approx0.50$: $\sigma_\psi$ opens from $8^\circ$ ($\Delta\mathrm{BIC}=+138.2$, $2.50\times$) at $e<0.15$, to $25^\circ$ ($+61.7$, $1.68\times$, $p=7.8\times10^{-13}$) at $0.15$--$0.30$, $85^\circ$ ($+4.7$, $1.64\times$) at $0.30$--$0.50$, and flips isotropic at $0.50$--$0.70$ ($\Delta\mathrm{BIC}=-2.9$, $\rho=+0.035$, $p=0.38$) and $0.70$--$0.95$ ($p=0.43$, $58.8/57.9$\,km\,s$^{-1}=1.02\times$), with edge-on dropping and pole-on rising to $\frac{\pi}{4}v_{\rm eq}$. Across all $20{,}563$ \texttt{Orbital} binaries, edge/pole decays smoothly across seven bins ($2.20\times\to1.92\times\to1.72\times\to1.51\times\to1.37\times\to1.20\times\to1.11\times$; $p=3.2\times10^{-66}\to0.41$) at constant $\sigma_i=2.4^\circ$--$2.6^\circ$, $\mathrm{gof}=2.0$--$2.2$. Tightening precision ($\mathrm{sig}>12\to25\to40\to60$, $\sigma_i<2.5^\circ$, $\mathrm{gof}<1.5$) sharpens $e<0.15$ edge/pole ($2.17\times\to2.38\times\to2.37\times\to2.81\times$, $N=279$, $p=8.0\times10^{-6}$) while keeping $e>0.55$ null ($p=0.99/0.20$).
+
+\section{HC3 Interaction Law, Dual Channels, and Kraft-Break Continuity}
+In HC3 OLS of $\log_{10}(\texttt{vbroad})$ controlling for $T_{\rm eff}$, $M_{G,0}$, $\Delta M_{G,0}$, $\log P$, $\log a_0$, $G$, $\log\mathrm{sig}$, $\mathrm{gof}$, $\sigma_v$, and $\sigma_{\rm RV}$ (Figure~\ref{fig:main}c), $\log_{10}\sin i_{\rm orb}$ gives $\beta=+0.704\pm0.037$ ($t=+19.2$, $p=6.3\times10^{-82}$) and $e\times\log_{10}\sin i_{\rm orb}$ gives $-0.859\pm0.094$ ($t=-9.2$, $p=4.0\times10^{-20}$; $N=12{,}287$). Clean single-transit binaries ($N=4{,}140$) yield $+0.587\pm0.052$ ($p=1.4\times10^{-29}$) and $-0.716\pm0.123$ ($t=-5.8$, $p=5.5\times10^{-9}$), with null direct $e$ ($p=0.67$) and $\sigma_{\rm RV}$ ($p=0.18$). Across $6.5$--$10.5$\,kK, low-$e$ slopes stay $+0.59$--$+0.76$ ($p\le8.1\times10^{-14}$; $+0.32$ at $10.5$--$14.5$\,kK) vs.\ flat high-$e$ ($+0.06$--$+0.14$ at $7.0$--$14.5$\,kK) and $7.5\times$ weaker red-giant \texttt{Orbital} controls ($\beta=+0.093\pm0.024$, $N=844$).
+
+ZAMS offsets separate two aligned channels: (1) \textit{Primordial MS+MS} ($\Delta M_{G,0}>0.45$, zero WDs; $N=5{,}270$) retain strong alignment ($\beta_{\sin i}=+0.674$, $p=3.6\times10^{-28}$; $e\times\log\sin i=-0.664$, $p=2.0\times10^{-5}$; $\sigma_\psi=20^\circ$, $\Delta\mathrm{BIC}=+54.5$ at $e<0.20$), confirmed in young thin-disk stars ($v_{\rm tan}<20$\,km\,s$^{-1}$, $\rho=+0.180$, $p=2.5\times10^{-5}$); (2) \textit{Single-star brightness} ($\Delta M_{G,0}<0.15$, zero SB2; $N=4{,}583$) show tighter alignment ($\beta_{\sin i}=+0.726$, $p=4.8\times10^{-39}$; $e\times\log\sin i=-0.957$, $p=4.3\times10^{-12}$; $\sigma_\psi=2^\circ$, $\Delta\mathrm{BIC}=+89.0\to-2.7$), higher circularity ($29.3\%$ vs.\ $20.9\%$ in $f_m\in[0.025,0.12]\,M_\odot$), and stronger alignment in kinematically older ($v_{\rm tan}>40$\,km\,s$^{-1}$) stars ($\rho=+0.451$, $p=2.2\times10^{-26}$), tracing post-mass-transfer WD+AF blue stragglers. Zero-WD, zero-SB2 AF+M-dwarf pairs ($M_2<0.45\,M_\odot$, flux ratio $<0.01$, $N=271$) independently show $+0.312$ ($p=2.8\times10^{-4}$) vs.\ $-0.045$ ($p=0.76$). Wide \texttt{nss\_resolved\_pair} tertiaries surge $1.52\times$ at $e>0.35$ ($6.93\%$ vs.\ $4.57\%$, $p=8.3\times10^{-10}$), yet isolated binaries ($N=8{,}593$/$2{,}790$) preserve $+0.274\to+0.042$.
+
+\section{Asteroseismic SPB Tomography, Red-Team Audits, and Validation}
+Independently of spectroscopy, $44$ deduplicated non-EB Slowly Pulsating B (\texttt{SPB}) binaries ($\mathrm{med}\,T_{\rm eff}=14.0$\,kK, $0\%$ EBs, isotropic $\mathrm{med}\,|\cos i_{\rm orb}|=0.427$; Figure~\ref{fig:main}d) show pulsation amplitude $\sigma_G$ anti-correlated with $|\cos i_{\rm orb}|$ ($\rho=-0.444$, $p=2.5\times10^{-3}$; $\mathrm{IQR}_G$: $-0.358$, $p=0.017$; edge/pole $15.2/10.1$\,mmag), sharpening to $\rho=-0.621$ ($p=1.6\times10^{-3}$) in symmetric light curves ($|\mathrm{skew}|<0.3$, $N=23$) alongside aligned \texttt{vbroad} ($+0.327$, $p=0.048$, $N=37$). This directly confirms aligned prograde sectoral dipole ($l=1,m=\pm1\propto\sin i$) g-modes \citep{Pedersen2021}, contrasted against null \texttt{BCEP} ($+0.011$, $p=0.96$), radial \texttt{CEP} ($-0.081$, $p=0.72$), \texttt{DSCT|SXPHE} ($N=831$, $-0.012$, $p=0.73$), and opposite-sign \texttt{ELL} ($N=128$, $+0.092$, $p=0.30$).
+
+Three adversarial audits verify robustness and expose pipeline caveats:
+(1) \textit{External $v\sin i$:} Across $1{,}204$ unique hot matches ($799$ \texttt{Orbital}) from APOGEE DR17 ($787$, $e<0.25$: $+0.238$, $p=5.8\times10^{-6}$ vs.\ $e>0.50$: $p=0.36$), LAMOST MRS ($425$, $\mathrm{cal}=+0.874$), and \citet[][$21$, $\mathrm{cal}=+0.917$]{Zorec2012}, $(\texttt{vbroad}-v\sin i_{\rm ext})$ has zero $\sin i_{\rm orb}$ bias ($\rho=+0.025$, $p=0.39$). External $v\sin i_{\rm ext}$ reproduces $2.06\times$ ($61.9/30.1$\,km\,s$^{-1}$, $p=4.6\times10^{-6}$) collapsing to $0.89\times$ ($p=0.79$; $2.18\times\to1.05\times$, $p=6.2\times10^{-7}$ in \texttt{Orbital}).
+(2) \textit{Symmetry \& crowding:} Prograde ($+0.273$, $p=6.7\times10^{-79}$) and retrograde ($+0.275$, $p=5.2\times10^{-80}$; $f_{<90}=50.0\%$, $p=0.92$) match identically; $|b|>20^\circ$ gives $+0.390$ ($p=1.5\times10^{-51}$) vs.\ $+0.019$ ($p=0.73$).
+(3) \textit{Pipeline caveats:} Faint $N_{\rm tr}=0$ fallback \texttt{vbroad} inflates $\sigma_v$ ($30$--$38$\,km\,s$^{-1}$, neutralized by $N_{\rm tr}\ge5$); high-$K_1$ ($12$--$25$\,km\,s$^{-1}$) \texttt{AstroSpectroSB1} SB2 splitting contaminates high-$e$ \texttt{vbroad} ($+0.168$), whereas low-$K_1$ ($1$--$6$\,km\,s$^{-1}$) replicates $+0.293\to-0.081$; \texttt{BE|GCAS} ($N=90$, $\mathrm{med}\,|\cos i|=0.739$) fails its \texttt{vbroad} cross-check ($192.7$ vs.\ $175.4$\,km\,s$^{-1}$) and is excluded from physical claims.
+
+\section{Data Availability}
+\textit{Note:} Exploratory, unreviewed study. Code and deterministic tables are at \url{https://github.com/BroadbandBug/astronomy}, using public ESA \textit{Gaia} DR4, APOGEE DR17, LAMOST MRS, and VizieR catalogs.
+
+\begin{thebibliography}{}
+\bibitem[Abdurro'uf et al.(2022)]{Abdurrouf2022} Abdurro'uf, Accetta, K., Aerts, C., et al.\ 2022, \apjs, 259, 35
+\bibitem[Albrecht et al.(2022)]{Albrecht2022} Albrecht, S.~H., Dawson, R.~I., \& Winn, J.~N.\ 2022, \pasp, 134, 082001
+\bibitem[Fr\'emat et al.(2023)]{Fremat2023} Fr\'emat, Y., Royer, F., Marchal, O., et al.\ 2023, \aap, 674, A8
+\bibitem[Kraft(1967)]{Kraft1967} Kraft, R.~P.\ 1967, \apj, 150, 551
+\bibitem[Marcussen \& Albrecht(2022)]{Marcussen2022} Marcussen, M.~L., \& Albrecht, S.~H.\ 2022, \apj, 933, 227
+\bibitem[Pedersen et al.(2021)]{Pedersen2021} Pedersen, M.~G., Aerts, C., P\'apics, P.~I., et al.\ 2021, Nature Astronomy, 5, 715
+\bibitem[Rogers et al.(2012)]{Rogers2012} Rogers, T.~M., Lin, D.~N.~C., \& Lau, H.~H.~B.\ 2012, \apjl, 758, L6
+\bibitem[Spalding \& Batygin(2015)]{Spalding2015} Spalding, C., \& Batygin, K.\ 2015, \apj, 811, 82
+\bibitem[Sun et al.(2021)]{Sun2021} Sun, W., Duan, X.-W., Deng, L., et al.\ 2021, \apjs, 257, 22
+\bibitem[Winn et al.(2010)]{Winn2010} Winn, J.~N., Fabrycky, D., Albrecht, S., \& Johnson, J.~A.\ 2010, \apjl, 718, L145
+\bibitem[Zorec \& Royer(2012)]{Zorec2012} Zorec, J., \& Royer, F.\ 2012, \aap, 537, A120
+\end{thebibliography}
+
+\end{document}
