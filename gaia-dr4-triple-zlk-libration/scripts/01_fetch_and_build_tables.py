@@ -146,19 +146,23 @@ def main() -> None:
     df["is_exoplanet_candidate"] = df["source_id"].isin(set(exo["source_id"].astype(np.int64)))
     print(f"    Exoplanet candidate overlap: {int(df['is_exoplanet_candidate'].sum())} / {len(df)}")
 
-    # Verify exact Gaia DR4 Thiele-Innes sign convention on all rows
-    a = df["semi_major_axis"].values
-    inc = np.deg2rad(df["inclination"].values)
-    om = np.deg2rad(df["pos_ascending_node"].values)
-    w = np.deg2rad(df["arg_periastron"].values)
-    ti_res = [
-        np.nanmax(np.abs(a * (np.cos(w) * np.cos(om) - np.sin(w) * np.sin(om) * np.cos(inc)) - df["a_thiele_innes"].values)),
-        np.nanmax(np.abs(a * (np.cos(w) * np.sin(om) + np.sin(w) * np.cos(om) * np.cos(inc)) - df["b_thiele_innes"].values)),
-        np.nanmax(np.abs(a * (-np.sin(w) * np.cos(om) - np.cos(w) * np.sin(om) * np.cos(inc)) - df["f_thiele_innes"].values)),
-        np.nanmax(np.abs(a * (-np.sin(w) * np.sin(om) + np.cos(w) * np.cos(om) * np.cos(inc)) - df["g_thiele_innes"].values)),
-    ]
+    # Verify exact Gaia DR4 Thiele-Innes sign convention on all rows (both orbits)
+    ti_res = []
+    for suf in ("", "2"):
+        a = df[f"semi_major_axis{suf}"].values
+        inc = np.deg2rad(df[f"inclination{suf}"].values)
+        om = np.deg2rad(df[f"pos_ascending_node{suf}"].values)
+        w = np.deg2rad(df[f"arg_periastron{suf}"].values)
+        ti_res.extend(
+            [
+                np.nanmax(np.abs(a * (np.cos(w) * np.cos(om) - np.sin(w) * np.sin(om) * np.cos(inc)) - df[f"a_thiele_innes{suf}"].values)),
+                np.nanmax(np.abs(a * (np.cos(w) * np.sin(om) + np.sin(w) * np.cos(om) * np.cos(inc)) - df[f"b_thiele_innes{suf}"].values)),
+                np.nanmax(np.abs(a * (-np.sin(w) * np.cos(om) - np.cos(w) * np.sin(om) * np.cos(inc)) - df[f"f_thiele_innes{suf}"].values)),
+                np.nanmax(np.abs(a * (-np.sin(w) * np.sin(om) + np.cos(w) * np.cos(om) * np.cos(inc)) - df[f"g_thiele_innes{suf}"].values)),
+            ]
+        )
     max_ti_err = float(np.max(ti_res))
-    print(f"    Thiele-Innes convention check max |residual| = {max_ti_err:.3e} mas (machine precision!)")
+    print(f"    Thiele-Innes convention check (orbits 1 & 2) max |residual| = {max_ti_err:.3e} mas (machine precision!)")
     assert max_ti_err < 1e-10, f"Unexpected Thiele-Innes convention discrepancy: {max_ti_err}"
 
     # Drop raw Thiele-Innes columns now that convention is verified (keep table compact)
@@ -265,6 +269,8 @@ def main() -> None:
         df[
             (df["strict_sample"] == True)
             & (df["both_in_zlk"])
+            & (df["e_in"] > 1e-4)
+            & (df["w_err_in"] < 1000.0)
             & (df["dbic_k1"] >= 100.0)
             & (df["c2w_in_0"] < -0.5)
             & (df["c2w_in_1"] < -0.5)
@@ -272,11 +278,27 @@ def main() -> None:
         .sort_values("dbic_k1", ascending=False)
         .reset_index(drop=True)
     )
+    m0_g = golden["mass_flame"].fillna(1.0).values
+    m1_g = golden["mass_inner"].fillna(0.30).values
+    m2_g = golden["mass_outer"].fillna(0.25).values
+    q_out_g = m2_g / (m0_g + m1_g)
+    eo_g = golden["e_out"].values
+    r_crit_g = (
+        2.8
+        * ((1.0 + q_out_g) ** 0.4)
+        * ((1.0 + eo_g) ** 0.4)
+        / (np.clip(1.0 - eo_g, 1e-4, None) ** 1.2)
+        * (1.0 - 0.3 * golden["phi_min_deg"].values / 180.0)
+    )
+    golden["snr_in"] = golden["a_mas_in"] / np.clip(golden["a_mas_err_in"], 1e-9, None)
+    golden["D_exact"] = np.cos(np.deg2rad(golden["w_mut_in_1_deg"] - golden["w_mut_in_0_deg"])) ** 2
+    golden["ma01_ratio"] = (golden["a_out_au"] * (1.0 - golden["e_out"]) / golden["a_in_au"]) / r_crit_g
     keep_cols = [
         "source_id", "ra", "dec", "phot_g_mean_mag", "bp_rp", "parallax",
         "P_in", "P_out", "e_in", "e_out", "i_in", "i_out", "om_in", "om_out", "w_in", "w_out",
         "phi0_deg", "phi1_deg", "w_mut_in_0_deg", "w_mut_in_1_deg", "c2w_in_inv",
         "dbic_k1", "significance", "mass_flame", "mass_inner", "mass_outer", "eps_gr",
+        "w_err_in", "snr_in", "D_exact", "hill_ratio", "ma01_ratio",
     ]
     out_gold = DATA_DIR / "golden_zlk_librators.csv.gz"
     write_clean_csv_gz(golden[keep_cols], out_gold)
