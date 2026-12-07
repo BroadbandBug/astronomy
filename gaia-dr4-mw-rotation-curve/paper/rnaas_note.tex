@@ -1,0 +1,80 @@
+\documentclass[rnaas]{aastex631}
+\usepackage{amsmath,amssymb}
+
+\begin{document}
+
+\title{Resolving the Milky Way Keplerian-Decline Debate from 6 to 50\,kpc with Multi-Tracer \textit{Gaia} DR4 Astrometry, APOGEE DR17, and DESI DR1}
+
+\correspondingauthor{BroadbandBug}
+
+\author{BroadbandBug}
+\affiliation{Independent Researcher}
+
+\begin{abstract}
+This exploratory, unreviewed study tests claims of a Keplerian Milky Way rotation-curve cutoff past $19$\,kpc ($2.06\times10^{11}\,M_\odot$) using $66$-month \textit{Gaia} DR4 astrometry across four tracers ($6$--$50$\,kpc): $1{,}364$ Cepheids, $79{,}121$ APOGEE giants ($30{,}167$ disk), $3{,}701$ Sgr-masked DESI BHBs, and $6{,}500$ DESI \texttt{SpecDis} halo giants, calibrated by $45{,}000$ LMC/SMC giants. DR4 parallaxes show a flat zero point ($4.5\,\mu$as vs.\ $65.6\,\mu$as in DR3) and expose $+32\%$--$+216\%$ outer-disk distance overestimates past $20$\,kpc alongside inward streaming, an anticenter dip, and halo contamination. With $2.9\times$ sharper DR4 halo proper motions and LMC subtraction, $v_c(50.1\,\mathrm{kpc})=186.0\pm10.1$\,km\,s$^{-1}$ ($4.03\times10^{11}\,M_\odot$), rejecting a Keplerian cutoff at $6.5\sigma$--$7.9\sigma$ ($202$ $>3\sigma$ escape stars) while fitting both $\Lambda$CDM NFW ($0.80$--$0.87\times10^{12}\,M_\odot$) and MOND on the SPARC RAR ($0.031$--$0.073$\,dex RMS).
+\end{abstract}
+
+\keywords{Milky Way rotation (1059) --- Milky Way dark matter halo (1049) --- Milky Way dynamics (1051) --- Horizontal branch stars (746) --- Classical Cepheid variable stars (258) --- Dark matter (353)}
+
+\section{Introduction and Multi-Tracer \textit{Gaia} DR4 Catalogs}
+Pre-DR4 outer-disk Jeans analyses of \textit{Gaia} DR2/DR3 red-giant branch (RGB) spectrophotometric samples reported a steep Milky Way circular-velocity decline beyond $19$\,kpc approaching a Keplerian cutoff ($M_{\rm tot}\approx2.06\times10^{11}\,M_\odot$, \citealt{Jiao2023}; cored Einasto $M_{200}=1.81\times10^{11}\,M_\odot$, \citealt{Ou2024}; \citealt{Eilers2019,Wang2023}). As reviewed by \citet{Melchiorri2026}, such low mass creates tension with both $\Lambda$CDM halos ($\sim10^{12}\,M_\odot$) and MOND \citep{Milgrom1983}, though outer-disk Jeans models face correlated systematics \citep{Oman2024}, disequilibrium \citep{Koop2024}, and distance bias. \citet{Melchiorri2026} highlighted \textit{Gaia} DR4 plus DESI halo spherical Jeans modeling as the decisive test.
+
+We archive five deterministic, offline-reproducible \textit{Gaia} DR4+DR3 catalogs ($165{,}436$ stars) on the \citet{Ou2024} frame ($R_0=8.178$\,kpc, $Z_0=0.0208$\,kpc, $U_\odot=11.1$, $V_{{\rm tot},\odot}=247.3$, $W_\odot=7.8$\,km\,s$^{-1}$):
+(1) $45{,}000$ \texttt{RUWE}$<1.25$ Magellanic RGBs ($30{,}000$ LMC at $49.59$\,kpc, \citealt{Pietrzynski2019}; $15{,}000$ SMC at $62.44$\,kpc, \citealt{Graczyk2020});
+(2) $86{,}720$ APOGEE DR17 \citep{Abdurrouf2022} RGBs ($\log g<2.2$) with StarHorse \citep{Queiroz2023} and ASPCAP flags ($79{,}121$ clean; $30{,}167$ low-$[\alpha/\mathrm{M}]<0.12$ disk);
+(3) $5{,}252$ DR4 \texttt{DCEP} Cepheids matched to mid-IR distances \citep{Skowron2019} and DR3 ($1{,}364$ clean 6D, $209$ new DR4 RVs, $3.67\times$ sharper PMs);
+(4) $5{,}457$ DESI DR1 \texttt{MWS\_BHB} stars \citep{DESI2025} ($3{,}701$ Sgr-masked $|B_{\rm Sgr}|>15^\circ$, $|Z|>4$\,kpc); and
+(5) $23{,}007$ DESI \texttt{SpecDis} v2.1 giants ($4{,}459$ disk, $6{,}500$ Sgr-masked halo, $15$--$60$\,kpc).
+
+\section{Direct \textit{Gaia} DR4 Parallax Audit and Outer-Disk Disequilibrium}
+Direct calibration on $30{,}000$ LMC and $15{,}000$ SMC RGBs yields a uniform DR4 zero point $\mathrm{ZP}_{\rm DR4}=-0.05922\pm0.00025$\,mas (LMC; $-0.0626$ to $-0.0580$\,mas across $G=12.5$--$17.5$) and $-0.05569\pm0.00036$\,mas (SMC; Figure~\ref{fig:main}b inset). Across $69{,}403$ APOGEE RGBs relative to StarHorse, $\mathrm{med}(\varpi_{\rm DR4}-1/d_{\rm SH})$ shifts by only $4.5\,\mu$as across ten magnitudes ($-55.2$ to $-50.7\,\mu$as, $G=9$--$19$), whereas DR3 swings $65.6\,\mu$as ($+0.8$ to $-64.8\,\mu$as), exposing a magnitude ramp missed by constant-offset ($+0.017$\,mas) DR3 training \citep{Ou2024}.
+
+\begin{figure}[ht!]
+\epsscale{0.99}
+\plotone{../figures/rnaas_figure1.pdf}
+\caption{Multi-tracer \textit{Gaia} DR4 Milky Way rotation curve ($6$--$50$\,kpc). (a) $v_c$ across DR4 Cepheids, APOGEE StarHorse (blue band: $h_R=2.0$\,kpc), Sgr-masked/LMC-subtracted DESI BHB (red band: $\alpha\in[3.8,4.6]$), and \texttt{SpecDis} halo vs.\ \citet{Ou2024} DR3, \citet{Jiao2023} Keplerian, \citet{Ou2024} Einasto, $\Lambda$CDM NFW, and MOND. (b) Calibrated DR4 distance bias $d_{\rm sp}/d_{\rm DR4}-1$; inset compares flat DR4 ($4.5\,\mu$as) vs.\ DR3 ($65.6\,\mu$as) zero points. (c) Outer-disk radial streaming $\langle v_R\rangle$ (top) and halo fraction $f_{\rm halo}$ (bottom). (d) SPARC RAR ($0.045$/$0.073$\,dex RMS); inset shows DR4 ($21.5$\,km\,s$^{-1}$) vs.\ DR3 ($61.6$\,km\,s$^{-1}$) BHB $\beta(r)$ at $50$\,kpc.}
+\label{fig:main}
+\end{figure}
+
+Auditing our exact \citet{Hogg2019}/\citet{Ou2024} Ridge replication ($N=34{,}149$, trained on $\varpi_{\rm DR3}+0.017$\,mas) with calibrated DR4 parallaxes ($\mathrm{ZP}=-0.056$\,mas) confirms $<4\%$ accuracy at $8$--$16$\,kpc but exposes severe outer-tail overestimation (Figure~\ref{fig:main}b): $d_{\rm sp}/d_{\rm DR4}-1$ climbs from $+11.1\%$ ($18$--$20$\,kpc, $+8.6\sigma$) to $+32.4\%$ ($20$--$22$\,kpc, $N=92$, $+11.4\sigma$), $+52.6\%$ ($22$--$25$\,kpc, $N=25$, $+8.0\sigma$), and $+215.8\%$ ($25$--$30$\,kpc, $N=8$, $+18.0\sigma$). Bayesian StarHorse still reaches $+29.1\%$ ($20.8$\,kpc) and $+67.8\%$ ($22.9$\,kpc). A forward mock NFW Milky Way ($v_c\propto R^{-0.07}$) with outer truncation ($h_R:3.0\to1.9$\,kpc past $16$\,kpc) and $10\%$ scatter ($2.5\%$ tail) reproduces Eddington rebound ($+7.6\%$--$+14.1\%$) and creates a $-4.7$ to $-7.0$\,km\,s$^{-1}$ spurious drop under fixed $h_R=3.0$\,kpc. Adopting $h_R=2.0$\,kpc past $16$\,kpc lifts APOGEE $v_c$ by $+4.7$--$+6.7$\,km\,s$^{-1}$ ($217.3\to222.0$ at $16.8$\,kpc; $198.6\to204.9$\,km\,s$^{-1}$ at $22.9$\,kpc), while vertical tilt shifts $v_c$ by $-3.4$ to $+2.1$\,km\,s$^{-1}$.
+
+Causal splitting at $20$--$25$\,kpc shows parallax-consistent RGBs ($z_\varpi<1$, $N=72$, $\langle R\rangle=21.0$\,kpc) still yield $v_c=204.4$\,km\,s$^{-1}$ ($\mathrm{med}\,v_\phi=188.2$ vs.\ $181.8$\,km\,s$^{-1}$ for overestimated stars). Thus a moderate $-1.5$\,km\,s$^{-1}$\,kpc$^{-1}$ decline over $8$--$21$\,kpc is real---replicated by APOGEE ($233.3\to206.6$\,km\,s$^{-1}$, $7.1\to20.8$\,kpc), DESI \texttt{SpecDis} ($233.4\to219.8$, $11.4\to16.7$\,kpc), and DR4 Cepheids ($235.4\to222.6$, $7.1\to17.0$\,kpc)---while any steep collapse past $22$\,kpc reflects four outer-disk breakdowns (Figure~\ref{fig:main}c): (i) coherent inward streaming $\langle v_R\rangle$ dropping from $+1$--$+4$ ($11$--$14$\,kpc) to $-9.1$--$-15.0$\,km\,s$^{-1}$ in APOGEE ($16$--$22$\,kpc), $-8.6$--$-14.0$ in \texttt{SpecDis}, and $-8.4$\,km\,s$^{-1}$ in Cepheids; (ii) a vertical warp wave ($\langle v_Z\rangle:+4.7\to-5.0$\,km\,s$^{-1}$ APOGEE, $+4.8\to-11.5$ Cepheids/DESI); (iii) a $-9.5$\,km\,s$^{-1}$ anticenter wedge dip ($212.5$ vs.\ $222.0$\,km\,s$^{-1}$ at $17.5$\,kpc); and (iv) halo interlopers ($v_\phi<100$\,km\,s$^{-1}$) jumping from $0.4\%$ ($12.9$\,kpc) to $15.4\%$ uncut ($9.1\%$ at $[\alpha/\mathrm{M}]<0.12$) at $22.9$\,kpc.
+
+\newpage
+\section{3D Halo Spherical Jeans, Escape Speeds, and Model Confrontation}
+Beyond the perturbed disk, DR4 slashes faint halo tangential velocity noise $2.9\times$ over DR3: at $50$\,kpc, median $\sigma_{v_t}$ drops from $61.6$ to $21.5$\,km\,s$^{-1}$ in DESI BHBs and $60.8$ to $20.9$\,km\,s$^{-1}$ in \texttt{SpecDis} halo giants (Figure~\ref{fig:main}d inset). Whereas DR3 noise distorted outer anisotropy ($\beta_{\rm BHB}:+0.54\to+0.12$; $\beta_{\rm SD}:-0.11\to-1.59$, inflating $v_c$ to $270$\,km\,s$^{-1}$), DR4 recovers clean $\beta_{\rm BHB}=+0.54\pm0.06$ at $50.1$\,kpc after per-shell 3D LMC reflex subtraction ($[-8.9,-19.1,+23.7]$\,km\,s$^{-1}$).
+
+A footprint-free, per-star magnitude-window ($16.2\le g\le18.8$) sightline MLE corrects DESI's $g\ge16.0$ bright cutoff and measures BHB slope $\alpha=4.30\pm0.09$ ($4.55\pm0.11$ for $g\ge16.5$), matching \citet{Deason2011}. Adopting $\alpha=4.40\pm0.30$ ($\mathrm{d}\ln\sigma_r^2/\mathrm{d}\ln r=-0.498$), spherical Jeans gives $v_c=199.9\pm9.3$ ($22.4$\,kpc), $191.5\pm9.4$ ($27.9$\,kpc), $209.6\pm11.0$ ($36.4$\,kpc), and $186.0\pm10.1$\,km\,s$^{-1}$ ($50.1$\,kpc, $N=253$), or $M(<50.1\,\mathrm{kpc})=4.03\times10^{11}\,M_\odot$---double \citet{Jiao2023}'s entire mass ($2.06\times10^{11}\,M_\odot$, $133.0$\,km\,s$^{-1}$), which would require unphysically flat $\alpha_{\rm req}=2.53$--$2.78$. Independently, $6{,}500$ Sgr-masked, LMC-subtracted \texttt{SpecDis} halo giants ($\alpha=4.0\pm0.4$) confirm $v_c=194.9\pm12.4$ ($25.0$\,kpc), $205.9\pm16.4$ ($34.6$\,kpc), and $219.7\pm20.4$\,km\,s$^{-1}$ ($48.7$\,kpc).
+
+Independent of $\alpha$ and equilibrium, $34$ clean (\texttt{RUWE}$<1.25$) Sgr-masked, LMC-subtracted BHBs ($2.1\%$--$3.3\%$, $20$--$55$\,kpc) and $168$ \texttt{SpecDis} halo giants ($4.1\%$--$11.4\%$, $20$--$60$\,kpc) exceed \citet{Jiao2023}'s escape speed ($\sqrt{2GM/r}$) by $>3\sigma$, whereas zero BHBs exceed $v_{\rm esc}$ for $5.4\times10^{11}\,M_\odot$.
+
+Full-covariance model fits across $6$--$50$\,kpc (\citealt{Oman2024} correlations) under \citet{McMillan2017} (M17) and \citet{deSalas2019} B2 baryons establish (Figure~\ref{fig:main}a,d):
+(1) \citet{Jiao2023} Keplerian cutoff ($R\ge19$\,kpc) is rejected at $6.5\sigma$ ($\Delta\chi^2=+42.5$) by APOGEE+BHB ($4.4\sigma$ at shallow $\alpha=3.8$) and $7.9\sigma$ ($+61.9$) with \texttt{SpecDis}; \citet{Ou2024}'s Einasto ($1.81\times10^{11}\,M_\odot$) is rejected at $4.9\sigma$ ($6.1\sigma$ with \texttt{SpecDis}).
+(2) $\Lambda$CDM NFW fits cleanly ($\chi^2/\mathrm{dof}=5.03/11$ M17, $5.56/11$ B2; $8.54/14$ all tracers) with normal $M_{200}=0.80$--$0.87\times10^{12}\,M_\odot$ ($c_{200}=13.1$--$16.2$).
+(3) Isolated MOND ($a_0=1.2\times10^{-10}$\,m\,s$^{-2}$, RAR $\nu$) fits equally well ($\chi^2/\mathrm{dof}=5.14/12$, $f_{\rm bar}=1.09$ M17; $7.65/15$ all tracers; $e_{\rm ext}\le0.018\,a_0$, \citealt{Chae2020}; B2: $7.48/12$, $f_{\rm bar}=1.25$).
+(4) At $f_{\rm bar}=1$, the $6$--$50$\,kpc Milky Way sits directly on the SPARC RAR \citep{McGaugh2016} with $0.031$--$0.045$\,dex RMS (M17; $0.065$--$0.073$\,dex B2), well inside SPARC's $0.13$\,dex scatter. Caveats include halo triaxiality, LMC dark-matter wake effects past $40$\,kpc, $\alpha(r)$ priors, and $V_{{\rm tot},\odot}$ scaling ($\pm1.2$\,km\,s$^{-1}$ shifts $M_{200}<2\%$). With \textit{Gaia} DR4 and DESI, the Milky Way breaks neither $\Lambda$CDM nor MOND on galactic scales.
+
+\begin{thebibliography}{}
+\bibitem[Abdurro'uf et al.(2022)]{Abdurrouf2022} Abdurro'uf, Accetta, K., Aerts, C., et al.\ 2022, \apjs, 259, 35
+\bibitem[Chae et al.(2020)]{Chae2020} Chae, K.-H., Lelli, F., Desmond, H., et al.\ 2020, \apj, 904, 51
+\bibitem[Deason et al.(2011)]{Deason2011} Deason, A.~J., Belokurov, V., \& Evans, N.~W.\ 2011, \mnras, 416, 2903
+\bibitem[de Salas et al.(2019)]{deSalas2019} de Salas, P.~F., Malhan, K., Freese, K., et al.\ 2019, JCAP, 2019, 037
+\bibitem[DESI Collaboration(2025)]{DESI2025} DESI Collaboration, Abdul-Karim, M., et al.\ 2025, arXiv:2503.14745
+\bibitem[Eilers et al.(2019)]{Eilers2019} Eilers, A.-C., Hogg, D.~W., Rix, H.-W., \& Ness, M.~K.\ 2019, \apj, 871, 120
+\bibitem[Graczyk et al.(2020)]{Graczyk2020} Graczyk, D., Pietrzy{\'n}ski, G., Thompson, I.~B., et al.\ 2020, \apj, 904, 13
+\bibitem[Hogg et al.(2019)]{Hogg2019} Hogg, D.~W., Eilers, A.-C., \& Rix, H.-W.\ 2019, \aj, 158, 147
+\bibitem[Jiao et al.(2023)]{Jiao2023} Jiao, Y., Hammer, F., Wang, H., et al.\ 2023, \aap, 678, A208
+\bibitem[Koop et al.(2024)]{Koop2024} Koop, O., Antoja, T., Helmi, A., et al.\ 2024, \aap, 692, A50
+\bibitem[McGaugh et al.(2016)]{McGaugh2016} McGaugh, S.~S., Lelli, F., \& Schombert, J.~M.\ 2016, \prl, 117, 201101
+\bibitem[McMillan(2017)]{McMillan2017} McMillan, P.~J.\ 2017, \mnras, 465, 76
+\bibitem[Melchiorri \& Ruchika(2026)]{Melchiorri2026} Melchiorri, A., \& Ruchika\ 2026, NewAR, 103, 101760 (arXiv:2608.10189)
+\bibitem[Milgrom(1983)]{Milgrom1983} Milgrom, M.\ 1983, \apj, 270, 365
+\bibitem[Oman et al.(2024)]{Oman2024} Oman, K.~A., et al.\ 2024, arXiv:2410.17297
+\bibitem[Ou et al.(2024)]{Ou2024} Ou, X., Eilers, A.-C., Necib, L., \& Frebel, A.\ 2024, \mnras, 528, 693
+\bibitem[Pietrzy{\'n}ski et al.(2019)]{Pietrzynski2019} Pietrzy{\'n}ski, G., Graczyk, D., Gallenne, A., et al.\ 2019, \nat, 567, 200
+\bibitem[Queiroz et al.(2023)]{Queiroz2023} Queiroz, A.~B.~A., Anders, F., Chiappini, C., et al.\ 2023, \aap, 673, A155
+\bibitem[Skowron et al.(2019)]{Skowron2019} Skowron, D.~M., Skowron, J., Mr{\'o}z, P., et al.\ 2019, Science, 365, 478
+\bibitem[Wang et al.(2023)]{Wang2023} Wang, H.-F., Chrob{\'a}kov{\'a}, {\v{Z}}., L{\'o}pez-Corredoira, M., \& Sylos Labini, F.\ 2023, \apj, 942, 12
+\end{thebibliography}
+
+\end{document}
