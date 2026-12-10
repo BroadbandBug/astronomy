@@ -10,7 +10,7 @@ license: MIT
 abstract: >-
   Exploratory, unreviewed analyses, vetted catalogs, Research Note drafts, and
   reproducible pipelines built on public ESA Gaia DR4, SDSS-IV APOGEE DR17, LAMOST MRS, DESI DR1, ESA Euclid DR1, NASA
-  Kepler, NASA TESS, WISE, X-ray, and radio survey data. Original code is released under
+  Roman commissioning, NASA Kepler, NASA TESS, 2MASS, WISE, X-ray, and radio survey data. Original code is released under
   the MIT License and original derived catalogs, manuscripts, figures, and
   explainer videos are released under CC-BY-4.0 (see LICENSE-DATA). Nothing in
   this repository has been peer-reviewed or submitted to a journal.
@@ -20,6 +20,7 @@ keywords:
   - gaia-dr4
   - desi-dr1
   - euclid-dr1
+  - roman-space-telescope
   - kepler
   - exoplanets
   - wide-binaries

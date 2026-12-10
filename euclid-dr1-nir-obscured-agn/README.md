@@ -1,11 +1,11 @@
 # Recovering Obscured and Intermediate-Type Active Galactic Nuclei Missed by *Euclid* DR1 Classification via He I* λ10833 and [Fe II] λ12570 Spectroscopy
 
 > [!NOTE]
-> **Status:** Exploratory, unreviewed analysis built on public ESA *Euclid* DR1, *Gaia* DR3/DR4, WISE, X-ray, and radio survey catalogs. This note has not been submitted to or peer-reviewed by any journal.
+> **Status:** Exploratory, unreviewed analysis built on public ESA *Euclid* DR1, NASA *Nancy Grace Roman Space Telescope* WFI commissioning (`r01009`, MAST), *Gaia* DR3/DR4, WISE, X-ray, and radio survey catalogs. This note has not been submitted to or peer-reviewed by any journal.
 
-**Surveys:** ESA *Euclid* DR1 (NISP 1D RGS spectra, `spe_line_features`, `spe_classification`, `mer_catalogue`, `mer_morphology`) × *Gaia* DR3/DR4 × AllWISE / CatWISE2020 × Assef et al. (2018) WISE AGN × eRASS1 / 2RXS × ASKAP RACS / NVSS / SUMSS / GLEAM × SIMBAD / NED / Milliquas / Quaia
+**Surveys:** ESA *Euclid* DR1 (NISP 1D RGS spectra, `spe_line_features`, `spe_classification`, `mer_catalogue`, `mer_morphology`) × NASA *Roman* WFI commissioning (`r01009`) × *Gaia* DR3/DR4 × AllWISE / CatWISE2020 × Assef et al. (2018) WISE AGN × eRASS1 / 2RXS × ASKAP RACS / NVSS / SUMSS / GLEAM × SIMBAD / NED / Milliquas / Quaia
 
-**Key artifacts:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Figure 1 (PNG)](./figures/rnaas_figure1.png) · [Figure 1 (PDF)](./figures/rnaas_figure1.pdf) · [Explainer Video (MP4)](./video/explainer.mp4) · [33 Vetted AGNs (CSV)](./data/euclid_dr1_vetted_agn.csv) · [101-Target Multiwavelength Table (CSV)](./data/euclid_dr1_vetted_101_multiwave.csv) · [15,257-Galaxy Matched Baseline (CSV)](./data/euclid_dr1_baseline_sample.csv)
+**Key artifacts:** [Paper PDF](./paper/rnaas_note.pdf) · [Paper TeX](./paper/rnaas_note.tex) · [Figure 1 (PNG)](./figures/rnaas_figure1.png) · [Figure 1 (PDF)](./figures/rnaas_figure1.pdf) · [Explainer Video (MP4)](./video/explainer.mp4) · [33 Vetted AGNs (CSV)](./data/euclid_dr1_vetted_agn.csv) · [101-Target Multiwavelength Table (CSV)](./data/euclid_dr1_vetted_101_multiwave.csv) · [15,257-Galaxy Matched Baseline (CSV)](./data/euclid_dr1_baseline_sample.csv) · [Roman WFI Deblending (JSON)](./data/roman_wfi_agn_1638277490720182193.json)
 
 ## Overview
 
@@ -26,7 +26,9 @@ From a complete, truncation-free *Euclid* DR1 Deep + Wide census of **24,095** [
    - **Uncataloged [Fe II] λ12570 / Paβ:** Narrow Type 2 hosts show median deblended [Fe II] / Paβ = 0.69 (10/14 with ≥ 0.60 and ≥ 4σ, up to 13.6σ in Deep host `-579546263503877545` and 8.5σ with [Fe II] / Paβ = 1.74 in newly identified WISE-bluer host `-621617372500022154`), significantly exceeding 27 clean-fit random controls (median 0.38, *p* = 6.9 × 10<sup>−4</sup>; matched S/N(Paβ) ≥ 8 Type 2 subset *N* = 9 retains median 0.68, *p* = 4.5 × 10<sup>−4</sup>), broad Type 1.8/1.9 hosts (0.15, *p* = 0.023), and Type 1 QSOs (0.06, *p* = 2.4 × 10<sup>−4</sup>). Narrow Type 2 hosts also stay elevated in Paβ-independent He I* / [S III] (0.85 vs. 0.63, *p* = 0.038), whereas [Fe II] / [S III] is lower (0.10 vs. 0.16) because [S III] / Paβ is strongly boosted in AGNs.
    - **X-ray obscuration split (`eRASS1-DE`):** **0/11 (0%)** narrow Type 2 hosts are X-ray detected (0/14 overall) vs. **9/11 (82%)** broad Type 1.8/1.9 hosts (two-sided Fisher's exact *p* = 2.2 × 10<sup>−4</sup>; pooling all 33 strictly by FWHM ≥ 1800 km/s gives 9/11 vs. 3/15, *p* = 0.0043).
    - **Radio continuum (10/33):** Radio-detected hosts show higher [Fe II] / Paβ across all 33 systems (0.76 vs. 0.17, *p* = 0.027), but within the narrow Type 2 subsample alone (5/14), radio-detected (0.68) and undetected (0.70) hosts do not differ (*p* = 0.70).
-- **Caveats:** NISP's *R* ~ 450 resolution, four hosts with bright companions > 0.5 *F*<sub>*H*</sub> within 5″ (flagged via `brighter_neighbor_5arcsec`), and shallow all-sky X-ray/radio flux limits at *N* = 14.
+### Caveats & *Roman* WFI Commissioning Deblending
+
+Key caveats are NISP's *R* ~ 450 resolution, four hosts with companions > 0.5 *F*<sub>*H*</sub> within 5″ (flagged via `brighter_neighbor_5arcsec`), and shallow all-sky X-ray/radio flux limits at *N* = 14. Inspecting five-band *Nancy Grace Roman Space Telescope* WFI commissioning imaging (`r01009`, visit `016`: 4-dither Level-3 coadds in `F106`, `F129`, `F158`, `F184` plus single-exposure Level-2 `wfi06` `F213`; zero saturated pixels on target or neighbor) covering flagged moderate-ratio narrow host `1638277490720182193` (*z* = 0.435, *W*1 − *W*2 = 1.21 mag; 1 of 4 flagged hosts) confirms **zero `< 3″` blends** and a compact red host (*r*<sub>50</sub> = 0.30″–0.37″, ellipticity 0.01–0.10, `F106 − F184 = +0.74 mag`). *Roman* cleanly separates the flagged > 0.5 *F*<sub>*H*</sub> companion at **3.12″** (Roman-to-Roman `3.10″–3.12″`, PA 11.4°), showing it is **0.64–0.81 mag (1.8–2.1×) fainter** in four-band Level-3 Kron photometry (`F106 = 19.45 vs. 20.26`, `F129 = 19.16 vs. 19.80`, `F158 = 18.89 vs. 19.54`, `F184 = 18.71 vs. 19.36 AB`, flux ratio ~0.55 in `F158`/`F184`) and **0.73 mag (2.0×) fainter** in matched *r* = 0.8″ `F213` aperture photometry (`18.95 vs. 19.68 AB`, matching `0.73–0.91 mag` across `F106–F184` in 0.8″ apertures, where `F184 = 18.92` vs. `F213 = 18.95 AB` is flat to 0.03 mag). While sub-3″ nuclear blending is ruled out, AllWISE's ~6″ beam still blends both galaxies (the 3.12″ neighbor has `F106 − F184 = +0.90 mag`). Zero of the 33 vetted AGNs fall in EDF-N commissioning grism frames (`r01033`/`r01042`/`r01048`, 106 baseline overlaps), where single-roll slitless trace crowding and uncalibrated commissioning dispersion currently preclude 1D cross-mission line ratios.
 
 ## Summary Figure
 
@@ -48,9 +50,11 @@ From a complete, truncation-free *Euclid* DR1 Deep + Wide census of **24,095** [
 - [`data/euclid_dr1_vetted_101_multiwave.csv`](./data/euclid_dr1_vetted_101_multiwave.csv) — 59 outliers + 30 random controls + 12 Type 1 QSOs
 - [`data/euclid_dr1_vetted_agn.csv`](./data/euclid_dr1_vetted_agn.csv) — 33 clean RGS-vetted AGNs with deblended fits & classes
 - [`data/euclid_dr1_featured_spectra.csv`](./data/euclid_dr1_featured_spectra.csv) — spike-cleaned rest-frame NISP 1D spectra + control stack
+- [`data/roman_wfi_agn_1638277490720182193.json`](./data/roman_wfi_agn_1638277490720182193.json) — 5-band *Roman* WFI (`r01009`) commissioning deblending & photometry for `1638277490720182193`
 - [`scripts/01_euclid_dr1_complete_census.py`](./scripts/01_euclid_dr1_complete_census.py) — truncation-free Deep + Wide TAP census
 - [`scripts/02_extract_nisp_and_multiwave.py`](./scripts/02_extract_nisp_and_multiwave.py) — end-to-end RGS extraction, deblending & archive cross-match
 - [`scripts/03_make_figure_and_stats.py`](./scripts/03_make_figure_and_stats.py) — offline reproduction of Figure 1 + all note statistics
+- [`scripts/04_roman_wfi_deblending.py`](./scripts/04_roman_wfi_deblending.py) — standalone *Roman* WFI (`r01009`) 5-band deblending verification via MAST
 
 ## Reproduction
 
@@ -61,8 +65,9 @@ pip install -r requirements.txt
 python scripts/01_euclid_dr1_complete_census.py
 python scripts/02_extract_nisp_and_multiwave.py
 
-# 2. Offline figure & stats reproduction
+# 2. Offline figure, stats, and Roman WFI deblending verification
 python scripts/03_make_figure_and_stats.py
+python scripts/04_roman_wfi_deblending.py          # offline verification (--live queries MAST)
 
 # 3. Optional: check RNAAS limits and recompile manuscript PDF
 python ../tools/rnaas_check_and_compile.py paper

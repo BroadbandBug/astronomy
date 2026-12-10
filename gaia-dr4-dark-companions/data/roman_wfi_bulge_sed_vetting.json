@@ -1,0 +1,417 @@
+{
+  "program": "r01054 (Galactic Bulge 6-band WFI commissioning)",
+  "calibration_note": "L2 aperture photometry uses exact per-band romancal 1.0.2 L3 encircled-energy fractions (EE_04 = 0.878, 0.843, 0.829, 0.813, 0.788, 0.777 for F062-F213) tied to >=3 re-centroided, 2.5-sigma-clipped isolated unsaturated L3 field stars with DO_NOT_USE pixels (dq & 1) excluded. Bands with hard-saturated 3x3 NaN cores (nan_0p4 >= 9) or <3 L2 calibrators adopt L3 Kron coadd photometry.",
+  "resolution_note": "Inner astrometric orbits (a_tot = 1.34-1.58 mas) lie 70-80x below Roman's 110 mas/px native scale, and bright bulge cores carry 16-44 late-ramp SATURATED pixels within r <= 0.4 arcsec. Roman directly vets ~0.5-5.0 arcsec bulge blends and 0.62-2.13 um NIR flux limits on luminous evolved companions.",
+  "targets": {
+    "4057398258130747392": {
+      "source_id": 4057398258130747392,
+      "tier": "Tier-1",
+      "m2_med_msun": 1.823,
+      "m2_p16_msun": 1.609,
+      "period_d": 1634.3,
+      "plx_corr_mas": 0.362664,
+      "plx_err_mas": 0.024763,
+      "d_pc": 2757.37,
+      "d_pc_plus1sig_far": 2959.45,
+      "sigma_dm_mag": 0.148,
+      "a_tot_mas": 1.58,
+      "twomass_note": "2MASS J=14.25 AB (ph_qual=A), H/Ks UPPER LIMITS (U/U) caused by bright bulge red giants at ~3 arcsec. Roman r01054 resolves those giants and delivers the first clean H (F158) and K (F213) photometry (F184 falls off-detector in this pointing).",
+      "photometry_ab": {
+        "BP": {
+          "ab": 15.2739,
+          "err": 0.03,
+          "source": "Gaia_DR4",
+          "used_in_sed_fit": true
+        },
+        "G": {
+          "ab": 14.9287,
+          "err": 0.03,
+          "source": "Gaia_DR4",
+          "used_in_sed_fit": true
+        },
+        "RP": {
+          "ab": 14.5673,
+          "err": 0.03,
+          "source": "Gaia_DR4",
+          "used_in_sed_fit": true
+        },
+        "J2M": {
+          "ab": 14.25,
+          "err": 0.05,
+          "source": "2MASS_A_validation_only",
+          "used_in_sed_fit": false
+        },
+        "F062": {
+          "ab": 15.0834,
+          "err": 0.12,
+          "source": "L3_kron_coadd",
+          "l3_kron": 15.0834,
+          "ee_04": 0.8781,
+          "n_cal_stars": 2,
+          "dnu_0p4": 10,
+          "nan_0p4": 9,
+          "sat_0p4": 25,
+          "used_in_sed_fit": false,
+          "note": "Hard-saturated 3x3 NaN core (psf_flags=1); excluded from primary SED fit because Gaia G cleanly anchors 0.62 um."
+        },
+        "F106": {
+          "ab": 13.889,
+          "err": 0.104,
+          "source": "L2_ap04_EE_recentroided",
+          "l3_kron": null,
+          "ee_04": 0.8429,
+          "n_cal_stars": 9,
+          "cal_rel_scatter": 0.0845,
+          "dnu_0p4": 0,
+          "nan_0p4": 0,
+          "sat_0p4": 29,
+          "used_in_sed_fit": true
+        },
+        "F129": {
+          "ab": 13.9266,
+          "err": 0.136,
+          "source": "L2_ap04_EE_recentroided",
+          "l3_kron": null,
+          "ee_04": 0.8286,
+          "n_cal_stars": 13,
+          "cal_rel_scatter": 0.1166,
+          "dnu_0p4": 0,
+          "nan_0p4": 0,
+          "sat_0p4": 29,
+          "used_in_sed_fit": true
+        },
+        "F158": {
+          "ab": 14.2201,
+          "err": 0.172,
+          "source": "L2_ap04_EE_recentroided",
+          "l3_kron": 14.4234,
+          "ee_04": 0.8134,
+          "n_cal_stars": 12,
+          "cal_rel_scatter": 0.1517,
+          "dnu_0p4": 0,
+          "nan_0p4": 0,
+          "sat_0p4": 28,
+          "used_in_sed_fit": true
+        },
+        "F213": {
+          "ab": 14.6533,
+          "err": 0.194,
+          "source": "L2_ap04_EE_1wingDNU_interp",
+          "l3_kron": null,
+          "ee_04": 0.7774,
+          "n_cal_stars": 12,
+          "cal_rel_scatter": 0.1627,
+          "dnu_0p4": 1,
+          "nan_0p4": 0,
+          "sat_0p4": 16,
+          "ab_ap04_dnu_masked": 14.6672,
+          "ab_ap08_winginterp": 14.6039,
+          "used_in_sed_fit": true,
+          "note": "Intact peak pixel (2084.7 DN/s, late-ramp SATURATED, zero NaNs); single DO_NOT_USE pixel (dq=32769) lies in the outer PSF wing at r=0.265 arcsec and is azimuthally interpolated."
+        }
+      },
+      "single_star_sed_fit": {
+        "extinction_law": "Fitzpatrick (1999) R_V=3.1",
+        "fit_bands": [
+          "BP",
+          "G",
+          "RP",
+          "F106",
+          "F129",
+          "F158",
+          "F213"
+        ],
+        "teff_bounds_K": [
+          5500.0,
+          12000.0
+        ],
+        "teff_K": 12000.0,
+        "r1_rsun": 2.48,
+        "av_mag": 2.773,
+        "chi2": 21.09,
+        "dof": 4,
+        "chi2_nu": 5.27,
+        "note": "Planck blackbody pegs at upper Teff bound because the reddened A-star host exhibits Balmer/Paschen continuum curvature and early-commissioning late-ramp scatter; all companion significances are chi2_nu-rescaled and cross-checked with unconstrained Teff and bulge R_V=2.5."
+      },
+      "evolved_companion_exclusions": {
+        "Subgiant_5000K_3.5Rsun": {
+          "delta_chi2": -4.68,
+          "sigma_rescaled": 0.0,
+          "sigma_rescaled_far1sig": 0.0,
+          "f_stat": 0.0,
+          "p_ftest": 1.0,
+          "companion_alone_f213_ab": 15.29,
+          "companion_alone_excess_over_obs_f213_mag": -0.64,
+          "companion_alone_excess_far1sig_av3_mag": -0.82,
+          "status": "not_excluded"
+        },
+        "LowerRGB_4800K_6.0Rsun": {
+          "delta_chi2": 46.16,
+          "sigma_rescaled": 3.0,
+          "sigma_rescaled_far1sig": 2.1,
+          "f_stat": 8.76,
+          "p_ftest": 0.04159,
+          "companion_alone_f213_ab": 14.2,
+          "companion_alone_excess_over_obs_f213_mag": 0.45,
+          "companion_alone_excess_far1sig_av3_mag": 0.27,
+          "status": "marginally_disfavored"
+        },
+        "RedClump_4700K_10.0Rsun": {
+          "delta_chi2": 400.23,
+          "sigma_rescaled": 8.7,
+          "sigma_rescaled_far1sig": 7.9,
+          "f_stat": 75.91,
+          "p_ftest": 0.0009557,
+          "companion_alone_f213_ab": 13.14,
+          "companion_alone_excess_over_obs_f213_mag": 1.51,
+          "companion_alone_excess_far1sig_av3_mag": 1.34,
+          "status": "excluded_model_independently"
+        }
+      },
+      "crowding_audit": {
+        "inner_vetting_annulus_arcsec": [
+          0.5,
+          5.0
+        ],
+        "n_bright_blends_lt_1p5as_dm_lt_4p5": 0,
+        "nearest_l3_source": {
+          "band": "F213",
+          "label": 3841,
+          "sep_arcsec": 1.466,
+          "pa_deg": 195.0,
+          "psf_abmag": 19.42,
+          "kron_abmag": 18.17,
+          "note": "Faint ~4.8 mag fainter field star (L2 pixel F158~19.6, F213~19.5 AB); zero blends within 1.4 arcsec."
+        },
+        "summary": "Zero blends within 1.4 arcsec (and none brighter than dm~4.5 mag within 1.5 arcsec); directly resolves the bright bulge red giants at ~2.3-3.0 arcsec (e.g., F213=11.80 AB at 2.95 arcsec, PA=129 deg) that caused 2MASS ph_qual=AUU H/Ks upper limits."
+      }
+    },
+    "4057421730203970048": {
+      "source_id": 4057421730203970048,
+      "tier": "Tier-1",
+      "m2_med_msun": 1.631,
+      "m2_p16_msun": 1.404,
+      "period_d": 736.6,
+      "plx_corr_mas": 0.546728,
+      "plx_err_mas": 0.033056,
+      "d_pc": 1829.06,
+      "d_pc_plus1sig_far": 1946.77,
+      "sigma_dm_mag": 0.131,
+      "a_tot_mas": 1.34,
+      "twomass_note": "2MASS J=13.91, H=14.02, Ks=14.21 AB (ph_qual=AAA). Roman F062/F184/F213 retain intact early-ramp cores (zero NaN core pixels, 22-37 late-ramp SATURATED pixels); F129/F158 have 3x3 NaN cores (nan_0p4=9) and adopt L3 Kron coadd photometry.",
+      "photometry_ab": {
+        "BP": {
+          "ab": 15.2777,
+          "err": 0.03,
+          "source": "Gaia_DR4",
+          "used_in_sed_fit": true
+        },
+        "G": {
+          "ab": 14.8399,
+          "err": 0.03,
+          "source": "Gaia_DR4",
+          "used_in_sed_fit": true
+        },
+        "RP": {
+          "ab": 14.3924,
+          "err": 0.03,
+          "source": "Gaia_DR4",
+          "used_in_sed_fit": true
+        },
+        "J2M": {
+          "ab": 13.91,
+          "err": 0.05,
+          "source": "2MASS_A_validation_only",
+          "used_in_sed_fit": false
+        },
+        "H2M": {
+          "ab": 14.02,
+          "err": 0.05,
+          "source": "2MASS_A_validation_only",
+          "used_in_sed_fit": false
+        },
+        "K2M": {
+          "ab": 14.21,
+          "err": 0.05,
+          "source": "2MASS_A_validation_only",
+          "used_in_sed_fit": false
+        },
+        "F062": {
+          "ab": 14.76,
+          "err": 0.06,
+          "source": "L3_kron_coadd",
+          "l3_kron": 14.76,
+          "ee_04": 0.8781,
+          "n_cal_stars": 2,
+          "dnu_0p4": 0,
+          "nan_0p4": 0,
+          "sat_0p4": 37,
+          "used_in_sed_fit": true
+        },
+        "F106": {
+          "ab": 13.9275,
+          "err": 0.06,
+          "source": "L3_kron_coadd",
+          "l3_kron": 13.9275,
+          "ee_04": 0.8429,
+          "n_cal_stars": 6,
+          "cal_rel_scatter": 0.0467,
+          "ab_l2_winginterp": 13.9213,
+          "dnu_0p4": 1,
+          "nan_0p4": 0,
+          "sat_0p4": 44,
+          "used_in_sed_fit": true
+        },
+        "F129": {
+          "ab": 13.7736,
+          "err": 0.12,
+          "source": "L3_kron_coadd",
+          "l3_kron": 13.7736,
+          "ee_04": 0.8286,
+          "n_cal_stars": 5,
+          "cal_rel_scatter": 0.0325,
+          "dnu_0p4": 9,
+          "nan_0p4": 9,
+          "sat_0p4": 43,
+          "used_in_sed_fit": true
+        },
+        "F158": {
+          "ab": 13.9227,
+          "err": 0.12,
+          "source": "L3_kron_coadd",
+          "l3_kron": 13.9227,
+          "ee_04": 0.8134,
+          "n_cal_stars": 6,
+          "cal_rel_scatter": 0.055,
+          "dnu_0p4": 9,
+          "nan_0p4": 9,
+          "sat_0p4": 43,
+          "used_in_sed_fit": true
+        },
+        "F184": {
+          "ab": 14.1573,
+          "err": 0.081,
+          "source": "L2_ap04_EE_recentroided",
+          "l3_kron": 14.0946,
+          "ee_04": 0.7878,
+          "n_cal_stars": 9,
+          "cal_rel_scatter": 0.0588,
+          "dnu_0p4": 0,
+          "nan_0p4": 0,
+          "sat_0p4": 26,
+          "used_in_sed_fit": true
+        },
+        "F213": {
+          "ab": 14.2795,
+          "err": 0.064,
+          "source": "L2_ap04_EE_recentroided",
+          "l3_kron": 14.2401,
+          "ee_04": 0.7774,
+          "n_cal_stars": 9,
+          "cal_rel_scatter": 0.0375,
+          "dnu_0p4": 0,
+          "nan_0p4": 0,
+          "sat_0p4": 22,
+          "used_in_sed_fit": true
+        }
+      },
+      "single_star_sed_fit": {
+        "extinction_law": "Fitzpatrick (1999) R_V=3.1",
+        "fit_bands": [
+          "BP",
+          "G",
+          "RP",
+          "F062",
+          "F106",
+          "F129",
+          "F158",
+          "F184",
+          "F213"
+        ],
+        "teff_bounds_K": [
+          5500.0,
+          12000.0
+        ],
+        "teff_K": 12000.0,
+        "r1_rsun": 1.9,
+        "av_mag": 3.061,
+        "chi2": 10.74,
+        "dof": 6,
+        "chi2_nu": 1.79,
+        "note": "Clean 9-band optical-NIR fit (chi2_nu=1.79); L2 F213=14.28 +/- 0.06 AB (L3 Kron=14.24) matches 2MASS Ks=14.21 AB."
+      },
+      "evolved_companion_exclusions": {
+        "Subgiant_5000K_3.5Rsun": {
+          "delta_chi2": 4.96,
+          "sigma_rescaled": 1.7,
+          "sigma_rescaled_far1sig": 0.0,
+          "f_stat": 2.77,
+          "p_ftest": 0.1469,
+          "companion_alone_f213_ab": 14.43,
+          "companion_alone_excess_over_obs_f213_mag": -0.16,
+          "companion_alone_excess_far1sig_av3_mag": -0.29,
+          "status": "not_excluded"
+        },
+        "LowerRGB_4800K_6.0Rsun": {
+          "delta_chi2": 737.22,
+          "sigma_rescaled": 20.3,
+          "sigma_rescaled_far1sig": 18.0,
+          "f_stat": 411.95,
+          "p_ftest": 9.296e-07,
+          "companion_alone_f213_ab": 13.35,
+          "companion_alone_excess_over_obs_f213_mag": 0.93,
+          "companion_alone_excess_far1sig_av3_mag": 0.8,
+          "status": "excluded_model_independently"
+        },
+        "RedClump_4700K_10.0Rsun": {
+          "delta_chi2": 2616.57,
+          "sigma_rescaled": 38.2,
+          "sigma_rescaled_far1sig": 36.0,
+          "f_stat": 1462.1,
+          "p_ftest": 2.136e-08,
+          "companion_alone_f213_ab": 12.28,
+          "companion_alone_excess_over_obs_f213_mag": 2.0,
+          "companion_alone_excess_far1sig_av3_mag": 1.86,
+          "status": "excluded_model_independently"
+        }
+      },
+      "crowding_audit": {
+        "inner_vetting_annulus_arcsec": [
+          0.5,
+          5.0
+        ],
+        "n_blends_lt_1p7as": 0,
+        "resolved_reddened_neighbors": [
+          {
+            "id": "Star_A",
+            "sep_arcsec": 1.76,
+            "pa_deg": 141.3,
+            "f062_l3_kron": null,
+            "f158_l3_kron": 18.56,
+            "f184_l3_kron": 18.47,
+            "f213_l3_kron": null
+          },
+          {
+            "id": "Star_B",
+            "sep_arcsec": 1.78,
+            "pa_deg": 210.4,
+            "f062_l3_kron": null,
+            "f158_l3_kron": 16.44,
+            "f184_l3_kron": 16.17,
+            "f213_l3_kron": 16.12
+          },
+          {
+            "id": "Star_C",
+            "sep_arcsec": 1.85,
+            "pa_deg": 106.6,
+            "f062_l3_kron": null,
+            "f158_l3_kron": 15.8,
+            "f184_l3_kron": 15.54,
+            "f213_l3_kron": 15.38
+          }
+        ],
+        "summary": "Zero blends within 1.7 arcsec; resolves three optically undetected (in F062 L3 and Gaia) reddened bulge neighbors at 1.76 arcsec (PA=141 deg, F158=18.56), 1.78 arcsec (PA=210 deg, F158=16.44, F213=16.12 AB), and 1.85 arcsec (PA=107 deg, F158=15.80, F213=15.38 AB)."
+      }
+    }
+  }
+}

@@ -5,3 +5,10 @@ matplotlib>=3.8
 astropy>=6.0
 pyvo>=1.5
 requests>=2.31
+# Roman WFI MAST L2/L3 support (for scripts/04_roman_wfi_deblending.py --live)
+astroquery>=0.4.7
+pyarrow>=14.0
+asdf>=3.0
+asdf-astropy>=0.5
+gwcs>=0.20
+lz4>=4.0
